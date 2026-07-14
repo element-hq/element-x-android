@@ -58,6 +58,11 @@ sealed interface RoomListFilter {
     data object Mentions : RoomListFilter
 
     /**
+     * A filter that matches rooms with unread mentions.
+     */
+    data object Mentions : RoomListFilter
+
+    /**
      * A filter that matches rooms that are marked as favorite.
      */
     data object Favorite : RoomListFilter
