@@ -12,6 +12,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntSize
 import androidx.exifinterface.media.ExifInterface
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -25,6 +28,7 @@ import io.element.android.libraries.core.mimetype.MimeTypes
 import io.element.android.libraries.core.mimetype.MimeTypes.isMimeTypeAnimatedImage
 import io.element.android.libraries.core.mimetype.MimeTypes.isMimeTypeImage
 import io.element.android.libraries.di.annotations.ApplicationContext
+import io.element.android.libraries.markup.drawMarkup
 import io.element.android.libraries.mediaviewer.api.local.LocalMedia
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -34,6 +38,9 @@ private const val EDITED_MEDIA_DIR_NAME = "edited-media"
 
 interface AttachmentImageEditor {
     suspend fun canEdit(localMedia: LocalMedia): Boolean
+
+    /** The original's size after exif orientation is applied, or null if it can't be read. */
+    suspend fun normalizedSize(localMedia: LocalMedia): IntSize?
 
     suspend fun exportEdits(
         localMedia: LocalMedia,
@@ -65,6 +72,30 @@ class DefaultAttachmentImageEditor(
         decodedMimeType.isEditableStillImageMimeType()
     }
 
+    override suspend fun normalizedSize(localMedia: LocalMedia): IntSize? = withContext(dispatchers.io) {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
+            BitmapFactory.decodeStream(input, null, options)
+        } ?: return@withContext null
+        if (options.outWidth <= 0 || options.outHeight <= 0) return@withContext null
+
+        val exifOrientation = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
+            ExifInterface(input).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
+        } ?: ExifInterface.ORIENTATION_UNDEFINED
+
+        val swapsAxes = exifOrientation in setOf(
+            ExifInterface.ORIENTATION_ROTATE_90,
+            ExifInterface.ORIENTATION_ROTATE_270,
+            ExifInterface.ORIENTATION_TRANSPOSE,
+            ExifInterface.ORIENTATION_TRANSVERSE,
+        )
+        if (swapsAxes) {
+            IntSize(width = options.outHeight, height = options.outWidth)
+        } else {
+            IntSize(width = options.outWidth, height = options.outHeight)
+        }
+    }
+
     override suspend fun exportEdits(
         localMedia: LocalMedia,
         edits: AttachmentImageEdits,
@@ -85,8 +116,22 @@ class DefaultAttachmentImageEditor(
                 decodedBitmap.recycle()
             }
 
-            val transformedBitmap = normalizedBitmap.applyEdits(edits)
-            if (transformedBitmap !== normalizedBitmap) {
+            val markedBitmap = if (edits.strokes.isEmpty()) {
+                normalizedBitmap
+            } else {
+                // The clean bitmap stays the blur source, so a blur stroke never samples pen ink —
+                // which is what the on-screen canvas does too.
+                val source = normalizedBitmap.asImageBitmap()
+                normalizedBitmap.copy(Bitmap.Config.ARGB_8888, true).also { mutable ->
+                    Canvas(mutable.asImageBitmap()).drawMarkup(edits.strokes, source)
+                }
+            }
+
+            val transformedBitmap = markedBitmap.applyEdits(edits)
+            if (transformedBitmap !== markedBitmap) {
+                markedBitmap.recycle()
+            }
+            if (markedBitmap !== normalizedBitmap) {
                 normalizedBitmap.recycle()
             }
 
