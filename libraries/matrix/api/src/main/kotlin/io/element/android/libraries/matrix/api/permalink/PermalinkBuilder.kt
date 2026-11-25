@@ -36,6 +36,13 @@ interface PermalinkBuilder {
      * @param userId the user to link to.
      */
     fun matrixUriForUser(userId: UserId): Result<String>
+
+    /**
+     * Builds a link to a room from its alias using the `matrix:` scheme, failing with [PermalinkBuilderError.InvalidData] when the alias is malformed.
+     *
+     * @param roomAlias the room alias to link to.
+     */
+    fun matrixUriForRoomAlias(roomAlias: RoomAlias): Result<String>
 }
 
 sealed class PermalinkBuilderError : Throwable() {

@@ -16,6 +16,7 @@ import io.element.android.libraries.matrix.api.core.RoomAlias
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.permalink.PermalinkBuilder
 import io.element.android.libraries.matrix.api.permalink.PermalinkBuilderError
+import org.matrix.rustcomponents.sdk.matrixRoomAliasPermalink
 import org.matrix.rustcomponents.sdk.matrixToRoomAliasPermalink
 import org.matrix.rustcomponents.sdk.matrixToUserPermalink
 import org.matrix.rustcomponents.sdk.matrixUserPermalink
@@ -46,6 +47,15 @@ class DefaultPermalinkBuilder : PermalinkBuilder {
         }
         return runCatchingExceptions {
             matrixUserPermalink(userId.value)
+        }
+    }
+
+    override fun matrixUriForRoomAlias(roomAlias: RoomAlias): Result<String> {
+        if (!MatrixPatterns.isRoomAlias(roomAlias.value)) {
+            return Result.failure(PermalinkBuilderError.InvalidData)
+        }
+        return runCatchingExceptions {
+            matrixRoomAliasPermalink(roomAlias.value)
         }
     }
 }
