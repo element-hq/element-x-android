@@ -50,6 +50,7 @@ import io.element.android.features.messages.impl.R
 import io.element.android.features.messages.impl.attachments.Attachment
 import io.element.android.features.messages.impl.attachments.preview.error.sendAttachmentError
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditorView
+import io.element.android.features.messages.impl.attachments.preview.markup.AttachmentMarkupView
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorEvent
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorState
 import io.element.android.features.messages.impl.attachments.video.VideoUploadEstimation
@@ -136,9 +137,23 @@ fun AttachmentsPreviewView(
         state.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
     }
 
+    fun postOpenMarkup() {
+        state.eventSink(AttachmentsPreviewEvent.OpenMarkup)
+    }
+
+    fun postCloseMarkup() {
+        state.eventSink(AttachmentsPreviewEvent.CloseMarkup)
+    }
+
+    fun postApplyMarkup() {
+        state.eventSink(AttachmentsPreviewEvent.ApplyMarkup)
+    }
+
     BackHandler(enabled = state.sendActionState !is SendActionState.Sending.Uploading && state.sendActionState !is SendActionState.Done) {
         if (state.imageEditorState != null) {
             postCloseImageEditor()
+        } else if (state.markupState != null) {
+            postCloseMarkup()
         } else {
             postCancel()
         }
@@ -156,6 +171,13 @@ fun AttachmentsPreviewView(
             onCancelClick = ::postCloseImageEditor,
             onResetClick = ::postResetImageEditor,
             onDoneClick = ::postApplyImageEdits,
+            modifier = modifier,
+        )
+    } else if (state.markupState != null) {
+        AttachmentMarkupView(
+            state = state.markupState,
+            onCancelClick = ::postCloseMarkup,
+            onDoneClick = ::postApplyMarkup,
             modifier = modifier,
         )
     } else {
@@ -184,6 +206,14 @@ fun AttachmentsPreviewView(
                                 Icon(
                                     imageVector = CompoundIcons.Crop(),
                                     contentDescription = stringResource(CommonStrings.action_edit),
+                                )
+                            }
+                            IconButton(
+                                onClick = ::postOpenMarkup,
+                            ) {
+                                Icon(
+                                    imageVector = CompoundIcons.Edit(),
+                                    contentDescription = stringResource(R.string.a11y_markup_open),
                                 )
                             }
                         }

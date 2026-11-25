@@ -74,9 +74,10 @@ class DefaultAttachmentImageEditor(
 
     override suspend fun normalizedSize(localMedia: LocalMedia): IntSize? = withContext(dispatchers.io) {
         val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        // decodeStream returns null in bounds mode by contract, so the sizes are the only signal.
         context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
             BitmapFactory.decodeStream(input, null, options)
-        } ?: return@withContext null
+        }
         if (options.outWidth <= 0 || options.outHeight <= 0) return@withContext null
 
         val exifOrientation = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
