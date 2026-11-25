@@ -33,7 +33,9 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
+import kotlin.math.max
 
 /** Image and strokes draw inside one transform, so they share a coordinate space by construction. */
 @Composable
@@ -43,13 +45,13 @@ fun MarkupCanvas(
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
+    val imageSize = remember(image) { IntSize(image.width, image.height) }
+    val longestSide = remember(imageSize) { max(imageSize.width, imageSize.height).toFloat() }
     var canvasSize by remember { mutableStateOf(Size.Zero) }
-    val transform = remember(canvasSize, state.imageSize) {
-        ImageTransform.fit(canvasSize, state.imageSize)
-    }
-    // Stored in image pixels; the draw-time scale cancels it back to the chosen dp on screen.
-    val brushWidth = remember(state.brushWidth, transform, density) {
-        transform.canvasToImageLength(with(density) { state.brushWidth.toPx() })
+    val transform = remember(canvasSize, imageSize) { ImageTransform.fit(canvasSize, imageSize) }
+    // Captured in image pixels, stored as a fraction of the longest side.
+    val brushWidth = remember(state.brushWidth, transform, longestSide, density) {
+        transform.canvasToImageLength(with(density) { state.brushWidth.toPx() }) / longestSide
     }
     val effects = remember(image) { MarkupEffects(image) }
     val liveStroke = remember { LiveStroke() }
@@ -61,16 +63,24 @@ fun MarkupCanvas(
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
-                    liveStroke.start(transform.canvasToImage(down.position))
-                    drag(down.id) { change ->
-                        // Sub-frame samples; dropping these turns fast strokes into polygons.
-                        change.historical.forEach { liveStroke.add(transform.canvasToImage(it.position)) }
-                        liveStroke.add(transform.canvasToImage(change.position))
-                        change.consume()
+                    state.isDrawing = true
+                    try {
+                        liveStroke.start(transform.canvasToImage(down.position) / longestSide)
+                        drag(down.id) { change ->
+                            // Sub-frame samples; dropping these turns fast strokes into polygons.
+                            change.historical.forEach {
+                                liveStroke.add(transform.canvasToImage(it.position) / longestSide)
+                            }
+                            liveStroke.add(transform.canvasToImage(change.position) / longestSide)
+                            change.consume()
+                        }
+                        liveStroke.finish(state.tool, brushWidth)
+                            ?.takeIf { it.touches(imageSize) }
+                            ?.let(state::commit)
+                    } finally {
+                        // A cancelled gesture must not leave the chrome hidden.
+                        state.isDrawing = false
                     }
-                    liveStroke.finish(state.tool, brushWidth)
-                        ?.takeIf { it.touches(state.imageSize) }
-                        ?.let(state::commit)
                 }
             }
     ) {
@@ -83,11 +93,13 @@ fun MarkupCanvas(
             clipRect(
                 left = 0f,
                 top = 0f,
-                right = state.imageSize.width.toFloat(),
-                bottom = state.imageSize.height.toFloat(),
+                right = imageSize.width.toFloat(),
+                bottom = imageSize.height.toFloat(),
             ) {
-                state.strokes.forEach { drawStroke(it.path, effects.brushFor(it.tool), it.width) }
-                liveStroke.draw(this, effects.brushFor(state.tool), brushWidth)
+                state.strokes.forEach {
+                    drawStroke(it.pathAt(longestSide), effects.brushFor(it.tool), it.width * longestSide)
+                }
+                liveStroke.draw(this, effects.brushFor(state.tool), brushWidth * longestSide, longestSide)
             }
         }
     }
@@ -115,16 +127,16 @@ private class LiveStroke {
         points += point
     }
 
-    /** Samples closer than an image pixel add nothing but memory. */
+    /** Samples closer than roughly an image pixel add nothing but memory. */
     fun add(point: Offset) {
         val previous = points.lastOrNull() ?: return
         if ((point - previous).getDistanceSquared() < MIN_SAMPLE_DISTANCE_SQ) return
         points += point
     }
 
-    fun draw(scope: DrawScope, brush: Brush, width: Float) {
+    fun draw(scope: DrawScope, brush: Brush, width: Float, longestSide: Float) {
         if (points.isEmpty()) return
-        scope.drawStroke(points.toSmoothedPath(), brush, width)
+        scope.drawStroke(points.toSmoothedPath(longestSide), brush, width)
     }
 
     fun finish(tool: MarkupTool, width: Float): MarkupStroke? {
@@ -136,4 +148,5 @@ private class LiveStroke {
     }
 }
 
-private const val MIN_SAMPLE_DISTANCE_SQ = 1f
+// (1 / 4000)² — about a pixel on a 4000px photo, in normalized units.
+private const val MIN_SAMPLE_DISTANCE_SQ = 0.00000006f
