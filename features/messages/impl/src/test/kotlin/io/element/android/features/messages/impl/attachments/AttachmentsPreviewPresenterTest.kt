@@ -12,6 +12,7 @@ package io.element.android.features.messages.impl.attachments
 
 import android.net.Uri
 import androidx.core.net.toUri
+import androidx.compose.ui.unit.IntSize
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.messages.impl.attachments.preview.AttachmentsPreviewEvent
 import io.element.android.features.messages.impl.attachments.preview.AttachmentsPreviewPresenter
@@ -1005,16 +1006,23 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
 
     private class FakeAttachmentImageEditor(
         private val canEditResult: Boolean = true,
+        private val normalizedSizeResult: () -> IntSize? = { IntSize(4000, 3000) },
+        private val onExport: (AttachmentImageEdits) -> Unit = {},
         private val result: () -> Result<EditedLocalMedia>,
     ) : AttachmentImageEditor {
         override suspend fun canEdit(localMedia: LocalMedia): Boolean {
             return canEditResult
         }
 
+        override suspend fun normalizedSize(localMedia: LocalMedia): IntSize? {
+            return normalizedSizeResult()
+        }
+
         override suspend fun exportEdits(
             localMedia: LocalMedia,
             edits: AttachmentImageEdits,
         ): Result<EditedLocalMedia> {
+            onExport(edits)
             return result()
         }
     }
