@@ -54,16 +54,20 @@ internal fun MarkupStroke.touches(imageSize: IntSize): Boolean {
     }
 }
 
+/** Normalized points back into image pixels. Kept separate so the scaling is testable on the JVM. */
+internal fun List<Offset>.scaledBy(longestSide: Float): List<Offset> = map { it * longestSide }
+
 /** Midpoint quadratic Bézier, which rounds off the corners a lineTo() chain would leave. */
 internal fun List<Offset>.toSmoothedPath(longestSide: Float): Path {
+    val points = scaledBy(longestSide)
     val path = Path()
-    val first = firstOrNull() ?: return path
-    path.moveTo(first.x * longestSide, first.y * longestSide)
+    val first = points.firstOrNull() ?: return path
+    path.moveTo(first.x, first.y)
     // Zero-length segment so a tap paints a round-capped dot.
-    path.lineTo(first.x * longestSide + DOT_EPSILON, first.y * longestSide)
-    for (index in 1 until size) {
-        val previous = this[index - 1] * longestSide
-        val point = this[index] * longestSide
+    path.lineTo(first.x + DOT_EPSILON, first.y)
+    for (index in 1 until points.size) {
+        val previous = points[index - 1]
+        val point = points[index]
         path.quadraticTo(
             x1 = previous.x,
             y1 = previous.y,

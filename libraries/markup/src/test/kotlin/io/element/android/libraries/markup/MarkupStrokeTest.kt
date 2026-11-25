@@ -20,12 +20,15 @@ class MarkupStrokeTest {
         width = 0.01f,
     )
 
+    // Path geometry isn't observable here: android.graphics.Path is stubbed in plain JVM tests, so
+    // getBounds() returns zero. The scaling it depends on is tested directly instead.
     @Test
-    fun `path is built in image pixels at the given scale`() {
-        val bounds = stroke.pathAt(1000f).getBounds()
+    fun `normalized points scale to image pixels`() {
+        val scaled = stroke.points.scaledBy(1000f)
 
-        assertThat(bounds.right).isWithin(1f).of(500f)
-        assertThat(bounds.bottom).isWithin(1f).of(250f)
+        assertThat(scaled[0].x).isWithin(0.001f).of(0f)
+        assertThat(scaled[1].x).isWithin(0.001f).of(500f)
+        assertThat(scaled[1].y).isWithin(0.001f).of(250f)
     }
 
     @Test
@@ -56,12 +59,5 @@ class MarkupStrokeTest {
         val letterboxed = stroke.copy(points = listOf(Offset(0.2f, 0.9f), Offset(0.3f, 0.95f)))
 
         assertThat(letterboxed.touches(IntSize(1200, 900))).isFalse()
-    }
-
-    @Test
-    fun `a single point still produces a dot`() {
-        val dot = stroke.copy(points = listOf(Offset(0.5f, 0.5f)))
-
-        assertThat(dot.pathAt(1000f).isEmpty).isFalse()
     }
 }
