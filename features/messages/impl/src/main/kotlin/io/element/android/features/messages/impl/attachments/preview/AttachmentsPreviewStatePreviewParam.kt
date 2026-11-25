@@ -12,6 +12,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.core.net.toUri
 import io.element.android.features.messages.impl.attachments.Attachment
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditorState
+import io.element.android.features.messages.impl.attachments.preview.markup.AttachmentMarkupState
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.anAttachmentImageEditorState
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorState
 import io.element.android.features.messages.impl.attachments.video.VideoUploadEstimation
@@ -70,6 +71,7 @@ fun anAttachmentsPreviewState(
     textEditorState: TextEditorState = aTextEditorStateMarkdown(),
     sendActionState: SendActionState = SendActionState.Idle,
     imageEditorState: AttachmentImageEditorState? = null,
+    markupState: AttachmentMarkupState? = null,
     mediaOptimizationSelectorState: MediaOptimizationSelectorState = aMediaOptimisationSelectorState(),
     displayFileTooLargeError: Boolean = false,
     currentIndex: Int = 0,
@@ -80,6 +82,7 @@ fun anAttachmentsPreviewState(
         ),
     ),
     imageEditorState = imageEditorState,
+    markupState = markupState,
     canEditImage = true,
     isApplyingImageEdits = false,
     displayImageEditError = false,
@@ -110,6 +113,7 @@ fun anAttachmentsPreviewGalleryState(
         ),
     ),
     imageEditorState = null,
+    markupState = null,
     canEditImage = false,
     isApplyingImageEdits = false,
     displayImageEditError = false,

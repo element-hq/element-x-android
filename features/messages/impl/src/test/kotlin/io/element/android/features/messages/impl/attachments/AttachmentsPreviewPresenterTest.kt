@@ -12,7 +12,11 @@ package io.element.android.features.messages.impl.attachments
 
 import android.net.Uri
 import androidx.core.net.toUri
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntSize
+import io.element.android.libraries.markup.MarkupTool
+import io.element.android.libraries.markup.MarkupStroke
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.messages.impl.attachments.preview.AttachmentsPreviewEvent
 import io.element.android.features.messages.impl.attachments.preview.AttachmentsPreviewPresenter
@@ -1002,6 +1006,69 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             inReplyToEventId = null,
             mediaOptimizationConfigProvider = mediaOptimizationConfigProvider,
         )
+    }
+
+    @Test
+    fun `present - opening markup exposes the edited media and resumes stored strokes`() = runTest {
+        val presenter = createAttachmentsPreviewPresenter()
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+            assertThat(initialState.markupState).isNull()
+
+            initialState.eventSink(AttachmentsPreviewEvent.OpenMarkup)
+
+            val markupOpen = awaitItem()
+            assertThat(markupOpen.markupState).isNotNull()
+            assertThat(markupOpen.markupState?.markupState?.strokes).isEmpty()
+
+            markupOpen.eventSink(AttachmentsPreviewEvent.CloseMarkup)
+            assertThat(awaitItem().markupState).isNull()
+        }
+    }
+
+    @Test
+    fun `present - applying markup exports the strokes and swaps the attachment`() = runTest {
+        val editedUri = Uri.parse("file:///tmp/marked.jpeg")
+        val exportedEdits = mutableListOf<AttachmentImageEdits>()
+        val presenter = createAttachmentsPreviewPresenter(
+            attachmentImageEditor = FakeAttachmentImageEditor(
+                onExport = { exportedEdits += it },
+                result = {
+                    Result.success(
+                        EditedLocalMedia(
+                            localMedia = aLocalMedia(uri = editedUri),
+                            file = File("/tmp/marked.jpeg"),
+                        )
+                    )
+                },
+            ),
+        )
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+            initialState.eventSink(AttachmentsPreviewEvent.OpenMarkup)
+
+            val markupOpen = awaitItem()
+            markupOpen.markupState!!.markupState.commitForTest(
+                MarkupStroke(
+                    points = listOf(Offset(0.1f, 0.1f), Offset(0.2f, 0.2f)),
+                    tool = MarkupTool.Pen(Color.Red),
+                    width = 0.01f,
+                )
+            )
+            markupOpen.eventSink(AttachmentsPreviewEvent.ApplyMarkup)
+
+            assertThat(awaitItem().isApplyingImageEdits).isTrue()
+
+            val applied = awaitItem()
+            assertThat((applied.attachments.first() as Attachment.Media).localMedia.uri).isEqualTo(editedUri)
+            assertThat(applied.markupState).isNull()
+            assertThat(exportedEdits.single().strokes).hasSize(1)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     private class FakeAttachmentImageEditor(

@@ -11,6 +11,7 @@ package io.element.android.features.messages.impl.attachments.preview
 import androidx.compose.runtime.Immutable
 import io.element.android.features.messages.impl.attachments.Attachment
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditorState
+import io.element.android.features.messages.impl.attachments.preview.markup.AttachmentMarkupState
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorState
 import io.element.android.libraries.mediaupload.api.MediaUploadInfo
 import io.element.android.libraries.textcomposer.model.TextEditorState
@@ -19,6 +20,7 @@ import kotlinx.collections.immutable.ImmutableList
 data class AttachmentsPreviewState(
     val attachments: ImmutableList<Attachment>,
     val imageEditorState: AttachmentImageEditorState?,
+    val markupState: AttachmentMarkupState?,
     val canEditImage: Boolean,
     val isApplyingImageEdits: Boolean,
     val displayImageEditError: Boolean,
