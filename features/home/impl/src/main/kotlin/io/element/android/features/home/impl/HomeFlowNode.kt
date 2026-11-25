@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
+import androidx.lifecycle.lifecycleScope
 import com.bumble.appyx.core.lifecycle.subscribe
 import com.bumble.appyx.core.modality.BuildContext
 import com.bumble.appyx.core.node.Node
@@ -146,7 +147,9 @@ class HomeFlowNode(
     private fun onMenuActionClick(activity: Activity, roomListMenuAction: RoomListMenuAction) {
         when (roomListMenuAction) {
             RoomListMenuAction.InviteFriends -> {
-                inviteFriendsUseCase.execute(activity)
+                lifecycleScope.launch {
+                    inviteFriendsUseCase.execute(activity)
+                }
             }
             RoomListMenuAction.ReportBug -> {
                 callback.navigateToBugReport()
