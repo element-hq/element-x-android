@@ -7,28 +7,28 @@
 
 package io.element.android.libraries.markup
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
 /** The stroke list is the state, not a cache of it, so undo is just a list operation. */
 @Stable
-class MarkupState internal constructor(
-    val imageSize: IntSize,
+class MarkupState(
+    initialStrokes: List<MarkupStroke> = emptyList(),
 ) {
-    internal var strokes by mutableStateOf<List<MarkupStroke>>(emptyList())
+    var strokes by mutableStateOf(initialStrokes)
         private set
 
     var tool: MarkupTool by mutableStateOf(MarkupDefaults.Tool)
     var brushWidth: Dp by mutableStateOf(MarkupDefaults.BrushWidth)
+
+    /** True while a gesture is in progress, so the screen can hide its chrome. */
+    var isDrawing: Boolean by mutableStateOf(false)
+        internal set
 
     val canUndo: Boolean get() = strokes.isNotEmpty()
 
@@ -45,22 +45,8 @@ class MarkupState internal constructor(
     }
 }
 
-@Composable
-fun rememberMarkupState(image: ImageBitmap): MarkupState = remember(image) {
-    MarkupState(IntSize(image.width, image.height))
-}
-
 object MarkupDefaults {
     val Tool: MarkupTool = MarkupTool.Pen(Color.Black)
     val BrushWidth = 16.dp
     val BrushWidths = listOf(4.dp, BrushWidth, 40.dp)
-
-    val BrushColors = listOf(
-        Color(0xFFFF3B30),
-        Color(0xFFFFCC00),
-        Color(0xFF34C759),
-        Color(0xFF0A84FF),
-        Color(0xFF000000),
-        Color(0xFFFFFFFF),
-    )
 }
