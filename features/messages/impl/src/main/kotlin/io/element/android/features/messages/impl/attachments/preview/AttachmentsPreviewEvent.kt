@@ -20,6 +20,9 @@ sealed interface AttachmentsPreviewEvent {
     data object FlipImageHorizontally : AttachmentsPreviewEvent
     data object FlipImageVertically : AttachmentsPreviewEvent
     data object ApplyImageEdits : AttachmentsPreviewEvent
+    data object OpenMarkup : AttachmentsPreviewEvent
+    data object CloseMarkup : AttachmentsPreviewEvent
+    data object ApplyMarkup : AttachmentsPreviewEvent
     data object ResetImageEdits : AttachmentsPreviewEvent
     data class UpdateImageCropRect(val cropRect: NormalizedCropRect) : AttachmentsPreviewEvent
     data object ClearImageEditError : AttachmentsPreviewEvent
