@@ -16,6 +16,7 @@ import io.element.android.tests.testutils.lambda.lambdaError
 class FakePermalinkBuilder(
     private val permalinkForUserLambda: (UserId) -> Result<String> = { lambdaError() },
     private val permalinkForRoomAliasLambda: (RoomAlias) -> Result<String> = { lambdaError() },
+    private val matrixUriForUserLambda: (UserId) -> Result<String> = { lambdaError() },
 ) : PermalinkBuilder {
     override fun permalinkForUser(userId: UserId): Result<String> {
         return permalinkForUserLambda(userId)
@@ -23,5 +24,9 @@ class FakePermalinkBuilder(
 
     override fun permalinkForRoomAlias(roomAlias: RoomAlias): Result<String> {
         return permalinkForRoomAliasLambda(roomAlias)
+    }
+
+    override fun matrixUriForUser(userId: UserId): Result<String> {
+        return matrixUriForUserLambda(userId)
     }
 }
