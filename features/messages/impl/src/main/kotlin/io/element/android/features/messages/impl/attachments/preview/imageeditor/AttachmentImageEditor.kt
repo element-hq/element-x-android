@@ -159,7 +159,7 @@ private fun Bitmap.applyEdits(edits: AttachmentImageEdits): Bitmap {
     return Bitmap.createBitmap(this, 0, 0, width, height, matrix, true)
 }
 
-private data class PixelCropRect(
+internal data class PixelCropRect(
     val left: Int,
     val top: Int,
     val right: Int,
@@ -169,7 +169,7 @@ private data class PixelCropRect(
     fun height() = bottom - top
 }
 
-private fun NormalizedCropRect.toPixelRect(imageWidth: Int, imageHeight: Int): PixelCropRect {
+internal fun NormalizedCropRect.toPixelRect(imageWidth: Int, imageHeight: Int): PixelCropRect {
     val leftPx = (left * imageWidth).roundToInt().coerceIn(0, imageWidth - 1)
     val topPx = (top * imageHeight).roundToInt().coerceIn(0, imageHeight - 1)
     val rightPx = (right * imageWidth).roundToInt().coerceIn(leftPx + 1, imageWidth)
