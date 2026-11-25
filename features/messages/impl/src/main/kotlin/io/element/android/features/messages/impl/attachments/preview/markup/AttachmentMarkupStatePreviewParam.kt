@@ -49,17 +49,15 @@ open class AttachmentMarkupStatePreviewParam : PreviewParameterProvider<Attachme
         anAttachmentMarkupState(strokes = previewStrokes(blur = false)),
         anAttachmentMarkupState(strokes = previewStrokes(blur = true)),
         anAttachmentMarkupState(strokes = previewStrokes(blur = false)),
-        anAttachmentMarkupState(strokes = previewStrokes(blur = false), isDrawing = true),
     )
 }
 
 fun anAttachmentMarkupState(
     mediaInfo: MediaInfo = anImageMediaInfo(),
     strokes: List<MarkupStroke> = emptyList(),
-    isDrawing: Boolean = false,
 ) = AttachmentMarkupState(
     localMedia = LocalMedia("file://path".toUri(), mediaInfo),
-    markupState = MarkupState(initialStrokes = strokes, initialIsDrawing = isDrawing),
+    markupState = MarkupState(initialStrokes = strokes),
 )
 
 private fun previewStrokes(blur: Boolean): List<MarkupStroke> = (0 until 3).map { index ->
