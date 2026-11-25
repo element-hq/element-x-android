@@ -87,40 +87,37 @@ internal fun AttachmentMarkupView(
             )
         }
 
-        // Every control hides while a stroke is in progress, leaving the bare image.
-        if (!markupState.isDrawing) {
-            MarkupTopBar(
-                canUndo = markupState.canUndo,
-                penColor = penColor,
-                isBlurSelected = markupState.tool is MarkupTool.Blur,
-                onClearClick = markupState::clear,
-                onUndoClick = markupState::undo,
-                onPencilClick = { isColorBarVisible = !isColorBarVisible },
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth(),
-            )
+        MarkupTopBar(
+            canUndo = markupState.canUndo,
+            penColor = penColor,
+            isBlurSelected = markupState.tool is MarkupTool.Blur,
+            onClearClick = markupState::clear,
+            onUndoClick = markupState::undo,
+            onPencilClick = { isColorBarVisible = !isColorBarVisible },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth(),
+        )
 
-            if (isColorBarVisible && markupState.tool !is MarkupTool.Blur) {
-                MarkupColorBar(
-                    onColorSelected = { penColor = it },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 10.dp, end = 18.dp),
-                )
-            }
-
-            MarkupBottomBar(
-                markupState = markupState,
-                selectedBrushIndex = selectedBrushIndex,
-                onBrushSelected = { selectedBrushIndex = it },
-                onCancelClick = onCancelClick,
-                onDoneClick = onDoneClick,
+        if (isColorBarVisible && markupState.tool !is MarkupTool.Blur) {
+            MarkupColorBar(
+                onColorSelected = { penColor = it },
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth(),
+                    .align(Alignment.TopEnd)
+                    .padding(top = 10.dp, end = 18.dp),
             )
         }
+
+        MarkupBottomBar(
+            markupState = markupState,
+            selectedBrushIndex = selectedBrushIndex,
+            onBrushSelected = { selectedBrushIndex = it },
+            onCancelClick = onCancelClick,
+            onDoneClick = onDoneClick,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(),
+        )
     }
 }
 
