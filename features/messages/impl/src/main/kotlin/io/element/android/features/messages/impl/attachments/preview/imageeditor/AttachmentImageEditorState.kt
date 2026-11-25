@@ -9,7 +9,10 @@ package io.element.android.features.messages.impl.attachments.preview.imageedito
 
 import androidx.annotation.FloatRange
 import androidx.compose.runtime.Immutable
+import io.element.android.libraries.markup.MarkupStroke
 import io.element.android.libraries.mediaviewer.api.local.LocalMedia
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 private const val DEFAULT_CROP_MARGIN = 0f
 private const val MIN_CROP_SIZE = 0.1f
@@ -28,6 +31,8 @@ data class AttachmentImageEdits(
     val rotationQuarterTurns: Int = 0,
     val isFlippedHorizontally: Boolean = false,
     val isFlippedVertically: Boolean = false,
+    /** Normalized against the original image, before rotate/flip/crop. */
+    val strokes: ImmutableList<MarkupStroke> = persistentListOf(),
 ) {
     val normalizedRotationQuarterTurns: Int
         get() = rotationQuarterTurns % 4
@@ -39,7 +44,8 @@ data class AttachmentImageEdits(
         get() = cropRect != NormalizedCropRect.default() ||
             normalizedRotationQuarterTurns != 0 ||
             isFlippedHorizontally ||
-            isFlippedVertically
+            isFlippedVertically ||
+            strokes.isNotEmpty()
 
     fun rotateAntiClockwise(): AttachmentImageEdits {
         return copy(
