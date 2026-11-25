@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.max
 
 /** What a stroke paints with: a flat color, or the image underneath it, blurred. */
 sealed interface MarkupTool {
@@ -19,31 +20,50 @@ sealed interface MarkupTool {
     data object Blur : MarkupTool
 }
 
-/** A freehand stroke, in source-image pixel coordinates so it exports at full resolution. */
+/**
+ * A freehand stroke, normalized to the image's longest side so one stroke can be drawn on a
+ * screen-sized decode and exported at source resolution.
+ */
 @Immutable
 data class MarkupStroke(
     val points: List<Offset>,
     val tool: MarkupTool,
     val width: Float,
 ) {
-    internal val path: Path by lazy { points.toSmoothedPath() }
+    private var cachedScale: Float = Float.NaN
+    private var cachedPath: Path? = null
+
+    /** Smoothed path in image pixels. Memoised per scale so a redraw doesn't rebuild it. */
+    internal fun pathAt(longestSide: Float): Path {
+        cachedPath?.takeIf { cachedScale == longestSide }?.let { return it }
+        return points.toSmoothedPath(longestSide).also {
+            cachedPath = it
+            cachedScale = longestSide
+        }
+    }
 }
 
 /** False for a stroke drawn wholly in the letterbox, which no one could see or export. */
-internal fun MarkupStroke.touches(imageSize: IntSize): Boolean = points.any { point ->
-    point.x >= 0f && point.y >= 0f && point.x <= imageSize.width && point.y <= imageSize.height
+internal fun MarkupStroke.touches(imageSize: IntSize): Boolean {
+    val longestSide = max(imageSize.width, imageSize.height).toFloat()
+    if (longestSide <= 0f) return false
+    val maxX = imageSize.width / longestSide
+    val maxY = imageSize.height / longestSide
+    return points.any { point ->
+        point.x >= 0f && point.y >= 0f && point.x <= maxX && point.y <= maxY
+    }
 }
 
 /** Midpoint quadratic Bézier, which rounds off the corners a lineTo() chain would leave. */
-internal fun List<Offset>.toSmoothedPath(): Path {
+internal fun List<Offset>.toSmoothedPath(longestSide: Float): Path {
     val path = Path()
     val first = firstOrNull() ?: return path
-    path.moveTo(first.x, first.y)
+    path.moveTo(first.x * longestSide, first.y * longestSide)
     // Zero-length segment so a tap paints a round-capped dot.
-    path.lineTo(first.x + DOT_EPSILON, first.y)
+    path.lineTo(first.x * longestSide + DOT_EPSILON, first.y * longestSide)
     for (index in 1 until size) {
-        val previous = this[index - 1]
-        val point = this[index]
+        val previous = this[index - 1] * longestSide
+        val point = this[index] * longestSide
         path.quadraticTo(
             x1 = previous.x,
             y1 = previous.y,
