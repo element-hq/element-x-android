@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (c) 2026 Element Creations Ltd.
+  ~
+  ~ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
+  ~ Please see LICENSE files in the repository root for full details.
+  -->
+<!-- Temporary strings, to be imported into Localazy by the core team. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="action_undo">Undo</string>
+    <string name="a11y_markup_open">Draw on image</string>
+    <string name="a11y_markup_color">Pick a colour</string>
+    <string name="a11y_markup_pen_thin">Thin pen</string>
+    <string name="a11y_markup_pen_regular">Regular pen</string>
+    <string name="a11y_markup_pen_thick">Thick pen</string>
+    <string name="a11y_markup_blur">Blur</string>
+</resources>

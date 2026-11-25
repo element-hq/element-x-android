@@ -19,18 +19,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.unit.IntSize
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.element.android.features.messages.impl.attachments.Attachment
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditor
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditorState
+import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEdits
 import io.element.android.features.messages.impl.attachments.preview.markup.AttachmentMarkupState
 import io.element.android.features.messages.impl.attachments.preview.markup.StrokeGeometry
-import io.element.android.libraries.markup.MarkupState
-import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEdits
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorPresenter
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorState
 import io.element.android.features.messages.impl.attachments.video.VideoCompressionPresetSelector
@@ -43,6 +42,7 @@ import io.element.android.libraries.core.coroutine.firstInstanceOf
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.core.mimetype.MimeTypes.isMimeTypeVideo
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
+import io.element.android.libraries.markup.MarkupState
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.permalink.PermalinkBuilder
 import io.element.android.libraries.matrix.api.timeline.Timeline
@@ -418,7 +418,12 @@ class AttachmentsPreviewPresenter(
                     preprocessMediaJob = null
                     resetPreparedMedia(sendActionState)
                     coroutineScope.launch {
-                        val size = attachmentImageEditor.normalizedSize(original) ?: return@launch
+                        val size = attachmentImageEditor.normalizedSize(original)
+                        if (size == null) {
+                            // Without the original's size strokes can't be mapped, so markup stays shut.
+                            Timber.w("Markup: could not read the image size, not opening")
+                            return@launch
+                        }
                         originalImageSize = size
                         val edits = attachmentsAndEdits[currentIndex].edits
                         markupState = AttachmentMarkupState(
