@@ -51,7 +51,6 @@ import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
 import io.element.android.libraries.designsystem.theme.components.Icon
-import io.element.android.libraries.markup.MarkupState
 import io.element.android.libraries.markup.MarkupTool
 import io.element.android.libraries.ui.strings.CommonStrings
 
@@ -171,14 +170,13 @@ internal val MarkupBrushes = listOf(
 
 @Composable
 internal fun MarkupBottomBar(
-    markupState: MarkupState,
     selectedBrushIndex: Int,
+    isDoneEnabled: Boolean,
     onBrushSelected: (Int) -> Unit,
     onCancelClick: () -> Unit,
     onDoneClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDoneEnabled = markupState.strokes.isNotEmpty()
     Row(
         modifier = modifier
             .background(ElementTheme.colors.bgCanvasDefault)

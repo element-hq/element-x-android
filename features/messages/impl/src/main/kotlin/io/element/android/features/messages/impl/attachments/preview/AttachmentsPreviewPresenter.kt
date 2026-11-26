@@ -401,9 +401,9 @@ class AttachmentsPreviewPresenter(
                     )
                 }
                 AttachmentsPreviewEvent.ResetImageEdits -> {
-                    imageEditorState = imageEditorState?.copy(
-                        edits = AttachmentImageEdits()
-                    )
+                    imageEditorState = imageEditorState?.let {
+                        it.copy(edits = it.edits.resetTransforms())
+                    }
                 }
                 AttachmentsPreviewEvent.ApplyImageEdits -> {
                     val pendingState = imageEditorState ?: return
@@ -426,11 +426,11 @@ class AttachmentsPreviewPresenter(
                         }
                         originalImageSize = size
                         val edits = attachmentsAndEdits[currentIndex].edits
+                        val restored = StrokeGeometry.of(edits, size).toDisplay(edits.strokes)
                         markupState = AttachmentMarkupState(
                             localMedia = displayed,
-                            markupState = MarkupState(
-                                initialStrokes = StrokeGeometry.of(edits, size).toDisplay(edits.strokes),
-                            ),
+                            markupState = MarkupState(initialStrokes = restored),
+                            initialStrokes = restored,
                         )
                     }
                 }

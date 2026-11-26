@@ -9,6 +9,7 @@ package io.element.android.features.messages.impl.attachments.preview.markup
 
 import androidx.compose.runtime.Immutable
 import io.element.android.libraries.markup.MarkupState
+import io.element.android.libraries.markup.MarkupStroke
 import io.element.android.libraries.mediaviewer.api.local.LocalMedia
 
 /**
@@ -19,4 +20,8 @@ import io.element.android.libraries.mediaviewer.api.local.LocalMedia
 data class AttachmentMarkupState(
     val localMedia: LocalMedia,
     val markupState: MarkupState,
-)
+    /** What the screen opened with, so clearing restored strokes still counts as a change. */
+    val initialStrokes: List<MarkupStroke>,
+) {
+    val hasChanges: Boolean get() = markupState.strokes != initialStrokes
+}

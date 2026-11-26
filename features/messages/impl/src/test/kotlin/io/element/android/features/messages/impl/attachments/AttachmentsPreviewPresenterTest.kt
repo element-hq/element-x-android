@@ -1071,6 +1071,63 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         }
     }
 
+    @Test
+    fun `present - clearing strokes on a second visit can be committed`() = runTest {
+        val exportedEdits = mutableListOf<AttachmentImageEdits>()
+        val presenter = createAttachmentsPreviewPresenter(
+            attachmentImageEditor = FakeAttachmentImageEditor(
+                onExport = { exportedEdits += it },
+                result = {
+                    Result.success(
+                        EditedLocalMedia(
+                            localMedia = aLocalMedia(uri = Uri.parse("file:///tmp/marked.jpeg")),
+                            file = File("/tmp/marked.jpeg"),
+                        )
+                    )
+                },
+            ),
+        )
+
+        presenter.test {
+            skipItems(1)
+            awaitItem().eventSink(AttachmentsPreviewEvent.OpenMarkup)
+
+            // First visit: draw and commit. Opening is async, so wait for the state it produces.
+            var firstVisit = awaitItem()
+            while (firstVisit.markupState == null) firstVisit = awaitItem()
+            firstVisit.markupState!!.markupState.commitForTest(
+                MarkupStroke(
+                    points = listOf(Offset(0.1f, 0.1f), Offset(0.2f, 0.2f)),
+                    tool = MarkupTool.Pen(Color.Red),
+                    width = 0.01f,
+                )
+            )
+            firstVisit.eventSink(AttachmentsPreviewEvent.ApplyMarkup)
+            skipItems(1)
+            val afterFirst = awaitItem()
+            assertThat(exportedEdits.single().strokes).hasSize(1)
+
+            // Second visit: the stroke comes back, and clearing it is a change worth committing.
+            afterFirst.eventSink(AttachmentsPreviewEvent.OpenMarkup)
+            var secondVisit = awaitItem()
+            while (secondVisit.markupState == null) secondVisit = awaitItem()
+            val markup = secondVisit.markupState!!
+            assertThat(markup.markupState.strokes).hasSize(1)
+            assertThat(markup.hasChanges).isFalse()
+
+            markup.markupState.clear()
+            assertThat(markup.hasChanges).isTrue()
+
+            secondVisit.eventSink(AttachmentsPreviewEvent.ApplyMarkup)
+            var cleared = awaitItem()
+            while (cleared.markupState != null) cleared = awaitItem()
+            // Nothing left to apply, so the original comes back without a second export.
+            assertThat(exportedEdits).hasSize(1)
+            assertThat((cleared.attachments.first() as Attachment.Media).localMedia.uri).isEqualTo(mockMediaUrl)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private class FakeAttachmentImageEditor(
         private val canEditResult: Boolean = true,
         private val normalizedSizeResult: () -> IntSize? = { IntSize(4000, 3000) },

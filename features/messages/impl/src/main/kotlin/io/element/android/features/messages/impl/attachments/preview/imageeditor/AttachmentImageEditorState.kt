@@ -40,12 +40,23 @@ data class AttachmentImageEdits(
     val rotationDegrees: Int
         get() = normalizedRotationQuarterTurns * 90
 
-    val hasChanges: Boolean
+    /** Crop, rotation and flips only — what the crop screen's Reset is allowed to undo. */
+    val hasTransformChanges: Boolean
         get() = cropRect != NormalizedCropRect.default() ||
             normalizedRotationQuarterTurns != 0 ||
             isFlippedHorizontally ||
-            isFlippedVertically ||
-            strokes.isNotEmpty()
+            isFlippedVertically
+
+    val hasChanges: Boolean
+        get() = hasTransformChanges || strokes.isNotEmpty()
+
+    /** Reset is about the framing; drawings are a separate thing the markup screen owns. */
+    fun resetTransforms() = copy(
+        cropRect = NormalizedCropRect.default(),
+        rotationQuarterTurns = 0,
+        isFlippedHorizontally = false,
+        isFlippedVertically = false,
+    )
 
     fun rotateAntiClockwise(): AttachmentImageEdits {
         return copy(

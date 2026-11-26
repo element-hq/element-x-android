@@ -58,6 +58,8 @@ fun anAttachmentMarkupState(
 ) = AttachmentMarkupState(
     localMedia = LocalMedia("file://path".toUri(), mediaInfo),
     markupState = MarkupState(initialStrokes = strokes),
+    // Previews show a session that has drawn something, so `✓` renders enabled.
+    initialStrokes = emptyList(),
 )
 
 private fun previewStrokes(blur: Boolean): List<MarkupStroke> = (0 until 3).map { index ->

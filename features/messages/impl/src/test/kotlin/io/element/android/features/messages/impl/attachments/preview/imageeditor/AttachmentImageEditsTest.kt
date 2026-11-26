@@ -96,6 +96,27 @@ class AttachmentImageEditsTest {
         assertThat(edits.rotateAntiClockwise().strokes).isEqualTo(edits.strokes)
     }
 
+    @Test
+    fun `reset clears the framing but keeps the drawings`() {
+        val edits = AttachmentImageEdits(strokes = persistentListOf(aMarkupStroke()))
+            .rotateAntiClockwise()
+            .flipHorizontally()
+
+        val reset = edits.resetTransforms()
+
+        assertThat(reset.hasTransformChanges).isFalse()
+        assertThat(reset.strokes).isEqualTo(edits.strokes)
+        assertThat(reset.hasChanges).isTrue()
+    }
+
+    @Test
+    fun `strokes are not transform changes`() {
+        val edits = AttachmentImageEdits(strokes = persistentListOf(aMarkupStroke()))
+
+        assertThat(edits.hasTransformChanges).isFalse()
+        assertThat(edits.hasChanges).isTrue()
+    }
+
     private fun aMarkupStroke() = MarkupStroke(
         points = listOf(Offset(0.1f, 0.1f), Offset(0.2f, 0.2f)),
         tool = MarkupTool.Pen(Color.Red),
