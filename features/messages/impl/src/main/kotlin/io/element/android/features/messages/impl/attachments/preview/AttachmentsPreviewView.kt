@@ -39,6 +39,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -159,30 +160,14 @@ fun AttachmentsPreviewView(
         }
     }
 
-    if (state.imageEditorState != null) {
-        AttachmentImageEditorView(
-            state = state.imageEditorState,
-            onCropRectChange = { cropRect ->
-                state.eventSink(AttachmentsPreviewEvent.UpdateImageCropRect(cropRect))
-            },
-            onRotateClick = { state.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft) },
-            onFlipHorizontallyClick = { state.eventSink(AttachmentsPreviewEvent.FlipImageHorizontally) },
-            onFlipVerticallyClick = { state.eventSink(AttachmentsPreviewEvent.FlipImageVertically) },
-            onCancelClick = ::postCloseImageEditor,
-            onResetClick = ::postResetImageEditor,
-            onDoneClick = ::postApplyImageEdits,
-            modifier = modifier,
-        )
-    } else if (state.markupState != null) {
-        AttachmentMarkupView(
-            state = state.markupState,
-            onCancelClick = ::postCloseMarkup,
-            onDoneClick = ::postApplyMarkup,
-            modifier = modifier,
-        )
-    } else {
+    // The editors sit on top of the preview rather than replacing it: tearing the preview
+    // down and rebuilding it restarts the pager, the zoomable state and the image load, which
+    // shows as a flash every time an editor opens or closes.
+    val isEditing = state.imageEditorState != null || state.markupState != null
+    Box(modifier = modifier) {
         Scaffold(
-            modifier = modifier,
+            // Hidden from screen readers while an editor covers it.
+            modifier = if (isEditing) Modifier.clearAndSetSemantics { } else Modifier,
             topBar = {
                 TopAppBar(
                     navigationIcon = {
@@ -227,6 +212,26 @@ fun AttachmentsPreviewView(
                 localMediaRenderer = localMediaRenderer,
                 onSendClick = ::postSendAttachment,
             )
+        }
+        if (state.imageEditorState != null) {
+            AttachmentImageEditorView(
+                state = state.imageEditorState,
+                onCropRectChange = { cropRect ->
+                    state.eventSink(AttachmentsPreviewEvent.UpdateImageCropRect(cropRect))
+                },
+                onRotateClick = { state.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft) },
+                onFlipHorizontallyClick = { state.eventSink(AttachmentsPreviewEvent.FlipImageHorizontally) },
+                onFlipVerticallyClick = { state.eventSink(AttachmentsPreviewEvent.FlipImageVertically) },
+                onCancelClick = ::postCloseImageEditor,
+                onResetClick = ::postResetImageEditor,
+                onDoneClick = ::postApplyImageEdits,
+                )
+        } else if (state.markupState != null) {
+            AttachmentMarkupView(
+                state = state.markupState,
+                onCancelClick = ::postCloseMarkup,
+                onDoneClick = ::postApplyMarkup,
+                )
         }
     }
     AttachmentSendStateView(
