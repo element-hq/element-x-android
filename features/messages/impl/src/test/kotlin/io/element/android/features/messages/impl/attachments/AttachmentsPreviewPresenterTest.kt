@@ -13,6 +13,7 @@ package io.element.android.features.messages.impl.attachments
 import android.net.Uri
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
 import androidx.core.net.toUri
 import com.google.common.truth.Truth.assertThat
@@ -1140,6 +1141,11 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
 
         override suspend fun normalizedSize(localMedia: LocalMedia): IntSize? {
             return normalizedSizeResult()
+        }
+
+        // Null here: a real ImageBitmap needs a graphics stack these tests don't have.
+        override suspend fun renderForMarkup(localMedia: LocalMedia, edits: AttachmentImageEdits): ImageBitmap? {
+            return null
         }
 
         override suspend fun exportEdits(
