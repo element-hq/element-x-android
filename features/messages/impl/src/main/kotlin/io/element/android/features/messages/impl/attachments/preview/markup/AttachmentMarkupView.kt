@@ -9,18 +9,16 @@ package io.element.android.features.messages.impl.attachments.preview.markup
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,7 +29,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -39,7 +36,9 @@ import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
 import io.element.android.libraries.designsystem.theme.components.Icon
+import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.Text
+import io.element.android.libraries.designsystem.theme.components.TopAppBar
 import io.element.android.libraries.markup.MarkupCanvas
 import io.element.android.libraries.markup.MarkupTool
 import io.element.android.libraries.ui.strings.CommonStrings
@@ -72,7 +71,6 @@ internal fun AttachmentMarkupView(
         modifier = modifier
             .fillMaxSize()
             .background(ElementTheme.colors.bgCanvasDefault)
-            .statusBarsPadding()
     ) {
         MarkupTopBar(
             canUndo = markupState.canUndo,
@@ -126,47 +124,43 @@ private fun MarkupTopBar(
     onPencilClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .background(ElementTheme.colors.bgCanvasDefault)
-            .height(64.dp)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(CommonStrings.action_clear),
-            style = ElementTheme.typography.fontBodyLgMedium,
-            color = if (canUndo) ElementTheme.colors.textCriticalPrimary else ElementTheme.colors.textDisabled,
-            modifier = Modifier.clickable(enabled = canUndo, onClick = onClearClick),
-        )
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = CompoundIcons.Reply(),
-                contentDescription = stringResource(R.string.action_undo),
-                tint = if (canUndo) ElementTheme.colors.iconPrimary else ElementTheme.colors.iconDisabled,
-                modifier = Modifier
-                    .size(24.dp)
-                    .clickable(enabled = canUndo, onClick = onUndoClick),
+    TopAppBar(
+        modifier = modifier,
+        title = {
+            Text(
+                text = stringResource(CommonStrings.action_clear),
+                style = ElementTheme.typography.fontBodyLgMedium,
+                color = if (canUndo) ElementTheme.colors.textCriticalPrimary else ElementTheme.colors.textDisabled,
+                modifier = Modifier.clickable(enabled = canUndo, onClick = onClearClick),
             )
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(if (isBlurSelected) ElementTheme.colors.bgSubtlePrimary else penColor)
-                    .clickable(onClick = onPencilClick),
-                contentAlignment = Alignment.Center,
+        },
+        actions = {
+            IconButton(
+                onClick = onUndoClick,
+                enabled = canUndo,
+            ) {
+                Icon(
+                    imageVector = CompoundIcons.Reply(),
+                    contentDescription = stringResource(R.string.action_undo),
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            IconButton(
+                onClick = onPencilClick,
+                modifier = Modifier.size(PencilButtonSize),
+                colors = IconButtonDefaults.iconButtonColors(
+                    // The pencil wears the colour it will draw with, and goes neutral for blur.
+                    containerColor = if (isBlurSelected) ElementTheme.colors.bgSubtlePrimary else penColor,
+                    contentColor = ElementTheme.colors.iconPrimary,
+                ),
             ) {
                 Icon(
                     imageVector = CompoundIcons.EditSolid(),
                     contentDescription = stringResource(R.string.a11y_markup_color),
-                    tint = ElementTheme.colors.iconPrimary,
-                    modifier = Modifier.size(24.dp),
                 )
             }
-        }
-    }
+        },
+    )
 }
+
+private val PencilButtonSize = 36.dp
