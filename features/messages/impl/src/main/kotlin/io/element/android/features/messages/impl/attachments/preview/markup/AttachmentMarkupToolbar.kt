@@ -26,10 +26,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -90,15 +86,17 @@ internal fun markupColorAt(fraction: Float): Color {
 /** Vertical colour picker, shown only once the pencil asks for it. */
 @Composable
 internal fun MarkupColorBar(
-    onColorSelected: (Color) -> Unit,
+    fraction: Float,
+    onFractionChange: (Float) -> Unit,
+    onFractionCommit: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var fraction by remember { mutableFloatStateOf(DEFAULT_COLOR_FRACTION) }
     val description = stringResource(R.string.a11y_markup_color)
 
-    fun select(y: Float, heightPx: Float) {
-        fraction = (y / heightPx).coerceIn(0f, 1f)
-        onColorSelected(markupColorAt(fraction))
+    fun select(y: Float, heightPx: Float): Float {
+        val next = (y / heightPx).coerceIn(0f, 1f)
+        onFractionChange(next)
+        return next
     }
 
     Box(
@@ -110,19 +108,24 @@ internal fun MarkupColorBar(
                 contentDescription = description
                 progressBarRangeInfo = ProgressBarRangeInfo(fraction, 0f..1f)
                 setProgress { target ->
-                    fraction = target.coerceIn(0f, 1f)
-                    onColorSelected(markupColorAt(fraction))
+                    val next = target.coerceIn(0f, 1f)
+                    onFractionChange(next)
+                    onFractionCommit(next)
                     true
                 }
             }
             .pointerInput(Unit) {
-                detectTapGestures { select(it.y, size.height.toFloat()) }
+                detectTapGestures { onFractionCommit(select(it.y, size.height.toFloat())) }
             }
             .pointerInput(Unit) {
+                // Live while dragging, reported once at the end: the committed value outlives the
+                // screen, and a presenter event per sample would be a recomposition per sample.
+                var latest = fraction
                 detectDragGestures(
-                    onDragStart = { select(it.y, size.height.toFloat()) },
+                    onDragStart = { latest = select(it.y, size.height.toFloat()) },
+                    onDragEnd = { onFractionCommit(latest) },
                 ) { change, _ ->
-                    select(change.position.y, size.height.toFloat())
+                    latest = select(change.position.y, size.height.toFloat())
                     change.consume()
                 }
             },
@@ -180,7 +183,8 @@ internal fun MarkupBottomBar(
     Row(
         modifier = modifier
             .background(ElementTheme.colors.bgCanvasDefault)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
+            // The design's 32dp bottom padding covers the home indicator, which the inset adds.
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -262,5 +266,3 @@ private fun MarkupIconButton(
         content = { content() },
     )
 }
-
-private const val DEFAULT_COLOR_FRACTION = 1f

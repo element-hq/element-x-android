@@ -152,7 +152,8 @@ fun AttachmentImageEditorView(
                 modifier = Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                    // The design's 32dp bottom padding covers the home indicator, which the inset adds.
+                    .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
