@@ -22,9 +22,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,10 +35,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
@@ -47,6 +44,8 @@ import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
 import io.element.android.libraries.designsystem.theme.components.Icon
+import io.element.android.libraries.designsystem.theme.components.IconButton
+import io.element.android.libraries.designsystem.theme.components.IconToggleButton
 import io.element.android.libraries.markup.MarkupTool
 import io.element.android.libraries.ui.strings.CommonStrings
 
@@ -54,8 +53,6 @@ private val ColorBarWidth = 16.dp
 private val ColorBarHeight = 241.dp
 private val ColorBarThumbWidth = 33.dp
 private val ColorBarThumbHeight = 8.dp
-private val ButtonSize = 36.dp
-private val IconSize = 24.dp
 
 /**
  * The gradient the thumb picks from, lifted from the Figma frame so the bar you see and the colour
@@ -188,16 +185,10 @@ internal fun MarkupBottomBar(
         horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MarkupIconButton(
-            onClick = onCancelClick,
-            enabled = true,
-            contentDescription = stringResource(CommonStrings.action_cancel),
-        ) {
+        IconButton(onClick = onCancelClick) {
             Icon(
                 imageVector = CompoundIcons.Close(),
-                contentDescription = null,
-                tint = ElementTheme.colors.iconPrimary,
-                modifier = Modifier.size(IconSize),
+                contentDescription = stringResource(CommonStrings.action_cancel),
             )
         }
         Row(
@@ -209,60 +200,33 @@ internal fun MarkupBottomBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MarkupBrushes.forEachIndexed { index, brush ->
-                val selected = index == selectedBrushIndex
-                Box(
-                    modifier = Modifier
-                        .size(ButtonSize)
-                        .clip(CircleShape)
-                        .background(if (selected) ElementTheme.colors.bgActionPrimaryRest else Color.Transparent)
-                        .selectable(selected = selected, onClick = { onBrushSelected(index) }),
-                    contentAlignment = Alignment.Center,
+                IconToggleButton(
+                    checked = index == selectedBrushIndex,
+                    onCheckedChange = { onBrushSelected(index) },
+                    modifier = Modifier.size(BrushButtonSize),
+                    colors = IconButtonDefaults.iconToggleButtonColors(
+                        contentColor = ElementTheme.colors.iconPrimary,
+                        checkedContainerColor = ElementTheme.colors.bgActionPrimaryRest,
+                        checkedContentColor = ElementTheme.colors.iconOnSolidPrimary,
+                    ),
                 ) {
                     Icon(
                         painter = painterResource(brush.icon),
                         contentDescription = stringResource(brush.description),
-                        tint = if (selected) ElementTheme.colors.iconOnSolidPrimary else ElementTheme.colors.iconPrimary,
-                        modifier = Modifier.size(IconSize),
                     )
                 }
             }
         }
-        MarkupIconButton(
+        IconButton(
             onClick = onDoneClick,
             enabled = isDoneEnabled,
-            contentDescription = stringResource(CommonStrings.action_done),
         ) {
             Icon(
                 imageVector = CompoundIcons.Check(),
-                contentDescription = null,
-                tint = if (isDoneEnabled) ElementTheme.colors.iconPrimary else ElementTheme.colors.iconDisabled,
-                modifier = Modifier.size(IconSize),
+                contentDescription = stringResource(CommonStrings.action_done),
             )
         }
     }
 }
 
-@Composable
-private fun MarkupIconButton(
-    onClick: () -> Unit,
-    enabled: Boolean,
-    contentDescription: String,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(ButtonSize)
-            .clip(CircleShape)
-            .selectable(
-                selected = false,
-                enabled = enabled,
-                onClick = onClick,
-            )
-            .semantics {
-                this.contentDescription = contentDescription
-                role = Role.Button
-            },
-        contentAlignment = Alignment.Center,
-        content = { content() },
-    )
-}
+private val BrushButtonSize = 36.dp
