@@ -366,11 +366,14 @@ class AttachmentsPreviewPresenter(
                         preprocessMediaJob?.cancel()
                         preprocessMediaJob = null
                         resetPreparedMedia(sendActionState)
-                        imageEditorState = AttachmentImageEditorState(
-                            localMedia = currentLocalMedia,
-                            edits = attachmentsAndEdits[currentIndex].edits,
-                            previewDebug = false,
-                        )
+                        coroutineScope.launch {
+                            imageEditorState = AttachmentImageEditorState(
+                                localMedia = currentLocalMedia,
+                                edits = attachmentsAndEdits[currentIndex].edits,
+                                imageSize = attachmentImageEditor.normalizedSize(currentLocalMedia),
+                                previewDebug = false,
+                            )
+                        }
                     }
                 }
                 AttachmentsPreviewEvent.CloseImageEditor -> {
