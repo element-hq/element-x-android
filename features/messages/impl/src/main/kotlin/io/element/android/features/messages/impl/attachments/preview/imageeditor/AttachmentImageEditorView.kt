@@ -11,6 +11,7 @@ import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,11 +20,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +35,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -54,8 +57,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -71,14 +72,12 @@ import coil3.toBitmap
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
-import io.element.android.libraries.designsystem.components.button.BackButton
 import io.element.android.libraries.designsystem.preview.ElementPreviewDark
 import io.element.android.libraries.designsystem.text.toPx
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.Scaffold
 import io.element.android.libraries.designsystem.theme.components.Text
-import io.element.android.libraries.designsystem.theme.components.TextButton
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
 import io.element.android.libraries.designsystem.utils.CommonDrawables
 import io.element.android.libraries.markup.MarkupImage
@@ -125,18 +124,19 @@ fun AttachmentImageEditorView(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                navigationIcon = {
-                    BackButton(
-                        imageVector = CompoundIcons.Close(),
-                        onClick = onCancelClick,
-                    )
-                },
                 title = {
                     Text(
-                        modifier = Modifier.semantics {
-                            heading()
+                        text = stringResource(CommonStrings.action_reset),
+                        style = ElementTheme.typography.fontBodyLgMedium,
+                        color = if (state.edits.hasChanges) {
+                            ElementTheme.colors.textCriticalPrimary
+                        } else {
+                            ElementTheme.colors.textDisabled
                         },
-                        text = stringResource(R.string.screen_image_edition_title),
+                        modifier = Modifier.clickable(
+                            enabled = state.edits.hasChanges,
+                            onClick = onResetClick,
+                        ),
                     )
                 },
             )
@@ -159,27 +159,25 @@ fun AttachmentImageEditorView(
             }
             Row(
                 modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .widthIn(max = 360.dp)
+                    .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 18.dp),
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    TextButton(
-                        text = stringResource(CommonStrings.action_reset),
-                        destructive = true,
-                        onClick = onResetClick,
+                IconButton(onClick = onCancelClick) {
+                    Icon(
+                        imageVector = CompoundIcons.Close(),
+                        contentDescription = stringResource(CommonStrings.action_cancel),
                     )
                 }
                 Row(
-                    modifier = Modifier.weight(2f),
-                    // Center the content horizontally
-                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(99.dp))
+                        .background(ElementTheme.colors.bgSubtlePrimary)
+                        .padding(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(
                         onClick = onFlipHorizontallyClick,
@@ -221,13 +219,10 @@ fun AttachmentImageEditorView(
                         )
                     }
                 }
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterEnd,
-                ) {
-                    TextButton(
-                        text = stringResource(CommonStrings.action_save),
-                        onClick = onDoneClick,
+                IconButton(onClick = onDoneClick) {
+                    Icon(
+                        imageVector = CompoundIcons.Check(),
+                        contentDescription = stringResource(CommonStrings.action_done),
                     )
                 }
             }
