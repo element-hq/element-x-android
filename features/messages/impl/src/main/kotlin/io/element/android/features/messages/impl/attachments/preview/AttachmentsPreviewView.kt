@@ -38,6 +38,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -166,8 +168,9 @@ fun AttachmentsPreviewView(
     val isEditing = state.imageEditorState != null || state.markupState != null
     Box(modifier = modifier) {
         Scaffold(
-            // Hidden from screen readers while an editor covers it.
-            modifier = if (isEditing) Modifier.clearAndSetSemantics { } else Modifier,
+            // Inert while an editor covers it: drawing on top does not intercept pointer events,
+            // so without this a swipe would still reach the pager underneath.
+            modifier = if (isEditing) Modifier.inert() else Modifier,
             topBar = {
                 TopAppBar(
                     navigationIcon = {
@@ -671,3 +674,15 @@ internal fun GalleryCarouselPill(
         )
     }
 }
+
+/** Hidden from screen readers and deaf to touches, for a screen something else is covering. */
+private fun Modifier.inert(): Modifier = this
+    .clearAndSetSemantics { }
+    .pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                // Initial pass, so the children below never get the chance to react.
+                awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            }
+        }
+    }
