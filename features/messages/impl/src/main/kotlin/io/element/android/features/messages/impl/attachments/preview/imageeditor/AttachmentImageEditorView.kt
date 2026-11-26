@@ -16,10 +16,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -63,6 +64,7 @@ import coil3.compose.AsyncImagePainter
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
+import io.element.android.features.messages.impl.attachments.preview.MediaEditorBottomBarHeight
 import io.element.android.libraries.designsystem.preview.ElementPreviewDark
 import io.element.android.libraries.designsystem.text.toPx
 import io.element.android.libraries.designsystem.theme.components.Icon
@@ -131,93 +133,93 @@ fun AttachmentImageEditorView(
                     )
                 },
             )
-        }
-    ) { paddingValues ->
-        Column(
+        },
+        bottomBar = {
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .background(ElementTheme.colors.bgCanvasDefault)
-                .padding(paddingValues)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(MediaEditorBottomBarHeight)
+                .padding(horizontal = 24.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.Center,
-            ) {
-                CropEditorCanvas(
-                    state = state,
-                    onCropRectChange = onCropRectChange,
+            IconButton(onClick = onCancelClick) {
+                Icon(
+                    imageVector = CompoundIcons.Close(),
+                    contentDescription = stringResource(CommonStrings.action_cancel),
                 )
             }
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    // The design's 32dp bottom padding covers the home indicator, which the inset adds.
-                    .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(ElementTheme.colors.bgSubtlePrimary)
+                    .padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onCancelClick) {
+                IconButton(
+                    onClick = onFlipHorizontallyClick,
+                    modifier = Modifier
+                        .clearAndSetSemantics {
+                            contentDescription = flipHorizontalLabel
+                            stateDescription = flipHorizontalState
+                        }
+                ) {
                     Icon(
-                        imageVector = CompoundIcons.Close(),
-                        contentDescription = stringResource(CommonStrings.action_cancel),
+                        imageVector = CompoundIcons.FlipHorizontal(),
+                        contentDescription = null,
                     )
                 }
-                Row(
+                IconButton(
+                    onClick = onRotateClick,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(99.dp))
-                        .background(ElementTheme.colors.bgSubtlePrimary)
-                        .padding(6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .clearAndSetSemantics {
+                            contentDescription = rotateContentDescription
+                            stateDescription = rotationStateDescription
+                        }
                 ) {
-                    IconButton(
-                        onClick = onFlipHorizontallyClick,
-                        modifier = Modifier
-                            .clearAndSetSemantics {
-                                contentDescription = flipHorizontalLabel
-                                stateDescription = flipHorizontalState
-                            }
-                    ) {
-                        Icon(
-                            imageVector = CompoundIcons.FlipHorizontal(),
-                            contentDescription = null,
-                        )
-                    }
-                    IconButton(
-                        onClick = onRotateClick,
-                        modifier = Modifier
-                            .clearAndSetSemantics {
-                                contentDescription = rotateContentDescription
-                                stateDescription = rotationStateDescription
-                            }
-                    ) {
-                        Icon(
-                            imageVector = CompoundIcons.RotateLeft(),
-                            contentDescription = null,
-                        )
-                    }
-                    IconButton(
-                        onClick = onFlipVerticallyClick,
-                        modifier = Modifier
-                            .clearAndSetSemantics {
-                                contentDescription = flipVerticalLabel
-                                stateDescription = flipVerticalState
-                            }
-                    ) {
-                        Icon(
-                            imageVector = CompoundIcons.FlipVertical(),
-                            contentDescription = null,
-                        )
-                    }
-                }
-                IconButton(onClick = onDoneClick) {
                     Icon(
-                        imageVector = CompoundIcons.Check(),
-                        contentDescription = stringResource(CommonStrings.action_done),
+                        imageVector = CompoundIcons.RotateLeft(),
+                        contentDescription = null,
+                    )
+                }
+                IconButton(
+                    onClick = onFlipVerticallyClick,
+                    modifier = Modifier
+                        .clearAndSetSemantics {
+                            contentDescription = flipVerticalLabel
+                            stateDescription = flipVerticalState
+                        }
+                ) {
+                    Icon(
+                        imageVector = CompoundIcons.FlipVertical(),
+                        contentDescription = null,
                     )
                 }
             }
+            IconButton(onClick = onDoneClick) {
+                Icon(
+                    imageVector = CompoundIcons.Check(),
+                    contentDescription = stringResource(CommonStrings.action_done),
+                )
+            }
+        }
+        },
+        // The bars apply their own insets; content must not add them a second time.
+        contentWindowInsets = WindowInsets(0),
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ElementTheme.colors.bgCanvasDefault)
+                .padding(paddingValues),
+            contentAlignment = Alignment.Center,
+        ) {
+            CropEditorCanvas(
+                state = state,
+                onCropRectChange = onCropRectChange,
+            )
         }
     }
 }
