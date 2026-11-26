@@ -17,15 +17,11 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.IntSize
-import androidx.core.net.toUri
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.markup.MarkupState
 import io.element.android.libraries.markup.MarkupStroke
 import io.element.android.libraries.markup.MarkupTool
-import io.element.android.libraries.mediaviewer.api.MediaInfo
-import io.element.android.libraries.mediaviewer.api.anImageMediaInfo
-import io.element.android.libraries.mediaviewer.api.local.LocalMedia
 import kotlin.math.max
 import kotlin.math.sin
 
@@ -53,10 +49,9 @@ open class AttachmentMarkupStatePreviewParam : PreviewParameterProvider<Attachme
 }
 
 fun anAttachmentMarkupState(
-    mediaInfo: MediaInfo = anImageMediaInfo(),
     strokes: List<MarkupStroke> = emptyList(),
 ) = AttachmentMarkupState(
-    localMedia = LocalMedia("file://path".toUri(), mediaInfo),
+    image = previewMarkupImage(),
     markupState = MarkupState(initialStrokes = strokes),
     // Previews show a session that has drawn something, so `✓` renders enabled.
     initialStrokes = emptyList(),

@@ -8,17 +8,18 @@
 package io.element.android.features.messages.impl.attachments.preview.markup
 
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
 import io.element.android.libraries.markup.MarkupState
 import io.element.android.libraries.markup.MarkupStroke
-import io.element.android.libraries.mediaviewer.api.local.LocalMedia
 
 /**
- * [localMedia] is the *edited* media, which is what the user sees and draws on; [markupState]
- * holds the strokes in that image's coordinates until `✓` maps them back to the original.
+ * [image] is the photo as currently framed and *without* strokes — they are drawn on top as
+ * editable vectors, so undo and clear can reach the ones an earlier visit committed. [markupState]
+ * holds them in that image's coordinates until `✓` maps them back to the original.
  */
 @Immutable
 data class AttachmentMarkupState(
-    val localMedia: LocalMedia,
+    val image: ImageBitmap?,
     val markupState: MarkupState,
     /** What the screen opened with, so clearing restored strokes still counts as a change. */
     val initialStrokes: List<MarkupStroke>,

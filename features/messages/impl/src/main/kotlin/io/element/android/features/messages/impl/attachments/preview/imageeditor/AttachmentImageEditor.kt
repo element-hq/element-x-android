@@ -13,6 +13,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.net.Uri
 import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
 import androidx.exifinterface.media.ExifInterface
@@ -36,11 +37,21 @@ import kotlin.math.roundToInt
 
 private const val EDITED_MEDIA_DIR_NAME = "edited-media"
 
+/** Markup is a drawing surface, not the export: a screen-sized decode is plenty. */
+private const val MARKUP_SURFACE_MAX_PX = 2048
+
 interface AttachmentImageEditor {
     suspend fun canEdit(localMedia: LocalMedia): Boolean
 
     /** The original's size after exif orientation is applied, or null if it can't be read. */
     suspend fun normalizedSize(localMedia: LocalMedia): IntSize?
+
+    /**
+     * The image as currently framed — exif, flips, rotation and crop applied — and deliberately
+     * *without* the strokes, which markup draws as editable vectors on top. Downscaled: it is a
+     * drawing surface, and the export re-renders from the original.
+     */
+    suspend fun renderForMarkup(localMedia: LocalMedia, edits: AttachmentImageEdits): ImageBitmap?
 
     suspend fun exportEdits(
         localMedia: LocalMedia,
@@ -97,6 +108,44 @@ class DefaultAttachmentImageEditor(
         }
     }
 
+    override suspend fun renderForMarkup(
+        localMedia: LocalMedia,
+        edits: AttachmentImageEdits,
+    ): ImageBitmap? = withContext(dispatchers.io) {
+        runCatchingExceptions {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
+                BitmapFactory.decodeStream(input, null, bounds)
+            }
+            val longestSide = maxOf(bounds.outWidth, bounds.outHeight)
+            if (longestSide <= 0) return@runCatchingExceptions null
+
+            var sampleSize = 1
+            while (longestSide / (sampleSize * 2) >= MARKUP_SURFACE_MAX_PX) {
+                sampleSize *= 2
+            }
+            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+            val decodedBitmap = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
+                BitmapFactory.decodeStream(input, null, options)
+            } ?: return@runCatchingExceptions null
+
+            val normalizedBitmap = decodedBitmap.rotateToExifMetadataOrientation(exifOrientationOf(localMedia))
+            if (normalizedBitmap !== decodedBitmap) {
+                decodedBitmap.recycle()
+            }
+            val framedBitmap = normalizedBitmap.transformedAndCropped(edits)
+            if (framedBitmap !== normalizedBitmap) {
+                normalizedBitmap.recycle()
+            }
+            framedBitmap.asImageBitmap()
+        }.getOrNull()
+    }
+
+    private fun exifOrientationOf(localMedia: LocalMedia): Int =
+        context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
+            ExifInterface(input).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
+        } ?: ExifInterface.ORIENTATION_UNDEFINED
+
     override suspend fun exportEdits(
         localMedia: LocalMedia,
         edits: AttachmentImageEdits,
@@ -128,33 +177,12 @@ class DefaultAttachmentImageEditor(
                 }
             }
 
-            val transformedBitmap = markedBitmap.applyEdits(edits)
-            if (transformedBitmap !== markedBitmap) {
+            val croppedBitmap = markedBitmap.transformedAndCropped(edits)
+            if (croppedBitmap !== markedBitmap) {
                 markedBitmap.recycle()
             }
-            if (markedBitmap !== normalizedBitmap) {
+            if (markedBitmap !== normalizedBitmap && croppedBitmap !== normalizedBitmap) {
                 normalizedBitmap.recycle()
-            }
-
-            val cropRect = edits.cropRect.toPixelRect(
-                imageWidth = transformedBitmap.width,
-                imageHeight = transformedBitmap.height,
-            )
-            val isCropUnchanged = cropRect.left == 0 && cropRect.top == 0 &&
-                cropRect.width() == transformedBitmap.width && cropRect.height() == transformedBitmap.height
-            val croppedBitmap = if (isCropUnchanged) {
-                transformedBitmap
-            } else {
-                Bitmap.createBitmap(
-                    transformedBitmap,
-                    cropRect.left,
-                    cropRect.top,
-                    cropRect.width(),
-                    cropRect.height(),
-                )
-            }
-            if (croppedBitmap !== transformedBitmap) {
-                transformedBitmap.recycle()
             }
 
             val editedMediaDir = File(context.cacheDir, EDITED_MEDIA_DIR_NAME).apply { mkdirs() }
@@ -183,6 +211,30 @@ internal fun exportedMimeTypeFor(sourceMimeType: String?): String {
     } else {
         MimeTypes.Jpeg
     }
+}
+
+/** Flips, rotation and crop in the order the design fixes: never strokes, which ride on top. */
+private fun Bitmap.transformedAndCropped(edits: AttachmentImageEdits): Bitmap {
+    val transformed = applyEdits(edits)
+    val cropRect = edits.cropRect.toPixelRect(
+        imageWidth = transformed.width,
+        imageHeight = transformed.height,
+    )
+    val isCropUnchanged = cropRect.left == 0 && cropRect.top == 0 &&
+        cropRect.width() == transformed.width && cropRect.height() == transformed.height
+    if (isCropUnchanged) return transformed
+    val cropped = Bitmap.createBitmap(
+        transformed,
+        cropRect.left,
+        cropRect.top,
+        cropRect.width(),
+        cropRect.height(),
+    )
+    // Never recycle the receiver: the caller still owns it.
+    if (transformed !== this) {
+        transformed.recycle()
+    }
+    return cropped
 }
 
 private fun Bitmap.applyEdits(edits: AttachmentImageEdits): Bitmap {

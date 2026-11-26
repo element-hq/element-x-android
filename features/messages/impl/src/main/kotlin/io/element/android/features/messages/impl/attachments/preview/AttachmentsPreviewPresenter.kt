@@ -411,8 +411,6 @@ class AttachmentsPreviewPresenter(
                 }
                 AttachmentsPreviewEvent.OpenMarkup -> {
                     val original = (attachments.getOrNull(currentIndex) as? Attachment.Media)?.localMedia ?: return
-                    val displayed = (attachmentsAndEdits.getOrNull(currentIndex)?.attachment as? Attachment.Media)
-                        ?.localMedia ?: return
                     if (!canEditImage && !original.info.canEditImage()) return
                     preprocessMediaJob?.cancel()
                     preprocessMediaJob = null
@@ -427,8 +425,11 @@ class AttachmentsPreviewPresenter(
                         originalImageSize = size
                         val edits = attachmentsAndEdits[currentIndex].edits
                         val restored = StrokeGeometry.of(edits, size).toDisplay(edits.strokes)
+                        // Deliberately not the exported file: that one has the strokes burned in,
+                        // and drawing them again on top would leave undo and clear with nothing to
+                        // remove.
                         markupState = AttachmentMarkupState(
-                            localMedia = displayed,
+                            image = attachmentImageEditor.renderForMarkup(original, edits),
                             markupState = MarkupState(initialStrokes = restored),
                             initialStrokes = restored,
                         )

@@ -7,7 +7,6 @@
 
 package io.element.android.features.messages.impl.attachments.preview.markup
 
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -33,16 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import coil3.imageLoader
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
-import coil3.toBitmap
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
@@ -51,9 +42,6 @@ import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.markup.MarkupCanvas
 import io.element.android.libraries.markup.MarkupTool
 import io.element.android.libraries.ui.strings.CommonStrings
-
-/** The canvas never needs the full-resolution bitmap: strokes are normalized before they're stored. */
-private const val MARKUP_MAX_DECODE_PX = 2048
 
 private const val DEFAULT_BRUSH_INDEX = 1
 
@@ -69,7 +57,6 @@ internal fun AttachmentMarkupView(
     var isColorBarVisible by remember { mutableStateOf(initialColorBarVisible) }
     var selectedBrushIndex by remember { mutableIntStateOf(DEFAULT_BRUSH_INDEX) }
     var penColor by remember { mutableStateOf(markupColorAt(1f)) }
-    val image = rememberMarkupImage(state.localMedia.uri)
 
     LaunchedEffect(selectedBrushIndex, penColor) {
         val brush = MarkupBrushes[selectedBrushIndex]
@@ -94,9 +81,9 @@ internal fun AttachmentMarkupView(
         )
         // The canvas gets the space between the bars, so no part of the image hides behind them.
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            if (image != null) {
+            if (state.image != null) {
                 MarkupCanvas(
-                    image = image,
+                    image = state.image,
                     state = markupState,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -176,26 +163,4 @@ private fun MarkupTopBar(
             }
         }
     }
-}
-
-/**
- * A screen-sized decode is enough to draw on, and avoids holding a full-resolution bitmap for the
- * whole markup session. Hardware bitmaps are refused: the blur reads pixels back.
- */
-@Composable
-private fun rememberMarkupImage(uri: Uri): ImageBitmap? {
-    if (LocalInspectionMode.current) {
-        return remember { previewMarkupImage() }
-    }
-    val context = LocalContext.current
-    var image by remember(uri) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(uri) {
-        val request = ImageRequest.Builder(context)
-            .data(uri)
-            .size(MARKUP_MAX_DECODE_PX, MARKUP_MAX_DECODE_PX)
-            .allowHardware(false)
-            .build()
-        image = context.imageLoader.execute(request).image?.toBitmap()?.asImageBitmap()
-    }
-    return image
 }
