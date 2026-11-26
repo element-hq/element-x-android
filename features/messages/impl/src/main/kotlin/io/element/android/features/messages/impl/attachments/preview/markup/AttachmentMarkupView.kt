@@ -12,12 +12,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,19 +77,12 @@ internal fun AttachmentMarkupView(
         markupState.brushWidth = brush.widthDp.dp
     }
 
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .background(ElementTheme.colors.bgCanvasDefault)
+            .statusBarsPadding()
     ) {
-        if (image != null) {
-            MarkupCanvas(
-                image = image,
-                state = markupState,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-
         MarkupTopBar(
             canUndo = markupState.canUndo,
             penColor = penColor,
@@ -94,20 +90,26 @@ internal fun AttachmentMarkupView(
             onClearClick = markupState::clear,
             onUndoClick = markupState::undo,
             onPencilClick = { isColorBarVisible = !isColorBarVisible },
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
         )
-
-        if (isColorBarVisible && markupState.tool !is MarkupTool.Blur) {
-            MarkupColorBar(
-                onColorSelected = { penColor = it },
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 10.dp, end = 18.dp),
-            )
+        // The canvas gets the space between the bars, so no part of the image hides behind them.
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            if (image != null) {
+                MarkupCanvas(
+                    image = image,
+                    state = markupState,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (isColorBarVisible && markupState.tool !is MarkupTool.Blur) {
+                MarkupColorBar(
+                    onColorSelected = { penColor = it },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 10.dp, end = 18.dp),
+                )
+            }
         }
-
         MarkupBottomBar(
             markupState = markupState,
             selectedBrushIndex = selectedBrushIndex,
@@ -115,8 +117,8 @@ internal fun AttachmentMarkupView(
             onCancelClick = onCancelClick,
             onDoneClick = onDoneClick,
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .navigationBarsPadding(),
         )
     }
 }

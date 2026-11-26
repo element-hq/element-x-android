@@ -182,7 +182,7 @@ internal fun MarkupBottomBar(
     Row(
         modifier = modifier
             .background(ElementTheme.colors.bgCanvasDefault)
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
