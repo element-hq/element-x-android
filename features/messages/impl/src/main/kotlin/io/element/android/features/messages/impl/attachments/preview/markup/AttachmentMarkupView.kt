@@ -7,11 +7,10 @@
 
 package io.element.android.features.messages.impl.attachments.preview.markup
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -37,6 +36,7 @@ import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconButton
+import io.element.android.libraries.designsystem.theme.components.Scaffold
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
 import io.element.android.libraries.markup.MarkupCanvas
@@ -67,22 +67,40 @@ internal fun AttachmentMarkupView(
         markupState.brushWidth = brush.widthDp.dp
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ElementTheme.colors.bgCanvasDefault)
-    ) {
-        MarkupTopBar(
-            canUndo = markupState.canUndo,
-            penColor = penColor,
-            isBlurSelected = markupState.tool is MarkupTool.Blur,
-            onClearClick = markupState::clear,
-            onUndoClick = markupState::undo,
-            onPencilClick = { isColorBarVisible = !isColorBarVisible },
-            modifier = Modifier.fillMaxWidth(),
-        )
+    // Same structure as the crop editor, so both screens put their bars in the same place:
+    // the bars own their window insets, the content owns none.
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            MarkupTopBar(
+                canUndo = markupState.canUndo,
+                penColor = penColor,
+                isBlurSelected = markupState.tool is MarkupTool.Blur,
+                onClearClick = markupState::clear,
+                onUndoClick = markupState::undo,
+                onPencilClick = { isColorBarVisible = !isColorBarVisible },
+            )
+        },
+        bottomBar = {
+            MarkupBottomBar(
+                selectedBrushIndex = selectedBrushIndex,
+                isDoneEnabled = state.hasChanges,
+                onBrushSelected = { selectedBrushIndex = it },
+                onCancelClick = onCancelClick,
+                onDoneClick = onDoneClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding(),
+            )
+        },
+        contentWindowInsets = WindowInsets(0),
+    ) { paddingValues ->
         // The canvas gets the space between the bars, so no part of the image hides behind them.
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
             if (state.image != null) {
                 MarkupCanvas(
                     image = state.image,
@@ -101,16 +119,6 @@ internal fun AttachmentMarkupView(
                 )
             }
         }
-        MarkupBottomBar(
-            selectedBrushIndex = selectedBrushIndex,
-            isDoneEnabled = state.hasChanges,
-            onBrushSelected = { selectedBrushIndex = it },
-            onCancelClick = onCancelClick,
-            onDoneClick = onDoneClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding(),
-        )
     }
 }
 
