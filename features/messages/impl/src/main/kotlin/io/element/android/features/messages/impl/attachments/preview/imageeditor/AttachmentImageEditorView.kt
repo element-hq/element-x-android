@@ -7,7 +7,6 @@
 
 package io.element.android.features.messages.impl.attachments.preview.imageeditor
 
-import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,7 +26,6 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,8 +38,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -49,7 +45,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
@@ -65,10 +60,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
-import coil3.imageLoader
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
-import coil3.toBitmap
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
@@ -310,16 +301,9 @@ private fun BoxScope.CropEditorCanvas(
                     .graphicsLayer { rotationZ = rotationQuarterTurns * 90f }
                 // Strokes live in the edits until export, so without this the crop preview shows an
                 // unmarked photo and you can crop a drawing away without seeing it.
-                val markedImage = rememberMarkedImage(
-                    uri = state.localMedia.uri,
-                    enabled = state.edits.strokes.isNotEmpty(),
-                )
-                if (markedImage != null) {
-                    LaunchedEffect(markedImage) {
-                        imageSize = IntSize(markedImage.width, markedImage.height)
-                    }
+                if (state.image != null) {
                     MarkupImage(
-                        image = markedImage,
+                        image = state.image,
                         strokes = state.edits.strokes,
                         modifier = imageModifier,
                     )
@@ -711,27 +695,3 @@ internal fun AttachmentImageEditorViewPreview(
         onDoneClick = {},
     )
 }
-
-/**
- * Decodes the original so the crop preview can draw the strokes over it. Capped well below source
- * resolution: this is a preview, and the export re-renders from the original anyway. Null until it
- * loads, or whenever there is nothing to draw, so the normal path stays on [AsyncImage].
- */
-@Composable
-private fun rememberMarkedImage(uri: Uri, enabled: Boolean): ImageBitmap? {
-    if (!enabled) return null
-    val context = LocalContext.current
-    var image by remember(uri) { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(uri) {
-        val request = ImageRequest.Builder(context)
-            .data(uri)
-            .size(MARKED_PREVIEW_MAX_PX, MARKED_PREVIEW_MAX_PX)
-            // The blur brush reads pixels back, which a hardware bitmap refuses.
-            .allowHardware(false)
-            .build()
-        image = context.imageLoader.execute(request).image?.toBitmap()?.asImageBitmap()
-    }
-    return image
-}
-
-private const val MARKED_PREVIEW_MAX_PX = 2048
