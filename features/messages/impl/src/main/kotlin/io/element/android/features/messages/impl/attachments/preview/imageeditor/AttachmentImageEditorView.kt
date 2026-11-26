@@ -235,7 +235,8 @@ private fun BoxScope.CropEditorCanvas(
     state: AttachmentImageEditorState,
     onCropRectChange: (NormalizedCropRect) -> Unit,
 ) {
-    var imageSize by remember(state.localMedia.uri) { mutableStateOf(IntSize.Zero) }
+    // Seeded from the state so the crop frame opens at the photo's shape, not a square.
+    var imageSize by remember(state.localMedia.uri) { mutableStateOf(state.imageSize ?: IntSize.Zero) }
     val rotationQuarterTurns = state.edits.normalizedRotationQuarterTurns
     val flipScaleX = if (state.edits.isFlippedHorizontally) -1f else 1f
     val flipScaleY = if (state.edits.isFlippedVertically) -1f else 1f
