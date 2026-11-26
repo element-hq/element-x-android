@@ -111,8 +111,8 @@ internal fun AttachmentMarkupView(
             }
         }
         MarkupBottomBar(
-            markupState = markupState,
             selectedBrushIndex = selectedBrushIndex,
+            isDoneEnabled = state.hasChanges,
             onBrushSelected = { selectedBrushIndex = it },
             onCancelClick = onCancelClick,
             onDoneClick = onDoneClick,

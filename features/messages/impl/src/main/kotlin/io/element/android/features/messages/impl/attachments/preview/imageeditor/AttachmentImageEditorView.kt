@@ -128,13 +128,13 @@ fun AttachmentImageEditorView(
                     Text(
                         text = stringResource(CommonStrings.action_reset),
                         style = ElementTheme.typography.fontBodyLgMedium,
-                        color = if (state.edits.hasChanges) {
+                        color = if (state.edits.hasTransformChanges) {
                             ElementTheme.colors.textCriticalPrimary
                         } else {
                             ElementTheme.colors.textDisabled
                         },
                         modifier = Modifier.clickable(
-                            enabled = state.edits.hasChanges,
+                            enabled = state.edits.hasTransformChanges,
                             onClick = onResetClick,
                         ),
                     )
