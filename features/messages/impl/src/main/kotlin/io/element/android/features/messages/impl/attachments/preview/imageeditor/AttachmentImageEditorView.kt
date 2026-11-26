@@ -7,6 +7,7 @@
 
 package io.element.android.features.messages.impl.attachments.preview.imageeditor
 
+import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +37,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -42,6 +46,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
@@ -59,6 +64,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.toBitmap
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
@@ -72,6 +81,7 @@ import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.theme.components.TextButton
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
 import io.element.android.libraries.designsystem.utils.CommonDrawables
+import io.element.android.libraries.markup.MarkupImage
 import io.element.android.libraries.ui.strings.CommonStrings
 import kotlin.math.min
 
@@ -295,26 +305,44 @@ private fun BoxScope.CropEditorCanvas(
                     contentScale = ContentScale.Fit,
                 )
             } else {
-                AsyncImage(
-                    model = state.localMedia.uri,
-                    contentDescription = stringResource(CommonStrings.common_image),
-                    modifier = Modifier
-                        .requiredSize(imageLayoutWidthDp, imageLayoutHeightDp)
-                        .graphicsLayer {
-                            scaleX = flipScaleX
-                            scaleY = flipScaleY
-                        }
-                        .graphicsLayer { rotationZ = rotationQuarterTurns * 90f },
-                    contentScale = ContentScale.Fit,
-                    onState = { painterState ->
-                        if (painterState is AsyncImagePainter.State.Success) {
-                            imageSize = IntSize(
-                                width = painterState.result.image.width,
-                                height = painterState.result.image.height,
-                            )
-                        }
+                val imageModifier = Modifier
+                    .requiredSize(imageLayoutWidthDp, imageLayoutHeightDp)
+                    .graphicsLayer {
+                        scaleX = flipScaleX
+                        scaleY = flipScaleY
                     }
+                    .graphicsLayer { rotationZ = rotationQuarterTurns * 90f }
+                // Strokes live in the edits until export, so without this the crop preview shows an
+                // unmarked photo and you can crop a drawing away without seeing it.
+                val markedImage = rememberMarkedImage(
+                    uri = state.localMedia.uri,
+                    enabled = state.edits.strokes.isNotEmpty(),
                 )
+                if (markedImage != null) {
+                    LaunchedEffect(markedImage) {
+                        imageSize = IntSize(markedImage.width, markedImage.height)
+                    }
+                    MarkupImage(
+                        image = markedImage,
+                        strokes = state.edits.strokes,
+                        modifier = imageModifier,
+                    )
+                } else {
+                    AsyncImage(
+                        model = state.localMedia.uri,
+                        contentDescription = stringResource(CommonStrings.common_image),
+                        modifier = imageModifier,
+                        contentScale = ContentScale.Fit,
+                        onState = { painterState ->
+                            if (painterState is AsyncImagePainter.State.Success) {
+                                imageSize = IntSize(
+                                    width = painterState.result.image.width,
+                                    height = painterState.result.image.height,
+                                )
+                            }
+                        }
+                    )
+                }
             }
         }
         val minHandleTouchRadiusPx = minHandleTouchRadius.toPx()
@@ -687,3 +715,27 @@ internal fun AttachmentImageEditorViewPreview(
         onDoneClick = {},
     )
 }
+
+/**
+ * Decodes the original so the crop preview can draw the strokes over it. Capped well below source
+ * resolution: this is a preview, and the export re-renders from the original anyway. Null until it
+ * loads, or whenever there is nothing to draw, so the normal path stays on [AsyncImage].
+ */
+@Composable
+private fun rememberMarkedImage(uri: Uri, enabled: Boolean): ImageBitmap? {
+    if (!enabled) return null
+    val context = LocalContext.current
+    var image by remember(uri) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(uri) {
+        val request = ImageRequest.Builder(context)
+            .data(uri)
+            .size(MARKED_PREVIEW_MAX_PX, MARKED_PREVIEW_MAX_PX)
+            // The blur brush reads pixels back, which a hardware bitmap refuses.
+            .allowHardware(false)
+            .build()
+        image = context.imageLoader.execute(request).image?.toBitmap()?.asImageBitmap()
+    }
+    return image
+}
+
+private const val MARKED_PREVIEW_MAX_PX = 2048
