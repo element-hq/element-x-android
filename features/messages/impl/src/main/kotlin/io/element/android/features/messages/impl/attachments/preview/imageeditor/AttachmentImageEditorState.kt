@@ -9,6 +9,7 @@ package io.element.android.features.messages.impl.attachments.preview.imageedito
 
 import androidx.annotation.FloatRange
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
 import io.element.android.libraries.markup.MarkupStroke
 import io.element.android.libraries.mediaviewer.api.local.LocalMedia
@@ -24,6 +25,8 @@ data class AttachmentImageEditorState(
     val edits: AttachmentImageEdits,
     /** Known up front so the first layout has the right shape instead of a square placeholder. */
     val imageSize: IntSize? = null,
+    /** Set only when there are strokes to draw: resolved before opening, so they never pop in. */
+    val image: ImageBitmap? = null,
     // For preview only
     val previewDebug: Boolean,
 )

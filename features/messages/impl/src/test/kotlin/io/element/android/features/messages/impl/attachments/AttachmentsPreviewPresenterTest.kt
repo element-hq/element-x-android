@@ -1148,6 +1148,10 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             return null
         }
 
+        override suspend fun renderOriginal(localMedia: LocalMedia): ImageBitmap? {
+            return null
+        }
+
         override suspend fun exportEdits(
             localMedia: LocalMedia,
             edits: AttachmentImageEdits,

@@ -367,10 +367,17 @@ class AttachmentsPreviewPresenter(
                         preprocessMediaJob = null
                         resetPreparedMedia(sendActionState)
                         coroutineScope.launch {
+                            val edits = attachmentsAndEdits[currentIndex].edits
                             imageEditorState = AttachmentImageEditorState(
                                 localMedia = currentLocalMedia,
-                                edits = attachmentsAndEdits[currentIndex].edits,
+                                edits = edits,
                                 imageSize = attachmentImageEditor.normalizedSize(currentLocalMedia),
+                                // Only pay for a decode when there is ink to draw over the photo.
+                                image = if (edits.strokes.isEmpty()) {
+                                    null
+                                } else {
+                                    attachmentImageEditor.renderOriginal(currentLocalMedia)
+                                },
                                 previewDebug = false,
                             )
                         }

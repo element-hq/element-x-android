@@ -53,6 +53,12 @@ interface AttachmentImageEditor {
      */
     suspend fun renderForMarkup(localMedia: LocalMedia, edits: AttachmentImageEdits): ImageBitmap?
 
+    /**
+     * The original with exif applied and nothing else — no framing, because the crop screen applies
+     * that live, and no strokes, because it draws those as vectors over the top.
+     */
+    suspend fun renderOriginal(localMedia: LocalMedia): ImageBitmap?
+
     suspend fun exportEdits(
         localMedia: LocalMedia,
         edits: AttachmentImageEdits,
@@ -113,32 +119,42 @@ class DefaultAttachmentImageEditor(
         edits: AttachmentImageEdits,
     ): ImageBitmap? = withContext(dispatchers.io) {
         runCatchingExceptions {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
-                BitmapFactory.decodeStream(input, null, bounds)
-            }
-            val longestSide = maxOf(bounds.outWidth, bounds.outHeight)
-            if (longestSide <= 0) return@runCatchingExceptions null
-
-            var sampleSize = 1
-            while (longestSide / (sampleSize * 2) >= MARKUP_SURFACE_MAX_PX) {
-                sampleSize *= 2
-            }
-            val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-            val decodedBitmap = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
-                BitmapFactory.decodeStream(input, null, options)
-            } ?: return@runCatchingExceptions null
-
-            val normalizedBitmap = decodedBitmap.rotateToExifMetadataOrientation(exifOrientationOf(localMedia))
-            if (normalizedBitmap !== decodedBitmap) {
-                decodedBitmap.recycle()
-            }
+            val normalizedBitmap = decodeNormalized(localMedia) ?: return@runCatchingExceptions null
             val framedBitmap = normalizedBitmap.transformedAndCropped(edits)
             if (framedBitmap !== normalizedBitmap) {
                 normalizedBitmap.recycle()
             }
             framedBitmap.asImageBitmap()
         }.getOrNull()
+    }
+
+    override suspend fun renderOriginal(localMedia: LocalMedia): ImageBitmap? = withContext(dispatchers.io) {
+        runCatchingExceptions { decodeNormalized(localMedia)?.asImageBitmap() }.getOrNull()
+    }
+
+    /** Decoded small enough to be a drawing surface, with exif orientation already applied. */
+    private fun decodeNormalized(localMedia: LocalMedia): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
+            BitmapFactory.decodeStream(input, null, bounds)
+        }
+        val longestSide = maxOf(bounds.outWidth, bounds.outHeight)
+        if (longestSide <= 0) return null
+
+        var sampleSize = 1
+        while (longestSide / (sampleSize * 2) >= MARKUP_SURFACE_MAX_PX) {
+            sampleSize *= 2
+        }
+        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        val decodedBitmap = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
+            BitmapFactory.decodeStream(input, null, options)
+        } ?: return null
+
+        val normalizedBitmap = decodedBitmap.rotateToExifMetadataOrientation(exifOrientationOf(localMedia))
+        if (normalizedBitmap !== decodedBitmap) {
+            decodedBitmap.recycle()
+        }
+        return normalizedBitmap
     }
 
     private fun exifOrientationOf(localMedia: LocalMedia): Int =
