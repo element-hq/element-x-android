@@ -23,6 +23,7 @@ sealed interface AttachmentsPreviewEvent {
     data object OpenMarkup : AttachmentsPreviewEvent
     data object CloseMarkup : AttachmentsPreviewEvent
     data object ApplyMarkup : AttachmentsPreviewEvent
+    data class SetMarkupColor(val fraction: Float) : AttachmentsPreviewEvent
     data object ResetImageEdits : AttachmentsPreviewEvent
     data class UpdateImageCropRect(val cropRect: NormalizedCropRect) : AttachmentsPreviewEvent
     data object ClearImageEditError : AttachmentsPreviewEvent

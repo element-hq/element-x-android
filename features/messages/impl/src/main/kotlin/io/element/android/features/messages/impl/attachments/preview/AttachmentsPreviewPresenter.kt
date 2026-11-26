@@ -13,6 +13,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -108,6 +109,8 @@ class AttachmentsPreviewPresenter(
         var imageEditorState by remember { mutableStateOf<AttachmentImageEditorState?>(null) }
         var markupState by remember { mutableStateOf<AttachmentMarkupState?>(null) }
         var originalImageSize by remember { mutableStateOf<IntSize?>(null) }
+        // Outlives a markup session, so the picker resumes where it was left.
+        var markupColorFraction by remember { mutableFloatStateOf(DEFAULT_MARKUP_COLOR_FRACTION) }
         var isApplyingImageEdits by remember { mutableStateOf(false) }
         var displayImageEditError by remember { mutableStateOf(false) }
         var editedTempFiles by remember { mutableStateOf<Map<Int, File>>(emptyMap()) }
@@ -442,8 +445,12 @@ class AttachmentsPreviewPresenter(
                             image = attachmentImageEditor.renderForMarkup(original, edits),
                             markupState = MarkupState(initialStrokes = restored),
                             initialStrokes = restored,
+                            initialColorFraction = markupColorFraction,
                         )
                     }
+                }
+                is AttachmentsPreviewEvent.SetMarkupColor -> {
+                    markupColorFraction = event.fraction
                 }
                 AttachmentsPreviewEvent.CloseMarkup -> {
                     markupState = null
@@ -613,3 +620,6 @@ class AttachmentsPreviewPresenter(
         }
     )
 }
+
+/** Red: the bottom of the gradient, and a sensible first pen colour. */
+private const val DEFAULT_MARKUP_COLOR_FRACTION = 1f

@@ -231,6 +231,7 @@ fun AttachmentsPreviewView(
                 state = state.markupState,
                 onCancelClick = ::postCloseMarkup,
                 onDoneClick = ::postApplyMarkup,
+                onColorPicked = { state.eventSink(AttachmentsPreviewEvent.SetMarkupColor(it)) },
                 )
         }
     }

@@ -23,6 +23,8 @@ data class AttachmentMarkupState(
     val markupState: MarkupState,
     /** What the screen opened with, so clearing restored strokes still counts as a change. */
     val initialStrokes: List<MarkupStroke>,
+    /** Where the colour bar's thumb sat last time, so it resumes instead of snapping back to red. */
+    val initialColorFraction: Float,
 ) {
     val hasChanges: Boolean get() = markupState.strokes != initialStrokes
 }

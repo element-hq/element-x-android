@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,13 +51,16 @@ internal fun AttachmentMarkupView(
     state: AttachmentMarkupState,
     onCancelClick: () -> Unit,
     onDoneClick: () -> Unit,
+    onColorPicked: (Float) -> Unit,
     modifier: Modifier = Modifier,
     initialColorBarVisible: Boolean = false,
 ) {
     val markupState = state.markupState
     var isColorBarVisible by remember { mutableStateOf(initialColorBarVisible) }
     var selectedBrushIndex by remember { mutableIntStateOf(DEFAULT_BRUSH_INDEX) }
-    var penColor by remember { mutableStateOf(markupColorAt(1f)) }
+    // Live while the bar is dragged; the presenter is told once per gesture so it survives the screen.
+    var colorFraction by remember { mutableFloatStateOf(state.initialColorFraction) }
+    val penColor = markupColorAt(colorFraction)
 
     LaunchedEffect(selectedBrushIndex, penColor) {
         val brush = MarkupBrushes[selectedBrushIndex]
@@ -90,7 +94,9 @@ internal fun AttachmentMarkupView(
             }
             if (isColorBarVisible && markupState.tool !is MarkupTool.Blur) {
                 MarkupColorBar(
-                    onColorSelected = { penColor = it },
+                    fraction = colorFraction,
+                    onFractionChange = { colorFraction = it },
+                    onFractionCommit = onColorPicked,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 10.dp, end = 18.dp),
@@ -157,7 +163,7 @@ private fun MarkupTopBar(
                 Icon(
                     imageVector = CompoundIcons.EditSolid(),
                     contentDescription = stringResource(R.string.a11y_markup_color),
-                    tint = if (isBlurSelected) ElementTheme.colors.iconPrimary else ElementTheme.colors.iconOnSolidPrimary,
+                    tint = ElementTheme.colors.iconPrimary,
                     modifier = Modifier.size(24.dp),
                 )
             }

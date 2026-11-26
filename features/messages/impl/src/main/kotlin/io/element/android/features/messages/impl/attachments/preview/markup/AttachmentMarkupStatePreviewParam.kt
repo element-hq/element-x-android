@@ -55,6 +55,7 @@ fun anAttachmentMarkupState(
     markupState = MarkupState(initialStrokes = strokes),
     // Previews show a session that has drawn something, so `✓` renders enabled.
     initialStrokes = emptyList(),
+    initialColorFraction = 1f,
 )
 
 private fun previewStrokes(blur: Boolean): List<MarkupStroke> = (0 until 3).map { index ->
@@ -84,6 +85,7 @@ internal fun AttachmentMarkupViewPreview(
         state = state,
         onCancelClick = {},
         onDoneClick = {},
+        onColorPicked = {},
         initialColorBarVisible = state.markupState.strokes.isNotEmpty(),
     )
 }
