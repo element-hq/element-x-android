@@ -48,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -180,6 +182,15 @@ fun AttachmentsPreviewView(
     // element needs the preview's half back as the animation *starts*, or the return has no
     // destination bounds to grow into.
     val isEditorOpening = imageEditorVisibility.targetState || markupVisibility.targetState
+
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(isEditorOpening) {
+        if (isEditorOpening) {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
     SharedTransitionLayout(modifier = modifier) {
         Box {
             Scaffold(
