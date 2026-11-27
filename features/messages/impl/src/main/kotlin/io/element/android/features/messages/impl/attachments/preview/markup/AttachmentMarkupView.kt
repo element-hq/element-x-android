@@ -7,6 +7,8 @@
 
 package io.element.android.features.messages.impl.attachments.preview.markup
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -34,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
+import io.element.android.features.messages.impl.attachments.preview.animateEditorChrome
+import io.element.android.features.messages.impl.attachments.preview.sharedEditorImage
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.Scaffold
@@ -53,6 +57,8 @@ internal fun AttachmentMarkupView(
     onColorPicked: (Float) -> Unit,
     modifier: Modifier = Modifier,
     initialColorBarVisible: Boolean = false,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val markupState = state.markupState
     var isColorBarVisible by remember { mutableStateOf(initialColorBarVisible) }
@@ -86,6 +92,7 @@ internal fun AttachmentMarkupView(
                 onCancelClick = onCancelClick,
                 onDoneClick = onDoneClick,
                 modifier = Modifier
+                    .animateEditorChrome(animatedVisibilityScope)
                     .navigationBarsPadding()
                     .fillMaxWidth()
                     .padding(16.dp)
@@ -98,6 +105,7 @@ internal fun AttachmentMarkupView(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .sharedEditorImage(sharedTransitionScope, animatedVisibilityScope)
         ) {
             if (state.image != null) {
                 MarkupCanvas(
