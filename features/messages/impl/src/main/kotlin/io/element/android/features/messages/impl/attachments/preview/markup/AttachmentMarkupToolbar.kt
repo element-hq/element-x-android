@@ -163,10 +163,9 @@ internal data class MarkupBrush(
 /** Thin / regular / thick pen, then blur — the four presets the design offers. */
 internal val MarkupBrushes = listOf(
     MarkupBrush(isBlur = false, widthDp = 4, R.drawable.ic_markup_draw_thin, R.string.a11y_markup_pen_thin),
-    MarkupBrush(isBlur = false, widthDp = 16, R.drawable.ic_markup_draw_medium, R.string.a11y_markup_pen_regular),
-    MarkupBrush(isBlur = false, widthDp = 40, R.drawable.ic_markup_draw_thick, R.string.a11y_markup_pen_thick),
-    // A hairline blur redacts nothing, so blur keeps the thick width whatever the pen was set to.
-    MarkupBrush(isBlur = true, widthDp = 40, R.drawable.ic_markup_blur, R.string.a11y_markup_blur),
+    MarkupBrush(isBlur = false, widthDp = 8, R.drawable.ic_markup_draw_medium, R.string.a11y_markup_pen_regular),
+    MarkupBrush(isBlur = false, widthDp = 16, R.drawable.ic_markup_draw_thick, R.string.a11y_markup_pen_thick),
+    MarkupBrush(isBlur = true, widthDp = 16, R.drawable.ic_markup_blur, R.string.a11y_markup_blur),
 )
 
 @Composable
