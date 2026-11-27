@@ -61,7 +61,7 @@ private val ColorBarThumbHeight = 8.dp
  */
 internal val MarkupColorStops = arrayOf(
     0f to Color(0xFF14171B),
-    0.10096f to Color(0xFFEBEEF2),
+    0.1f to Color(0xFFEBEEF2),
     0.2f to Color(0xFFF6913D),
     0.3f to Color(0xFFFEDB58),
     0.4f to Color(0xFF72D5AE),
@@ -81,7 +81,6 @@ internal fun markupColorAt(fraction: Float): Color {
     return if (span <= 0f) upperColor else lerp(lowerColor, upperColor, (clamped - lowerStop) / span)
 }
 
-/** Vertical colour picker, shown only once the pencil asks for it. */
 @Composable
 internal fun MarkupColorBar(
     fraction: Float,
@@ -160,7 +159,6 @@ internal data class MarkupBrush(
     fun toolWith(penColor: Color): MarkupTool = if (isBlur) MarkupTool.Blur else MarkupTool.Pen(penColor)
 }
 
-/** Thin / regular / thick pen, then blur — the four presets the design offers. */
 internal val MarkupBrushes = listOf(
     MarkupBrush(isBlur = false, widthDp = 4, R.drawable.ic_markup_draw_thin, R.string.a11y_markup_pen_thin),
     MarkupBrush(isBlur = false, widthDp = 8, R.drawable.ic_markup_draw_medium, R.string.a11y_markup_pen_regular),
@@ -180,9 +178,8 @@ internal fun MarkupBottomBar(
     Row(
         modifier = modifier
             .background(ElementTheme.colors.bgCanvasDefault)
-            .height(MediaEditorBottomBarHeight)
-            .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+            .height(MediaEditorBottomBarHeight),
+        horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onCancelClick) {

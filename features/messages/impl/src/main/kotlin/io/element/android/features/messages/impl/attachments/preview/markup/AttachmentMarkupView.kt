@@ -7,17 +7,16 @@
 
 package io.element.android.features.messages.impl.attachments.preview.markup
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -57,7 +57,6 @@ internal fun AttachmentMarkupView(
     val markupState = state.markupState
     var isColorBarVisible by remember { mutableStateOf(initialColorBarVisible) }
     var selectedBrushIndex by remember { mutableIntStateOf(DEFAULT_BRUSH_INDEX) }
-    // Live while the bar is dragged; the presenter is told once per gesture so it survives the screen.
     var colorFraction by remember { mutableFloatStateOf(state.initialColorFraction) }
     val penColor = markupColorAt(colorFraction)
 
@@ -67,8 +66,6 @@ internal fun AttachmentMarkupView(
         markupState.brushWidth = brush.widthDp.dp
     }
 
-    // Same structure as the crop editor, so both screens put their bars in the same place:
-    // the bars own their window insets, the content owns none.
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -89,8 +86,9 @@ internal fun AttachmentMarkupView(
                 onCancelClick = onCancelClick,
                 onDoneClick = onDoneClick,
                 modifier = Modifier
+                    .navigationBarsPadding()
                     .fillMaxWidth()
-                    .navigationBarsPadding(),
+                    .padding(16.dp)
             )
         },
         contentWindowInsets = WindowInsets(0),
@@ -152,23 +150,21 @@ private fun MarkupTopBar(
                     contentDescription = stringResource(R.string.action_undo),
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            IconButton(
-                onClick = onPencilClick,
-                modifier = Modifier.size(PencilButtonSize),
-                colors = IconButtonDefaults.iconButtonColors(
-                    // The pencil wears the colour it will draw with, and goes neutral for blur.
-                    containerColor = if (isBlurSelected) ElementTheme.colors.bgSubtlePrimary else penColor,
-                    contentColor = ElementTheme.colors.iconPrimary,
-                ),
-            ) {
-                Icon(
-                    imageVector = CompoundIcons.EditSolid(),
-                    contentDescription = stringResource(R.string.a11y_markup_color),
-                )
+            IconButton(onClick = onPencilClick) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(if (isBlurSelected) ElementTheme.colors.bgSubtlePrimary else penColor),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = CompoundIcons.EditSolid(),
+                        contentDescription = stringResource(R.string.a11y_markup_color),
+                        tint = ElementTheme.colors.iconPrimary,
+                    )
+                }
             }
         },
     )
 }
-
-private val PencilButtonSize = 36.dp
