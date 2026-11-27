@@ -139,9 +139,9 @@ fun AttachmentImageEditorView(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .height(MediaEditorBottomBarHeight)
-                .padding(horizontal = 24.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(all = 16.dp)
+                .height(MediaEditorBottomBarHeight),
+            horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onCancelClick) {
