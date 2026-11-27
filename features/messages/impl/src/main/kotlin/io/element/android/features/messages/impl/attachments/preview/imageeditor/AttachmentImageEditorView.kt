@@ -7,6 +7,8 @@
 
 package io.element.android.features.messages.impl.attachments.preview.imageeditor
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -65,6 +67,8 @@ import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
 import io.element.android.features.messages.impl.attachments.preview.MediaEditorBottomBarHeight
+import io.element.android.features.messages.impl.attachments.preview.animateEditorChrome
+import io.element.android.features.messages.impl.attachments.preview.sharedEditorImage
 import io.element.android.libraries.designsystem.preview.ElementPreviewDark
 import io.element.android.libraries.designsystem.text.toPx
 import io.element.android.libraries.designsystem.theme.components.Icon
@@ -94,6 +98,8 @@ fun AttachmentImageEditorView(
     onCancelClick: () -> Unit,
     onDoneClick: () -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val rotateContentDescription = stringResource(R.string.screen_image_edition_a11y_rotate_to_the_left)
     val rotationStateDescription = pluralStringResource(
@@ -137,6 +143,7 @@ fun AttachmentImageEditorView(
         bottomBar = {
         Row(
             modifier = Modifier
+                .animateEditorChrome(animatedVisibilityScope)
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(all = 16.dp)
@@ -213,7 +220,8 @@ fun AttachmentImageEditorView(
             modifier = Modifier
                 .fillMaxSize()
                 .background(ElementTheme.colors.bgCanvasDefault)
-                .padding(paddingValues),
+                .padding(paddingValues)
+                .sharedEditorImage(sharedTransitionScope, animatedVisibilityScope),
             contentAlignment = Alignment.Center,
         ) {
             CropEditorCanvas(
