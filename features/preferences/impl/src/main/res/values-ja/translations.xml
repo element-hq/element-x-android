@@ -106,6 +106,9 @@
   <string name="screen_notification_settings_system_notifications_turned_off">"システムで通知がオフです"</string>
   <string name="screen_notification_settings_title">"通知"</string>
   <string name="screen_settings_add_account">"アカウントを追加"</string>
+  <string name="screen_settings_message_text_size_adjust_size">"サイズを調整"</string>
+  <string name="screen_settings_message_text_size_default_description">"既定の文字サイズは %1$d です。"</string>
+  <string name="screen_settings_message_text_size_title">"メッセージの文字サイズ"</string>
   <string name="screen_settings_user_status_away">"離席中"</string>
   <string name="screen_settings_user_status_be_right_back">"すぐに戻る"</string>
   <string name="screen_settings_user_status_custom">"任意…"</string>
