@@ -8,6 +8,7 @@
 
 package io.element.android.features.poll.api.pollcontent
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +25,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
@@ -165,90 +167,16 @@ private fun PollAnswerSelectionIndicator(
 
 @PreviewsDayNight
 @Composable
-internal fun PollAnswerViewDisclosedNotSelectedPreview() = ElementPreview {
-    PollAnswerView(
-        answerItem = aPollAnswerItem(showVotes = true, isSelected = false),
-        isMultipleSelection = false,
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollAnswerViewDisclosedSelectedPreview() = ElementPreview {
-    PollAnswerView(
-        answerItem = aPollAnswerItem(showVotes = true, isSelected = true),
-        isMultipleSelection = false,
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollAnswerViewUndisclosedNotSelectedPreview() = ElementPreview {
-    PollAnswerView(
-        answerItem = aPollAnswerItem(showVotes = false, isSelected = false),
-        isMultipleSelection = false,
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollAnswerViewUndisclosedSelectedPreview() = ElementPreview {
-    PollAnswerView(
-        answerItem = aPollAnswerItem(showVotes = false, isSelected = true),
-        isMultipleSelection = false,
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollAnswerViewEndedWinnerNotSelectedPreview() = ElementPreview {
-    PollAnswerView(
-        answerItem = aPollAnswerItem(showVotes = true, isSelected = false, isEnabled = false, isWinner = true),
-        isMultipleSelection = false,
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollAnswerViewEndedWinnerSelectedPreview() = ElementPreview {
-    PollAnswerView(
-        answerItem = aPollAnswerItem(showVotes = true, isSelected = true, isEnabled = false, isWinner = true),
-        isMultipleSelection = false,
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollAnswerViewEndedSelectedPreview() = ElementPreview {
-    PollAnswerView(
-        answerItem = aPollAnswerItem(showVotes = true, isSelected = true, isEnabled = false, isWinner = false),
-        isMultipleSelection = false,
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollAnswerViewMultipleSelectionNotSelectedPreview() = ElementPreview {
-    PollAnswerView(
-        answerItem = aPollAnswerItem(showVotes = true, isSelected = false),
-        isMultipleSelection = true,
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollAnswerViewMultipleSelectionSelectedPreview() = ElementPreview {
-    PollAnswerView(
-        answerItem = aPollAnswerItem(showVotes = true, isSelected = true),
-        isMultipleSelection = true,
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollAnswerViewMultipleSelectionDisabledPreview() = ElementPreview {
-    PollAnswerView(
-        answerItem = aPollAnswerItem(showVotes = true, isSelected = false, isEnabled = false),
-        isMultipleSelection = true,
-    )
+internal fun PollAnswerViewPreview(
+    @PreviewParameter(PollAnswerItemPreviewParam::class) answerItem: PollAnswerItem,
+) = ElementPreview {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        PollAnswerView(answerItem = answerItem, isMultipleSelection = false)
+        PollAnswerView(
+            answerItem = answerItem.copy(
+                answer = answerItem.answer.copy(text = answerItem.answer.text + " - multi")
+            ),
+            isMultipleSelection = true,
+        )
+    }
 }
