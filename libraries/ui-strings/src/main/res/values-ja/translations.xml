@@ -139,6 +139,7 @@
   <string name="action_go_back">"戻る"</string>
   <string name="action_go_to_roles_and_permissions">"役割と権限に移動"</string>
   <string name="action_go_to_settings">"設定に移動"</string>
+  <string name="action_got_it">"了解"</string>
   <string name="action_ignore">"無視"</string>
   <string name="action_invite">"招待"</string>
   <string name="action_invite_friends">"ユーザーを招待"</string>

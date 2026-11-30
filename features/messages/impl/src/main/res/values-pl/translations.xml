@@ -168,6 +168,10 @@ Czy na pewno chcesz kontynuować?"</string>
   <string name="screen_timeline_item_menu_send_failure_changed_identity">"Wiadomość nie została wysłana, ponieważ tożsamość %1$s została zresetowana."</string>
   <string name="screen_timeline_item_menu_send_failure_unsigned_device">"Wiadomość nie została wysłana, ponieważ %1$s nie zweryfikował wszystkich urządzeń."</string>
   <string name="screen_timeline_item_menu_send_failure_you_unsigned_device">"Wiadomość nie została wysłana, ponieważ nie zweryfikowałeś jednego lub więcej swoich urządzeń."</string>
+  <string name="screen_timeline_sample_answer">"To dlatego, że zjadłem jedno 🍪"</string>
+  <string name="screen_timeline_sample_question">"Upiekłam dwanaście ciasteczek, a widzę tylko 11 👀"</string>
+  <string name="screen_timeline_sample_recipient">"Sara"</string>
+  <string name="screen_timeline_sample_sender">"Robert"</string>
   <string name="timeline_decryption_failure_historical_event_no_key_backup">"Historia wiadomości nie jest dostępna na tym urządzeniu"</string>
   <string name="timeline_decryption_failure_historical_event_unverified_device">"Musisz zweryfikować to urządzenie, aby uzyskać dostęp do historii wiadomości"</string>
   <string name="timeline_decryption_failure_historical_event_user_not_joined">"Nie masz uprawnień do tej wiadomości"</string>

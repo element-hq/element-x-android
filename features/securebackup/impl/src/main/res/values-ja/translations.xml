@@ -42,11 +42,11 @@
   <string name="screen_custom_recovery_key_success_title">"バックアップの設定完了"</string>
   <string name="screen_encryption_reset_action_continue_reset">"続行"</string>
   <string name="screen_encryption_reset_bullet_1">"アカウントの情報や連絡先, 設定などは残ります"</string>
-  <string name="screen_encryption_reset_bullet_2">"サーバー上にのみ存在する過去のメッセージは確認できなくなります"</string>
+  <string name="screen_encryption_reset_bullet_2">"サーバー上にのみ保存されている暗号化された過去のチャットは確認できなくなります"</string>
   <string name="screen_encryption_reset_bullet_3">"他のユーザーはあなたのデジタルIDがリセットされたことを確認できます"</string>
   <string name="screen_encryption_reset_bullet_4">"すべてのサインイン済みの端末で認証を再度行う必要があります。"</string>
   <string name="screen_encryption_reset_footer">"デジタルIDのリセットは、他のサインイン済みの端末と、回復鍵の両方へのアクセスを失った場合にのみ行ってください。"</string>
-  <string name="screen_encryption_reset_no_chats_message">"チャットの記録が一切無いようです。これが正しい場合は、安全にデジタルIDのリセットを行うことができます。"</string>
+  <string name="screen_encryption_reset_no_chats_message">"暗号化されたチャットの記録が一切無いようです。これが正しければ、安全にデジタルIDのリセットを行うことができます。"</string>
   <string name="screen_encryption_reset_no_options_subtitle">"他の認証済みの端末や回復鍵にアクセスできないため、アプリを使用するにはデジタルIDをリセットする必要があります。"</string>
   <string name="screen_encryption_reset_no_options_title">"デジタルIDをリセットする必要があります"</string>
   <string name="screen_encryption_reset_subtitle">"他の認証済みの端末にアクセスできず、回復鍵を発行していない場合、アプリを使用するにはデジタルIDをリセットする必要があります。"</string>
@@ -64,6 +64,10 @@
   <string name="screen_recovery_key_change_generate_key_description">"誰にも共有しないでください！"</string>
   <string name="screen_recovery_key_change_success">"回復鍵を更新しました"</string>
   <string name="screen_recovery_key_change_title">"回復鍵を変更しますか？"</string>
+  <string name="screen_recovery_key_check_key_title">"回復鍵を入力"</string>
+  <string name="screen_recovery_key_check_subtitle">"保存しておいた回復鍵を入力して、それが正しく有効であることを確認します。"</string>
+  <string name="screen_recovery_key_check_success_title">"回復鍵は有効です"</string>
+  <string name="screen_recovery_key_check_title">"回復鍵の確認"</string>
   <string name="screen_recovery_key_confirm_description">"誰にもこの画面を見せないでください！"</string>
   <string name="screen_recovery_key_confirm_error_content">"鍵の保管庫にアクセスするには、もう一度お試しください。"</string>
   <string name="screen_recovery_key_confirm_error_title">"回復鍵が間違っています"</string>

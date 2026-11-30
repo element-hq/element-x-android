@@ -110,7 +110,7 @@ Wenn du fortfährst, können sich einige deiner Einstellungen ändern."</string>
   <string name="screen_settings_user_status_away">"Abwesend"</string>
   <string name="screen_settings_user_status_be_right_back">"Gleich zurück"</string>
   <string name="screen_settings_user_status_custom">"Benutzerdefiniert …"</string>
-  <string name="screen_settings_user_status_custom_hint">"Benutzerdefinierter Status …"</string>
+  <string name="screen_settings_user_status_custom_hint">"Status (erforderlich)"</string>
   <string name="screen_settings_user_status_focus_time">"Fokuszeit"</string>
   <string name="screen_settings_user_status_in_a_meeting">"In einer Besprechung"</string>
   <string name="screen_settings_user_status_on_the_road">"Unterwegs"</string>
