@@ -108,10 +108,13 @@ Niektóre ustawienia mogą ulec zmianie, jeśli kontynuujesz."</string>
   <string name="screen_notification_settings_system_notifications_turned_off">"Powiadomienia systemowe wyłączone"</string>
   <string name="screen_notification_settings_title">"Powiadomienia"</string>
   <string name="screen_settings_add_account">"Dodaj konto"</string>
+  <string name="screen_settings_message_text_size_adjust_size">"Dostosuj rozmiar"</string>
+  <string name="screen_settings_message_text_size_default_description">"Domyślny rozmiar tekstu to %1$d."</string>
+  <string name="screen_settings_message_text_size_title">"Rozmiar tekstu wiadomości"</string>
   <string name="screen_settings_user_status_away">"Z dala od urządzenia"</string>
   <string name="screen_settings_user_status_be_right_back">"Zaraz wracam"</string>
   <string name="screen_settings_user_status_custom">"Własny"</string>
-  <string name="screen_settings_user_status_custom_hint">"Własny status…"</string>
+  <string name="screen_settings_user_status_custom_hint">"Status (wymagane)"</string>
   <string name="screen_settings_user_status_focus_time">"Skupia się"</string>
   <string name="screen_settings_user_status_in_a_meeting">"Na spotkaniu"</string>
   <string name="screen_settings_user_status_on_the_road">"W trasie"</string>
