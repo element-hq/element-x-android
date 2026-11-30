@@ -124,6 +124,15 @@ deleteEdit() {
   fi
 }
 
+# Commit the current edit, with the given query parameters.
+# Print the response body, including the error body in case of failure, and return 1 on error.
+# See https://developers.google.com/android-publisher/api-ref/rest/v3/edits/commit
+commitEdit() {
+  curl -sS --fail-with-body -X POST \
+    -H @<(printf "Authorization: Bearer %s\n" "${accessToken}") \
+    "${apiBaseUrl}/edits/${editId}:commit?$1"
+}
+
 # Discard the current edit and exit with an error.
 abortEdit() {
   printf "Fatal: %s\n" "$1" >&2
@@ -187,10 +196,43 @@ upload() {
     abortEdit "the release has not been committed."
   fi
 
-  # Unless managed publishing is enabled for the app, committing the change also sends it for review.
-  api POST "${apiBaseUrl}/edits/${editId}:commit" > /dev/null || abortEdit "unable to commit the release."
+  # Committing the edit also sends the changes for review by Google, even when managed publishing is enabled.
+  # Managed publishing only holds back the publication of the approved changes, which has to be done from the
+  # Play Console (there is no API for that).
+  # By default, the API would cancel any review in progress for the app and send everything for review again, which
+  # can push the app to the back of the review queue. So ask for confirmation before doing that.
+  local commitResponse sentForReview=1
+  if ! commitResponse=$(commitEdit "changesInReviewBehavior=ERROR_IF_IN_REVIEW"); then
+    if grep -q "CHANGES_ALREADY_IN_REVIEW" <<< "${commitResponse}"; then
+      printf "\nThere are already changes in review for this application on Google Play.\n"
+      read -r -p "Cancel that review, and send all the changes for review again (yes/no) default to no? " doCancelReview
+      doCancelReview=${doCancelReview:-no}
+      if [ "${doCancelReview}" != "yes" ]; then
+        abortEdit "the release has not been committed, because there are changes in review."
+      fi
+      commitResponse=$(commitEdit "changesInReviewBehavior=CANCEL_IN_REVIEW_AND_SUBMIT") \
+        || abortEdit "unable to commit the release: ${commitResponse}"
+    elif grep -q "changesNotSentForReview" <<< "${commitResponse}"; then
+      # This happens for instance after a rejection: the changes have to be sent for review from the Play Console.
+      printf "\nGoogle Play cannot send the changes for review automatically:\n%s\n" "${commitResponse}"
+      read -r -p "Commit the release without sending it for review? You will have to send it for review from the Play Console (yes/no) default to yes? " doCommitNotSent
+      doCommitNotSent=${doCommitNotSent:-yes}
+      if [ "${doCommitNotSent}" != "yes" ]; then
+        abortEdit "the release has not been committed."
+      fi
+      commitResponse=$(commitEdit "changesNotSentForReview=true") \
+        || abortEdit "unable to commit the release: ${commitResponse}"
+      sentForReview=0
+    else
+      abortEdit "unable to commit the release: ${commitResponse}"
+    fi
+  fi
   editId=""
-  printf "The release %s has been created on the open testing track.\n" "${version}"
+  if [[ ${sentForReview} -eq 1 ]]; then
+    printf "The release %s has been created on the open testing track, and sent for review by Google.\n" "${version}"
+  else
+    printf "The release %s has been created on the open testing track, but it has NOT been sent for review. Send it for review from \"Publishing overview\" in the Play Console.\n" "${version}"
+  fi
 }
 
 downloadUniversalApk() {

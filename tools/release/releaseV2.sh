@@ -460,7 +460,7 @@ if [[ ${gplayUploadDone} -eq 1 ]]; then
     printf "\nThe universal APK could not be downloaded using the Google Play API, please download it manually: on GooglePlay console, go to \"App bundle explorer\", select the version code %s, click on the \"Downloads\" tab, and download the \"Signed, universal APK\". Save it, without renaming it, to the folder %s. The expected final path is %s\n" "${versionCode}" "${gplayTargetPath}" "${universalApkPath}"
     read -r -p "Press enter to continue. "
   fi
-  printf "\nOn GooglePlay console, go to \"Publishing overview\" and check that the new release has been sent for a review by Google. If managed publishing is enabled, send it for review from there.\n"
+  printf "\nManaged publishing is enabled: once Google has approved the release, go to \"Publishing overview\" on GooglePlay console and click on \"Publish changes\" to publish it.\n"
   read -r -p "Press enter to continue. "
 else
   printf "On GooglePlay console, go the the open testing section and click on \"Create new release\" button, then:\n"
