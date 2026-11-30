@@ -28,6 +28,7 @@ import io.element.android.libraries.matrix.test.room.FakeJoinedRoom
 import io.element.android.libraries.preferences.api.store.PreferenceDataStoreFactory
 import io.element.android.libraries.sessionstorage.test.InMemorySessionStore
 import io.element.android.libraries.sessionstorage.test.aSessionData
+import io.element.android.libraries.sessionstorage.test.observer.FakeSessionObserver
 import io.element.android.services.toolbox.test.systemclock.FakeSystemClock
 import io.element.android.tests.testutils.lambda.LambdaNoParamRecorder
 import io.element.android.tests.testutils.lambda.LambdaOneParamRecorder
@@ -366,9 +367,57 @@ class LiveLocationShareEngineTest {
         startAndEcho(engine, session, A_ROOM_ID)
 
         engine.restore()
-        // A non live update of the beacon still stops the share, so its beacon id has not been lost.
+        // If the share had been replaced by a restored one, its beacon id would be unknown and this update would stop it.
         session.beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID_2, isLive = false))
         runCurrent()
+
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).containsExactly(A_ROOM_ID)
+    }
+
+    @Test
+    fun `deleting a session clears its shares only`() = runTest {
+        val stopService = lambdaRecorder<Unit> { }
+        val sessionObserver = FakeSessionObserver()
+        val sessionA = aSession(A_SESSION_ID)
+        val sessionB = aSession(A_SESSION_ID_2)
+        val expiryStore = createInMemoryExpiryStore()
+        val engine = createEngine(
+            sessions = listOf(sessionA, sessionB),
+            expiryStore = expiryStore,
+            sessionObserver = sessionObserver,
+            stopService = stopService,
+        )
+        startAndEcho(engine, sessionA, A_ROOM_ID)
+        startAndEcho(engine, sessionB, A_ROOM_ID)
+
+        sessionObserver.onSessionDeleted(A_SESSION_ID.value, wasLastSession = false)
+        runCurrent()
+
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).isEmpty()
+        assertThat(engine.sharingRoomIds(A_SESSION_ID_2).value).containsExactly(A_ROOM_ID)
+        assertThat(expiryStore.getExpiries(A_SESSION_ID)).isEmpty()
+        assertThat(expiryStore.getExpiries(A_SESSION_ID_2)).containsKey(A_ROOM_ID)
+        // The share cannot be stopped on the server, the session is gone.
+        assert(sessionA.stopLiveLocationShare).isCalledOnce()
+        sessionA.rooms.getValue(A_ROOM_ID).baseRoom.assertDestroyed()
+        assert(stopService).isNeverCalled()
+
+        sessionObserver.onSessionDeleted(A_SESSION_ID_2.value, wasLastSession = true)
+        runCurrent()
+        assertThat(engine.isSharing.value).isFalse()
+        assert(stopService).isCalledOnce()
+    }
+
+    @Test
+    fun `a session can share again after it has been deleted and created again`() = runTest {
+        val sessionObserver = FakeSessionObserver()
+        val session = aSession(A_SESSION_ID)
+        val engine = createEngine(sessions = listOf(session), sessionObserver = sessionObserver)
+        startAndEcho(engine, session, A_ROOM_ID)
+        sessionObserver.onSessionDeleted(A_SESSION_ID.value)
+        runCurrent()
+
+        startAndEcho(engine, session, A_ROOM_ID)
 
         assertThat(engine.sharingRoomIds(A_SESSION_ID).value).containsExactly(A_ROOM_ID)
     }
@@ -422,6 +471,7 @@ class LiveLocationShareEngineTest {
         sessions: List<TestSession>,
         expiryStore: LiveLocationExpiryStore = createInMemoryExpiryStore(),
         clock: FakeSystemClock = FakeSystemClock(epochMillisResult = 10_000L),
+        sessionObserver: FakeSessionObserver = FakeSessionObserver(),
         startService: () -> Unit = {},
         stopService: () -> Unit = {},
     ): LiveLocationShareEngine {
@@ -434,6 +484,7 @@ class LiveLocationShareEngineTest {
             sessionStore = InMemorySessionStore(
                 initialList = sessions.map { aSessionData(sessionId = it.sessionId.value) },
             ),
+            sessionObserver = sessionObserver,
             clock = clock,
             appCoroutineScope = backgroundScope,
             startService = startService,

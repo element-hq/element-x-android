@@ -28,12 +28,15 @@ import io.element.android.libraries.matrix.api.room.location.BeaconId
 import io.element.android.libraries.matrix.api.room.location.BeaconInfoUpdate
 import io.element.android.libraries.matrix.api.room.location.LiveLocationException
 import io.element.android.libraries.sessionstorage.api.SessionStore
+import io.element.android.libraries.sessionstorage.api.observer.SessionListener
+import io.element.android.libraries.sessionstorage.api.observer.SessionObserver
 import io.element.android.services.toolbox.api.systemclock.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -74,6 +77,7 @@ class LiveLocationShareEngine internal constructor(
     private val matrixClientProvider: MatrixClientProvider,
     private val expiryStore: LiveLocationExpiryStore,
     private val sessionStore: SessionStore,
+    sessionObserver: SessionObserver,
     private val clock: SystemClock,
     private val appCoroutineScope: CoroutineScope,
     private val startService: () -> Unit,
@@ -86,11 +90,13 @@ class LiveLocationShareEngine internal constructor(
         matrixClientProvider: MatrixClientProvider,
         expiryStore: LiveLocationExpiryStore,
         sessionStore: SessionStore,
+        sessionObserver: SessionObserver,
         clock: SystemClock,
     ) : this(
         matrixClientProvider = matrixClientProvider,
         expiryStore = expiryStore,
         sessionStore = sessionStore,
+        sessionObserver = sessionObserver,
         clock = clock,
         appCoroutineScope = appCoroutineScope,
         startService = {
@@ -104,7 +110,9 @@ class LiveLocationShareEngine internal constructor(
     /**
      * A live location share started on this device.
      * @param beaconId the id of the beacon, or null if the share has been restored and the id is not known.
+     * @param expiresAt the time at which the share ends.
      * @param room the room handle used to send the locations, closed when the share ends.
+     * @param timeoutJob the job stopping the share when it expires.
      */
     private class ActiveShare(
         val beaconId: BeaconId?,
@@ -141,7 +149,14 @@ class LiveLocationShareEngine internal constructor(
     /** True while at least one share is active on this device, for any session. */
     val isSharing: StateFlow<Boolean> = shares.mapState { it.isNotEmpty() }
 
+    private val sessionListener = object : SessionListener {
+        override suspend fun onSessionDeleted(userId: String, wasLastSession: Boolean) {
+            clearSession(SessionId(userId))
+        }
+    }
+
     init {
+        sessionObserver.addListener(sessionListener)
         shares
             .map { it.isNotEmpty() }
             .distinctUntilChanged()
@@ -175,7 +190,11 @@ class LiveLocationShareEngine internal constructor(
 
     private suspend fun restoreShares() {
         val now = Instant.fromEpochMilliseconds(clock.epochMillis())
-        sessionStore.getAllSessions().forEach { sessionData ->
+        val sessions = runCatchingExceptions { sessionStore.getAllSessions() }.getOrElse {
+            Timber.e(it, "LiveLocationShareEngine failed to get the sessions, cannot restore the shares")
+            return
+        }
+        sessions.forEach { sessionData ->
             val sessionId = SessionId(sessionData.userId)
             expiryStore.getExpiries(sessionId).forEach { (roomId, expiresAt) ->
                 if (expiresAt > now) {
@@ -355,6 +374,21 @@ class LiveLocationShareEngine internal constructor(
             it.release()
         }
         expiryStore.removeExpiry(sessionId, roomId)
+    }
+
+    /**
+     * Forget everything about the session, which has been deleted. The shares cannot be stopped on the server anymore.
+     */
+    private suspend fun clearSession(sessionId: SessionId) = withContext(NonCancellable) {
+        Timber.d("LiveLocationShareEngine clear state of $sessionId")
+        runtimesMutex.withLock { runtimes.remove(sessionId) }?.scope?.cancel()
+        var removed: Map<RoomId, ActiveShare>? = null
+        shares.update { current ->
+            removed = current[sessionId]
+            current - sessionId
+        }
+        removed?.values?.forEach { it.release() }
+        expiryStore.clear(sessionId)
     }
 
     private fun ActiveShare.release() {
