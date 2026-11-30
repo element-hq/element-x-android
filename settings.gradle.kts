@@ -212,7 +212,14 @@ if (isEnterpriseBuild) {
     includeProjects(enterpriseProjects)
 }
 // Read by `Project.isEnterpriseBuild` in the plugins module.
-gradle.extra["isEnterpriseBuild"] = isEnterpriseBuild
+// With project isolation, the projects can not read the extra properties of the Gradle instance, so set it on each project.
+// Copy the value to a local variable, so that the isolated action does not capture the settings script.
+run {
+    val isEnterpriseBuildValue = isEnterpriseBuild
+    gradle.lifecycle.beforeProject {
+        extra["isEnterpriseBuild"] = isEnterpriseBuildValue
+    }
+}
 
 includeProjects(File(rootDir, "features"), ":features")
 includeProjects(File(rootDir, "libraries"), ":libraries")
