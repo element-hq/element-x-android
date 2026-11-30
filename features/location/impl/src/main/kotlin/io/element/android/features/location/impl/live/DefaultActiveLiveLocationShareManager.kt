@@ -48,7 +48,7 @@ import kotlin.time.Instant
 class DefaultActiveLiveLocationShareManager(
     private val matrixClient: MatrixClient,
     private val coordinator: LiveLocationSharingCoordinator,
-    private val liveLocationStore: LiveLocationStore,
+    private val liveLocationExpiryStore: LiveLocationExpiryStore,
     private val clock: SystemClock,
     private val sessionObserver: SessionObserver,
 ) : ActiveLiveLocationShareManager, LiveLocationReceiver {
@@ -185,7 +185,7 @@ class DefaultActiveLiveLocationShareManager(
         val wasEmpty = localSharingRoomIds.value.isEmpty()
         Timber.d("ActiveLiveLocationShareManager share started successfully for room $roomId (wasEmpty=$wasEmpty)")
         localSharingRoomIds.update { it + roomId }
-        liveLocationStore.setLiveLocationExpiry(roomId, expiresAt)
+        liveLocationExpiryStore.setExpiry(matrixClient.sessionId, roomId, expiresAt)
         scheduleTimeout(roomId, expiresAt)
         if (wasEmpty) {
             Timber.d("ActiveLiveLocationShareManager registering with coordinator for session ${matrixClient.sessionId}")
@@ -195,7 +195,7 @@ class DefaultActiveLiveLocationShareManager(
 
     private suspend fun recoverPersistedShares() {
         val now = Instant.fromEpochMilliseconds(clock.epochMillis())
-        liveLocationStore.getLiveLocationExpiries().forEach { (roomId, expiresAt) ->
+        liveLocationExpiryStore.getExpiries(matrixClient.sessionId).forEach { (roomId, expiresAt) ->
             if (expiresAt > now) {
                 // Only starts locally as the share is already started remotely
                 startLocalShare(roomId, expiresAt)
@@ -224,7 +224,7 @@ class DefaultActiveLiveLocationShareManager(
         timeouts.remove(roomId)?.job?.cancel()
         val wasSharing = localSharingRoomIds.getAndUpdate { it - roomId }.isNotEmpty()
         cachedRooms.remove(roomId)?.close()
-        liveLocationStore.removeLiveLocationExpiry(roomId)
+        liveLocationExpiryStore.removeExpiry(matrixClient.sessionId, roomId)
         if (wasSharing && localSharingRoomIds.value.isEmpty()) {
             Timber.d("ActiveLiveLocationShareManager unregistering from coordinator for session ${matrixClient.sessionId}")
             coordinator.unregister(matrixClient.sessionId)
@@ -235,7 +235,7 @@ class DefaultActiveLiveLocationShareManager(
         Timber.d("ActiveLiveLocationShareManager clear state")
         sessionObserver.removeListener(sessionListener)
         coordinator.unregister(matrixClient.sessionId)
-        liveLocationStore.clear()
+        liveLocationExpiryStore.clear(matrixClient.sessionId)
         timeouts.values.forEach { it.job.cancel() }
         timeouts.clear()
         for (room in cachedRooms.values) {

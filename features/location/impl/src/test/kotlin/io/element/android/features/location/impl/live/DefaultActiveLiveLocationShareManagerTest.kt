@@ -190,7 +190,7 @@ class DefaultActiveLiveLocationShareManagerTest {
         beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID, isLive = true))
 
         assertThat(result.await().isSuccess).isTrue()
-        assertThat(liveLocationStore.getLiveLocationExpiries()).containsKey(A_ROOM_ID)
+        assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).containsKey(A_ROOM_ID)
     }
 
     @Test
@@ -223,7 +223,7 @@ class DefaultActiveLiveLocationShareManagerTest {
 
         manager.stopShare(A_ROOM_ID)
 
-        assertThat(liveLocationStore.getLiveLocationExpiries()).doesNotContainKey(A_ROOM_ID)
+        assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).doesNotContainKey(A_ROOM_ID)
     }
 
     @Test
@@ -231,7 +231,7 @@ class DefaultActiveLiveLocationShareManagerTest {
         val startServiceRecorder = lambdaRecorder<Unit> { }
         val stopServiceRecorder = lambdaRecorder<Unit> { }
         val liveLocationStore = createLiveLocationStore().apply {
-            setLiveLocationExpiry(A_ROOM_ID, Instant.fromEpochMilliseconds(10_000L))
+            setExpiry(A_SESSION_ID, A_ROOM_ID, Instant.fromEpochMilliseconds(10_000L))
         }
         val manager = createManager(
             client = FakeMatrixClient(
@@ -257,7 +257,7 @@ class DefaultActiveLiveLocationShareManagerTest {
     fun `setup remotely stops expired stored share and removes it from store`() = runTest {
         val stopLiveLocationShareResult = lambdaRecorder<Result<Unit>> { Result.success(Unit) }
         val liveLocationStore = createLiveLocationStore().apply {
-            setLiveLocationExpiry(A_ROOM_ID, Instant.fromEpochMilliseconds(1_000L))
+            setExpiry(A_SESSION_ID, A_ROOM_ID, Instant.fromEpochMilliseconds(1_000L))
         }
         createManager(
             client = FakeMatrixClient(
@@ -275,7 +275,7 @@ class DefaultActiveLiveLocationShareManagerTest {
         )
         advanceUntilIdle()
         assert(stopLiveLocationShareResult).isCalledOnce()
-        assertThat(liveLocationStore.getLiveLocationExpiries()).isEmpty()
+        assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).isEmpty()
     }
 
     @Test
@@ -293,13 +293,13 @@ class DefaultActiveLiveLocationShareManagerTest {
             coordinator = createCoordinator(),
             liveLocationStore = liveLocationStore,
         )
-        liveLocationStore.setLiveLocationExpiry(A_ROOM_ID, Instant.fromEpochMilliseconds(10_000L))
+        liveLocationStore.setExpiry(A_SESSION_ID, A_ROOM_ID, Instant.fromEpochMilliseconds(10_000L))
 
         val result = manager.stopShare(A_ROOM_ID)
 
         assertThat(result.isSuccess).isTrue()
         assert(stopLiveLocationShareResult).isCalledOnce()
-        assertThat(liveLocationStore.getLiveLocationExpiries()).doesNotContainKey(A_ROOM_ID)
+        assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).doesNotContainKey(A_ROOM_ID)
         room.baseRoom.assertDestroyed()
     }
 
@@ -336,7 +336,7 @@ class DefaultActiveLiveLocationShareManagerTest {
             assertThat(awaitItem()).containsExactly(A_ROOM_ID)
             assertThat(awaitItem()).isEmpty()
             advanceUntilIdle()
-            assertThat(liveLocationStore.getLiveLocationExpiries()).doesNotContainKey(A_ROOM_ID)
+            assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).doesNotContainKey(A_ROOM_ID)
             assert(stopLiveLocationShareResult).isCalledExactly(2)
         }
     }
@@ -344,7 +344,7 @@ class DefaultActiveLiveLocationShareManagerTest {
     @Test
     fun `restored share is automatically stopped when remaining timeout elapses`() = runTest {
         val liveLocationStore = createInMemoryLiveLocationStore().apply {
-            setLiveLocationExpiry(A_ROOM_ID, Instant.fromEpochMilliseconds(6_000L))
+            setExpiry(A_SESSION_ID, A_ROOM_ID, Instant.fromEpochMilliseconds(6_000L))
         }
         val stopLiveLocationShareLambda = lambdaRecorder<Result<Unit>> { Result.success(Unit) }
         val manager = createManager(
@@ -368,7 +368,7 @@ class DefaultActiveLiveLocationShareManagerTest {
             assertThat(awaitItem()).containsExactly(A_ROOM_ID)
             assertThat(awaitItem()).isEmpty()
             advanceUntilIdle()
-            assertThat(liveLocationStore.getLiveLocationExpiries()).doesNotContainKey(A_ROOM_ID)
+            assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).doesNotContainKey(A_ROOM_ID)
             assert(stopLiveLocationShareLambda).isCalledOnce()
         }
     }
@@ -414,7 +414,7 @@ class DefaultActiveLiveLocationShareManagerTest {
             assertThat(awaitItem()).isEmpty()
             advanceUntilIdle()
         }
-        assertThat(liveLocationStore.getLiveLocationExpiries()).doesNotContainKey(A_ROOM_ID)
+        assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).doesNotContainKey(A_ROOM_ID)
         assert(sendLiveLocationResult).isNeverCalled()
         // stopLiveLocationShare is called twice: once defensively in startShare, once from the tick-triggered stopShare.
         assert(stopLiveLocationShareResult).isCalledExactly(2)
@@ -458,7 +458,7 @@ class DefaultActiveLiveLocationShareManagerTest {
         advanceUntilIdle()
 
         assertThat(manager.sharingRoomIds.value).isEmpty()
-        assertThat(liveLocationStore.getLiveLocationExpiries()).doesNotContainKey(A_ROOM_ID)
+        assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).doesNotContainKey(A_ROOM_ID)
         assert(startServiceRecorder).isCalledOnce()
         assert(stopServiceRecorder).isCalledOnce()
 
@@ -473,14 +473,14 @@ class DefaultActiveLiveLocationShareManagerTest {
     private suspend fun createManager(
         client: FakeMatrixClient = FakeMatrixClient(sessionId = A_SESSION_ID),
         coordinator: LiveLocationSharingCoordinator = createCoordinator(),
-        liveLocationStore: LiveLocationStore = createLiveLocationStore(),
+        liveLocationStore: LiveLocationExpiryStore = createLiveLocationStore(),
         clock: SystemClock = FakeSystemClock(),
         sessionObserver: SessionObserver = FakeSessionObserver(),
     ): DefaultActiveLiveLocationShareManager {
         return DefaultActiveLiveLocationShareManager(
             matrixClient = client,
             coordinator = coordinator,
-            liveLocationStore = liveLocationStore,
+            liveLocationExpiryStore = liveLocationStore,
             clock = clock,
             sessionObserver = sessionObserver,
         ).apply {
@@ -501,18 +501,14 @@ class DefaultActiveLiveLocationShareManagerTest {
     }
 
     private fun createLiveLocationStore(
-        sessionId: io.element.android.libraries.matrix.api.core.SessionId = A_SESSION_ID,
         preferenceDataStoreFactory: PreferenceDataStoreFactory = FakePreferenceDataStoreFactory(),
-    ): LiveLocationStore {
-        return LiveLocationStore(
+    ): LiveLocationExpiryStore {
+        return LiveLocationExpiryStore(
             preferenceDataStoreFactory = preferenceDataStoreFactory,
-            sessionId = sessionId,
         )
     }
 
-    private fun createInMemoryLiveLocationStore(
-        sessionId: io.element.android.libraries.matrix.api.core.SessionId = A_SESSION_ID,
-    ): LiveLocationStore {
+    private fun createInMemoryLiveLocationStore(): LiveLocationExpiryStore {
         val preferenceDataStoreFactory = object : PreferenceDataStoreFactory {
             override fun create(name: String): DataStore<Preferences> {
                 var preferences: Preferences = emptyPreferences()
@@ -528,7 +524,6 @@ class DefaultActiveLiveLocationShareManagerTest {
             }
         }
         return createLiveLocationStore(
-            sessionId = sessionId,
             preferenceDataStoreFactory = preferenceDataStoreFactory,
         )
     }
