@@ -5,16 +5,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 # Please see LICENSE files in the repository root for full details.
 
-# Publish Element X on the open testing track of Google Play, using the Google Play Developer API.
+# Publish an application (for instance Element X or Element Pro) on the open testing track of Google Play, using the
+# Google Play Developer API.
 # This script is called by releaseV2.sh, but it can also be run manually, for instance to resume a release.
 #
-# Usage:
-#   gplay_release.sh check
+# Usage, <packageName> being the applicationId of the application on Google Play (for instance io.element.android.x):
+#   gplay_release.sh check <packageName>
 #       Check that the credentials are working. Nothing is modified on Google Play.
-#   gplay_release.sh upload <version> <versionCode> <signedAabPath> <releaseNotesFile>
+#   gplay_release.sh upload <packageName> <version> <versionCode> <signedAabPath> <releaseNotesFile>
 #       Upload the signed app bundle, and create the release on the open testing track, with the given release notes.
 #       A confirmation is asked before committing the change.
-#   gplay_release.sh download-universal-apk <versionCode> <outputApkPath>
+#   gplay_release.sh download-universal-apk <packageName> <versionCode> <outputApkPath>
 #       Download the universal APK generated and signed by Google Play for the given version code.
 #
 # Requirements: curl, jq and openssl, and the environment variable ELEMENT_X_GPLAY_SERVICE_ACCOUNT_PATH set to
@@ -22,14 +23,12 @@
 #   - in a Google Cloud project, enable the "Google Play Android Developer API";
 #   - create a service account in this project, and create a JSON key for it;
 #   - in the Play Console, go to "Users and permissions" and invite the email of the service account, granting
-#     access to Element X only, with the permission "Release to testing tracks".
+#     access to the applications to publish only (not to the whole account), with the permission
+#     "Release to testing tracks".
 
-packageName="io.element.android.x"
 # "beta" is the name of the open testing track in the API.
 track="beta"
 releaseNotesLanguage="en-US"
-apiBaseUrl="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}"
-uploadBaseUrl="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${packageName}"
 
 fail() {
   printf "Fatal: %s\n" "$1" >&2
@@ -39,12 +38,25 @@ fail() {
 usage() {
   cat >&2 << EOF
 Usage:
-  $0 check
-  $0 upload <version> <versionCode> <signedAabPath> <releaseNotesFile>
-  $0 download-universal-apk <versionCode> <outputApkPath>
+  $0 check <packageName>
+  $0 upload <packageName> <version> <versionCode> <signedAabPath> <releaseNotesFile>
+  $0 download-universal-apk <packageName> <versionCode> <outputApkPath>
+<packageName> is the applicationId of the application on Google Play, for instance io.element.android.x.
 See the header of $0 for more details.
 EOF
   exit 1
+}
+
+# Set the application to work on. There is no default value, to never publish to the wrong application by mistake.
+setPackageName() {
+  packageName="$1"
+  [[ -n "${packageName}" ]] || usage
+  # The package name is used in the URLs, so make sure that it is a valid applicationId.
+  if [[ ! "${packageName}" =~ ^[a-zA-Z][a-zA-Z0-9_]*(\.[a-zA-Z][a-zA-Z0-9_]*)+$ ]]; then
+    fail "${packageName} is not a valid package name."
+  fi
+  apiBaseUrl="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}"
+  uploadBaseUrl="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${packageName}"
 }
 
 # Encode the standard input to base64url, without padding.
@@ -187,6 +199,7 @@ upload() {
   api POST "${apiBaseUrl}/edits/${editId}:validate" > /dev/null || abortEdit "the changes are not valid."
 
   printf "\nThe release is ready:\n"
+  printf " - application: %s\n" "${packageName}"
   printf " - track: %s (open testing)\n" "${track}"
   printf " - version: %s (%s)\n" "${version}" "${versionCode}"
   printf " - release notes (%s):\n%s\n\n" "${releaseNotesLanguage}" "$(cat "${releaseNotesFile}")"
@@ -274,13 +287,16 @@ downloadUniversalApk() {
 
 case "$1" in
   check)
+    setPackageName "$2"
     check
     ;;
   upload)
-    upload "$2" "$3" "$4" "$5"
+    setPackageName "$2"
+    upload "$3" "$4" "$5" "$6"
     ;;
   download-universal-apk)
-    downloadUniversalApk "$2" "$3"
+    setPackageName "$2"
+    downloadUniversalApk "$3" "$4"
     ;;
   *)
     usage

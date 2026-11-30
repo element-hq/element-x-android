@@ -63,14 +63,17 @@ if [ ${envError} == 1 ]; then
   exit 1
 fi
 
+# The applicationId of Element X on Google Play.
+gplayPackageName="io.element.android.x"
+
 # Google Play service account key, to publish the release on Google Play / Not mandatory.
 # See ./tools/release/gplay_release.sh for how to set it up.
 gplayServiceAccountPath="${ELEMENT_X_GPLAY_SERVICE_ACCOUNT_PATH}"
 if [[ -z "${gplayServiceAccountPath}" ]]; then
     printf "Warning: ELEMENT_X_GPLAY_SERVICE_ACCOUNT_PATH is not defined in the environment. You will have to use the GooglePlay console manually.\n"
 else
-    printf "Checking access to Google Play...\n"
-    ./tools/release/gplay_release.sh check || exit 1
+    printf "Checking access to Google Play for %s...\n" "${gplayPackageName}"
+    ./tools/release/gplay_release.sh check "${gplayPackageName}" || exit 1
 fi
 
 # Abort the script with an error message.
@@ -448,7 +451,7 @@ printf "Create the open testing release on GooglePlay.\n"
 
 gplayUploadDone=0
 if [[ -n "${gplayServiceAccountPath}" ]]; then
-  if ./tools/release/gplay_release.sh upload "${version}" "${versionCode}" "${signedBundlePath}" "${fastlanePathFile}"; then
+  if ./tools/release/gplay_release.sh upload "${gplayPackageName}" "${version}" "${versionCode}" "${signedBundlePath}" "${fastlanePathFile}"; then
     gplayUploadDone=1
   else
     printf "\nThe release could not be created using the Google Play API, please do it manually.\n"
@@ -456,7 +459,7 @@ if [[ -n "${gplayServiceAccountPath}" ]]; then
 fi
 
 if [[ ${gplayUploadDone} -eq 1 ]]; then
-  if ! ./tools/release/gplay_release.sh download-universal-apk "${versionCode}" "${universalApkPath}"; then
+  if ! ./tools/release/gplay_release.sh download-universal-apk "${gplayPackageName}" "${versionCode}" "${universalApkPath}"; then
     printf "\nThe universal APK could not be downloaded using the Google Play API, please download it manually: on GooglePlay console, go to \"App bundle explorer\", select the version code %s, click on the \"Downloads\" tab, and download the \"Signed, universal APK\". Save it, without renaming it, to the folder %s. The expected final path is %s\n" "${versionCode}" "${gplayTargetPath}" "${universalApkPath}"
     read -r -p "Press enter to continue. "
   fi
