@@ -82,10 +82,24 @@ class LiveLocationSharingService : Service() {
                 FOREGROUND_SERVICE_TYPE_LOCATION,
             )
             startLocationUpdatesListener()
+            stopIfNothingToShare()
         }.onFailure {
             Timber.e(it, "Failed to start live location sharing service")
             appCoroutineScope.launch { engine.onUnrecoverableError() }
             stopSelf()
+        }
+    }
+
+    /**
+     * The system restarts the service after the process has been killed. Restore the shares, and stop if there is nothing to share.
+     */
+    private fun stopIfNothingToShare() {
+        coroutineScope.launch {
+            engine.restore()
+            if (!engine.isSharing.value) {
+                Timber.d("LiveLocationSharingService nothing to share, stopping")
+                stopSelf()
+            }
         }
     }
 

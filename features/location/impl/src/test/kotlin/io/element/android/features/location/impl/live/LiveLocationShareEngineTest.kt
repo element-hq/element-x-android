@@ -26,6 +26,8 @@ import io.element.android.libraries.matrix.test.FakeMatrixClient
 import io.element.android.libraries.matrix.test.FakeMatrixClientProvider
 import io.element.android.libraries.matrix.test.room.FakeJoinedRoom
 import io.element.android.libraries.preferences.api.store.PreferenceDataStoreFactory
+import io.element.android.libraries.sessionstorage.test.InMemorySessionStore
+import io.element.android.libraries.sessionstorage.test.aSessionData
 import io.element.android.services.toolbox.test.systemclock.FakeSystemClock
 import io.element.android.tests.testutils.lambda.LambdaNoParamRecorder
 import io.element.android.tests.testutils.lambda.LambdaOneParamRecorder
@@ -44,6 +46,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveLocationShareEngineTest {
@@ -283,6 +286,93 @@ class LiveLocationShareEngineTest {
         assertThat(engine.isSharing.value).isFalse()
     }
 
+    @Test
+    fun `restore resumes the unexpired shares of every session without starting them again`() = runTest {
+        val startService = lambdaRecorder<Unit> { }
+        val sessionA = aSession(A_SESSION_ID)
+        val sessionB = aSession(A_SESSION_ID_2)
+        val expiryStore = createInMemoryExpiryStore().apply {
+            setExpiry(A_SESSION_ID, A_ROOM_ID, Instant.fromEpochMilliseconds(70_000L))
+            setExpiry(A_SESSION_ID_2, A_ROOM_ID, Instant.fromEpochMilliseconds(70_000L))
+        }
+        val engine = createEngine(
+            sessions = listOf(sessionA, sessionB),
+            expiryStore = expiryStore,
+            clock = FakeSystemClock(epochMillisResult = 10_000L),
+            startService = startService,
+        )
+
+        engine.restore()
+        runCurrent()
+
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).containsExactly(A_ROOM_ID)
+        assertThat(engine.sharingRoomIds(A_SESSION_ID_2).value).containsExactly(A_ROOM_ID)
+        assert(startService).isCalledOnce()
+        assert(sessionA.stopLiveLocationShare).isNeverCalled()
+
+        engine.onLocationUpdate(aLocation)
+        assert(sessionA.sendLiveLocation).isCalledOnce()
+        assert(sessionB.sendLiveLocation).isCalledOnce()
+
+        // The remaining duration is 1 minute.
+        advanceTimeBy(1.minutes + 1.minutes)
+        assertThat(engine.isSharing.value).isFalse()
+        assert(sessionA.stopLiveLocationShare).isCalledOnce()
+    }
+
+    @Test
+    fun `restore stops the expired shares on the server and forgets them`() = runTest {
+        val startService = lambdaRecorder<Unit> { }
+        val session = aSession(A_SESSION_ID)
+        val expiryStore = createInMemoryExpiryStore().apply {
+            setExpiry(A_SESSION_ID, A_ROOM_ID, Instant.fromEpochMilliseconds(1_000L))
+        }
+        val engine = createEngine(
+            sessions = listOf(session),
+            expiryStore = expiryStore,
+            clock = FakeSystemClock(epochMillisResult = 10_000L),
+            startService = startService,
+        )
+
+        engine.restore()
+        runCurrent()
+
+        assertThat(engine.isSharing.value).isFalse()
+        assertThat(expiryStore.getExpiries(A_SESSION_ID)).isEmpty()
+        assert(session.stopLiveLocationShare).isCalledOnce()
+        assert(startService).isNeverCalled()
+    }
+
+    @Test
+    fun `restore is only done once`() = runTest {
+        val session = aSession(A_SESSION_ID)
+        val expiryStore = createInMemoryExpiryStore().apply {
+            setExpiry(A_SESSION_ID, A_ROOM_ID, Instant.fromEpochMilliseconds(1_000L))
+        }
+        val engine = createEngine(sessions = listOf(session), expiryStore = expiryStore)
+
+        engine.restore()
+        expiryStore.setExpiry(A_SESSION_ID, A_ROOM_ID, Instant.fromEpochMilliseconds(1_000L))
+        engine.restore()
+
+        assert(session.stopLiveLocationShare).isCalledOnce()
+    }
+
+    @Test
+    fun `restore does not replace a share started before`() = runTest {
+        val session = aSession(A_SESSION_ID)
+        val expiryStore = createInMemoryExpiryStore()
+        val engine = createEngine(sessions = listOf(session), expiryStore = expiryStore)
+        startAndEcho(engine, session, A_ROOM_ID)
+
+        engine.restore()
+        // A non live update of the beacon still stops the share, so its beacon id has not been lost.
+        session.beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID_2, isLive = false))
+        runCurrent()
+
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).containsExactly(A_ROOM_ID)
+    }
+
     private suspend fun TestScope.startAndEcho(
         engine: LiveLocationShareEngine,
         session: TestSession,
@@ -341,6 +431,9 @@ class LiveLocationShareEngineTest {
                 clients[sessionId]?.let { Result.success(it) } ?: Result.failure(IllegalStateException("No session $sessionId"))
             },
             expiryStore = expiryStore,
+            sessionStore = InMemorySessionStore(
+                initialList = sessions.map { aSessionData(sessionId = it.sessionId.value) },
+            ),
             clock = clock,
             appCoroutineScope = backgroundScope,
             startService = startService,

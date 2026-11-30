@@ -27,11 +27,13 @@ import io.element.android.libraries.matrix.api.room.JoinedRoom
 import io.element.android.libraries.matrix.api.room.location.BeaconId
 import io.element.android.libraries.matrix.api.room.location.BeaconInfoUpdate
 import io.element.android.libraries.matrix.api.room.location.LiveLocationException
+import io.element.android.libraries.sessionstorage.api.SessionStore
 import io.element.android.services.toolbox.api.systemclock.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -71,8 +73,9 @@ private val THROTTLE_WINDOW = 3.seconds
 class LiveLocationShareEngine internal constructor(
     private val matrixClientProvider: MatrixClientProvider,
     private val expiryStore: LiveLocationExpiryStore,
+    private val sessionStore: SessionStore,
     private val clock: SystemClock,
-    appCoroutineScope: CoroutineScope,
+    private val appCoroutineScope: CoroutineScope,
     private val startService: () -> Unit,
     private val stopService: () -> Unit,
 ) {
@@ -82,10 +85,12 @@ class LiveLocationShareEngine internal constructor(
         @AppCoroutineScope appCoroutineScope: CoroutineScope,
         matrixClientProvider: MatrixClientProvider,
         expiryStore: LiveLocationExpiryStore,
+        sessionStore: SessionStore,
         clock: SystemClock,
     ) : this(
         matrixClientProvider = matrixClientProvider,
         expiryStore = expiryStore,
+        sessionStore = sessionStore,
         clock = clock,
         appCoroutineScope = appCoroutineScope,
         startService = {
@@ -126,6 +131,10 @@ class LiveLocationShareEngine internal constructor(
     private val runtimes = mutableMapOf<SessionId, SessionRuntime>()
     private val shares = MutableStateFlow<Map<SessionId, Map<RoomId, ActiveShare>>>(emptyMap())
 
+    private val restoration by lazy {
+        appCoroutineScope.async { restoreShares() }
+    }
+
     private val lastDispatchMillis = AtomicLong(0L)
     private val lastKnownLocation = AtomicReference<Location?>(null)
 
@@ -153,6 +162,47 @@ class LiveLocationShareEngine internal constructor(
                 }
             }
             .launchIn(appCoroutineScope)
+    }
+
+    /**
+     * Restore the shares persisted for every session, for instance after the process has been killed.
+     * The shares which have not expired are resumed, the other ones are stopped on the server.
+     * The restoration is only done once, the next calls wait for it to complete.
+     */
+    suspend fun restore() {
+        restoration.await()
+    }
+
+    private suspend fun restoreShares() {
+        val now = Instant.fromEpochMilliseconds(clock.epochMillis())
+        sessionStore.getAllSessions().forEach { sessionData ->
+            val sessionId = SessionId(sessionData.userId)
+            expiryStore.getExpiries(sessionId).forEach { (roomId, expiresAt) ->
+                if (expiresAt > now) {
+                    resumeShare(sessionId, roomId, expiresAt)
+                } else {
+                    Timber.d("LiveLocationShareEngine stopping expired share for $sessionId in $roomId")
+                    stopShare(sessionId, roomId)
+                }
+            }
+        }
+    }
+
+    private suspend fun resumeShare(sessionId: SessionId, roomId: RoomId, expiresAt: Instant) = withContext(NonCancellable) {
+        if (shares.value[sessionId]?.containsKey(roomId) == true) return@withContext
+        Timber.d("LiveLocationShareEngine resuming share for $sessionId in $roomId")
+        val runtime = getRuntime(sessionId).getOrElse {
+            Timber.e(it, "LiveLocationShareEngine failed to restore session $sessionId")
+            return@withContext
+        }
+        val room = runtime.client.getJoinedRoom(roomId)
+        if (room == null) {
+            Timber.w("LiveLocationShareEngine room $roomId not found, forget the share")
+            expiryStore.removeExpiry(sessionId, roomId)
+            return@withContext
+        }
+        // The share is already started on the server, only start it locally.
+        addShare(runtime, roomId, room, beaconId = null, expiresAt = expiresAt)
     }
 
     /** The rooms in which the given session is sharing its live location from this device. */
