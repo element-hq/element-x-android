@@ -450,12 +450,22 @@ printf "\n======================================================================
 printf "Create the open testing release on GooglePlay.\n"
 
 gplayUploadDone=0
+gplaySentForReview=0
 if [[ -n "${gplayServiceAccountPath}" ]]; then
-  if ./tools/release/gplay_release.sh upload "${gplayPackageName}" "${version}" "${versionCode}" "${signedBundlePath}" "${fastlanePathFile}"; then
-    gplayUploadDone=1
-  else
-    printf "\nThe release could not be created using the Google Play API, please do it manually.\n"
-  fi
+  ./tools/release/gplay_release.sh upload "${gplayPackageName}" "${version}" "${versionCode}" "${signedBundlePath}" "${fastlanePathFile}"
+  case $? in
+    0)
+      gplayUploadDone=1
+      gplaySentForReview=1
+      ;;
+    2)
+      # The release has been committed, but not sent for review.
+      gplayUploadDone=1
+      ;;
+    *)
+      printf "\nThe release could not be created using the Google Play API, please do it manually.\n"
+      ;;
+  esac
 fi
 
 if [[ ${gplayUploadDone} -eq 1 ]]; then
@@ -463,7 +473,11 @@ if [[ ${gplayUploadDone} -eq 1 ]]; then
     printf "\nThe universal APK could not be downloaded using the Google Play API, please download it manually: on GooglePlay console, go to \"App bundle explorer\", select the version code %s, click on the \"Downloads\" tab, and download the \"Signed, universal APK\". Save it, without renaming it, to the folder %s. The expected final path is %s\n" "${versionCode}" "${gplayTargetPath}" "${universalApkPath}"
     read -r -p "Press enter to continue. "
   fi
-  printf "\nManaged publishing is enabled: once Google has approved the release, go to \"Publishing overview\" on GooglePlay console and click on \"Publish changes\" to publish it.\n"
+  if [[ ${gplaySentForReview} -eq 0 ]]; then
+    printf "\nThe release has NOT been sent for review: go to \"Publishing overview\" on GooglePlay console and send the new release for a review by Google.\n"
+    read -r -p "Press enter to continue. "
+  fi
+  printf "\nIf managed publishing is enabled, once Google has approved the release, go to \"Publishing overview\" on GooglePlay console and click on \"Publish changes\" to publish it.\n"
   read -r -p "Press enter to continue. "
 else
   printf "On GooglePlay console, go the the open testing section and click on \"Create new release\" button, then:\n"

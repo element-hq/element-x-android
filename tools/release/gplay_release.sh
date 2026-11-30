@@ -15,6 +15,8 @@
 #   gplay_release.sh upload <packageName> <version> <versionCode> <signedAabPath> <releaseNotesFile>
 #       Upload the signed app bundle, and create the release on the open testing track, with the given release notes.
 #       A confirmation is asked before committing the change.
+#       Exit code: 0 if the release has been committed and sent for review, 2 if it has been committed but NOT sent
+#       for review (it has to be sent for review from the Play Console), 1 if it has not been committed.
 #   gplay_release.sh download-universal-apk <packageName> <versionCode> <outputApkPath>
 #       Download the universal APK generated and signed by Google Play for the given version code.
 #
@@ -29,6 +31,10 @@
 # "beta" is the name of the open testing track in the API.
 track="beta"
 releaseNotesLanguage="en-US"
+# Exit code of the upload command when the release has been committed, but not sent for review.
+exitCodeNotSentForReview=2
+# The access token is valid for 1 hour. Renew it after this duration, in seconds, to keep a safety margin.
+accessTokenRenewalDelay=3000
 
 fail() {
   printf "Fatal: %s\n" "$1" >&2
@@ -101,7 +107,17 @@ authenticate() {
   fi
   accessToken=$(printf "%s" "${response}" | jq -r '.access_token // empty')
   [[ -n "${accessToken}" ]] || fail "no access token in the authentication response."
+  accessTokenTime="${now}"
   printf "Authenticated on Google Play as %s.\n" "${clientEmail}"
+}
+
+# Renew the access token if it is about to expire. The script can wait for user input for a long time, so this must
+# be called before any API call following a prompt.
+# This must not be called from a subshell (for instance in "$(...)"), else the renewed token would be lost.
+renewAccessTokenIfNeeded() {
+  if (( $(date +%s) - accessTokenTime > accessTokenRenewalDelay )); then
+    authenticate
+  fi
 }
 
 # Call the API and print the response body. On error, print the error to stderr and return 1.
@@ -121,6 +137,18 @@ api() {
 
 editId=""
 
+# Make sure that an uncommitted edit is discarded when the script exits, including when it is interrupted
+# (for instance with Ctrl+C during the upload or at a prompt).
+onExit() {
+  if [[ -n "${editId}" ]]; then
+    printf "\nDiscarding the uncommitted changes on Google Play...\n" >&2
+    deleteEdit
+  fi
+}
+trap onExit EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 createEdit() {
   local response
   response=$(api POST "${apiBaseUrl}/edits") || fail "unable to create an edit."
@@ -131,6 +159,7 @@ createEdit() {
 # Delete the current edit, discarding all its changes.
 deleteEdit() {
   if [[ -n "${editId}" ]]; then
+    renewAccessTokenIfNeeded
     api DELETE "${apiBaseUrl}/edits/${editId}" > /dev/null && printf "The changes have been discarded.\n"
     editId=""
   fi
@@ -182,6 +211,13 @@ upload() {
   fi
   printf "The app bundle with version code %s has been uploaded.\n" "${uploadedVersionCode}"
 
+  # Updating the track replaces all its releases. The completed release is expected to be superseded by the new one,
+  # but the other releases (draft, in progress or halted) would be removed too, so warn about them.
+  local currentTrack replacedReleases
+  currentTrack=$(api GET "${apiBaseUrl}/edits/${editId}/tracks/${track}") || abortEdit "unable to read the track ${track}."
+  replacedReleases=$(printf "%s" "${currentTrack}" | jq -r '.releases[]? | select(.status != "completed")
+    | " - \(.name // "unnamed release") (status: \(.status), version codes: \(.versionCodes // [] | join(", ")))"')
+
   printf "Creating the release on the track %s...\n" "${track}"
   # The release name follows the format used by the Play Console: "versionCode (versionName)".
   local trackBody
@@ -203,8 +239,13 @@ upload() {
   printf " - track: %s (open testing)\n" "${track}"
   printf " - version: %s (%s)\n" "${version}" "${versionCode}"
   printf " - release notes (%s):\n%s\n\n" "${releaseNotesLanguage}" "$(cat "${releaseNotesFile}")"
-  read -r -p "Commit the release to the open testing track (yes/no) default to yes? " doCommit
-  doCommit=${doCommit:-yes}
+  local defaultCommit="yes"
+  if [[ -n "${replacedReleases}" ]]; then
+    printf "WARNING: the following releases on the track %s will be REMOVED by this release:\n%s\n\n" "${track}" "${replacedReleases}"
+    defaultCommit="no"
+  fi
+  read -r -p "Commit the release to the open testing track (yes/no) default to ${defaultCommit}? " doCommit
+  doCommit=${doCommit:-${defaultCommit}}
   if [ "${doCommit}" != "yes" ]; then
     abortEdit "the release has not been committed."
   fi
@@ -215,6 +256,7 @@ upload() {
   # By default, the API would cancel any review in progress for the app and send everything for review again, which
   # can push the app to the back of the review queue. So ask for confirmation before doing that.
   local commitResponse sentForReview=1
+  renewAccessTokenIfNeeded
   if ! commitResponse=$(commitEdit "changesInReviewBehavior=ERROR_IF_IN_REVIEW"); then
     if grep -q "CHANGES_ALREADY_IN_REVIEW" <<< "${commitResponse}"; then
       printf "\nThere are already changes in review for this application on Google Play.\n"
@@ -223,6 +265,7 @@ upload() {
       if [ "${doCancelReview}" != "yes" ]; then
         abortEdit "the release has not been committed, because there are changes in review."
       fi
+      renewAccessTokenIfNeeded
       commitResponse=$(commitEdit "changesInReviewBehavior=CANCEL_IN_REVIEW_AND_SUBMIT") \
         || abortEdit "unable to commit the release: ${commitResponse}"
     elif grep -q "changesNotSentForReview" <<< "${commitResponse}"; then
@@ -233,6 +276,7 @@ upload() {
       if [ "${doCommitNotSent}" != "yes" ]; then
         abortEdit "the release has not been committed."
       fi
+      renewAccessTokenIfNeeded
       commitResponse=$(commitEdit "changesNotSentForReview=true") \
         || abortEdit "unable to commit the release: ${commitResponse}"
       sentForReview=0
@@ -245,6 +289,7 @@ upload() {
     printf "The release %s has been created on the open testing track, and sent for review by Google.\n" "${version}"
   else
     printf "The release %s has been created on the open testing track, but it has NOT been sent for review. Send it for review from \"Publishing overview\" in the Play Console.\n" "${version}"
+    exit "${exitCodeNotSentForReview}"
   fi
 }
 
