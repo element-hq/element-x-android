@@ -42,7 +42,7 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class DefaultActiveLiveLocationShareManagerTest {
+class LiveLocationShareEngineTest {
     @get:Rule
     val warmUpRule = WarmUpRule()
 
@@ -476,8 +476,8 @@ class DefaultActiveLiveLocationShareManagerTest {
         liveLocationStore: LiveLocationExpiryStore = createLiveLocationStore(),
         clock: SystemClock = FakeSystemClock(),
         sessionObserver: SessionObserver = FakeSessionObserver(),
-    ): DefaultActiveLiveLocationShareManager {
-        return DefaultActiveLiveLocationShareManager(
+    ): LiveLocationShareEngine {
+        return LiveLocationShareEngine(
             matrixClient = client,
             coordinator = coordinator,
             liveLocationExpiryStore = liveLocationStore,

@@ -45,7 +45,7 @@ import kotlin.time.Instant
 @OptIn(ExperimentalAtomicApi::class)
 @SingleIn(SessionScope::class)
 @ContributesBinding(SessionScope::class, binding = binding<ActiveLiveLocationShareManager>())
-class DefaultActiveLiveLocationShareManager(
+class LiveLocationShareEngine(
     private val matrixClient: MatrixClient,
     private val coordinator: LiveLocationSharingCoordinator,
     private val liveLocationExpiryStore: LiveLocationExpiryStore,
@@ -189,7 +189,7 @@ class DefaultActiveLiveLocationShareManager(
         scheduleTimeout(roomId, expiresAt)
         if (wasEmpty) {
             Timber.d("ActiveLiveLocationShareManager registering with coordinator for session ${matrixClient.sessionId}")
-            coordinator.register(matrixClient.sessionId, this@DefaultActiveLiveLocationShareManager)
+            coordinator.register(matrixClient.sessionId, this@LiveLocationShareEngine)
         }
     }
 
