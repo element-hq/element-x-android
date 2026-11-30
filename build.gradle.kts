@@ -42,8 +42,7 @@ tasks.register("runQualityChecks") {
     dependsOn(":app:lintGplayDebug")
     // The quality checks of the other projects are run by their own `runQualityChecks` task, see `configureCommonQualityChecks`.
     dependsOn("checkDocs")
-    // Make sure all checks run even if some fail
-    gradle.startParameter.isContinueOnFailure = true
+    // Note: settings.gradle.kts makes sure all checks run even if some fail
 }
 
 // Register Markdown documentation check task.
