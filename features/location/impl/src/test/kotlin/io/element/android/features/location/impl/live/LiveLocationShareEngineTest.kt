@@ -10,521 +10,372 @@ package io.element.android.features.location.impl.live
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
-import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
-import io.element.android.features.location.impl.live.service.LiveLocationSharingCoordinator
+import io.element.android.features.location.api.Location
+import io.element.android.libraries.matrix.api.core.RoomId
+import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.matrix.api.room.location.BeaconInfoUpdate
+import io.element.android.libraries.matrix.api.room.location.LiveLocationException
 import io.element.android.libraries.matrix.test.AN_EVENT_ID
+import io.element.android.libraries.matrix.test.AN_EVENT_ID_2
 import io.element.android.libraries.matrix.test.A_ROOM_ID
+import io.element.android.libraries.matrix.test.A_ROOM_ID_2
 import io.element.android.libraries.matrix.test.A_SESSION_ID
 import io.element.android.libraries.matrix.test.A_SESSION_ID_2
 import io.element.android.libraries.matrix.test.FakeMatrixClient
+import io.element.android.libraries.matrix.test.FakeMatrixClientProvider
 import io.element.android.libraries.matrix.test.room.FakeJoinedRoom
 import io.element.android.libraries.preferences.api.store.PreferenceDataStoreFactory
-import io.element.android.libraries.preferences.test.FakePreferenceDataStoreFactory
-import io.element.android.libraries.sessionstorage.api.observer.SessionObserver
-import io.element.android.libraries.sessionstorage.test.observer.FakeSessionObserver
-import io.element.android.services.toolbox.api.systemclock.SystemClock
 import io.element.android.services.toolbox.test.systemclock.FakeSystemClock
-import io.element.android.tests.testutils.WarmUpRule
+import io.element.android.tests.testutils.lambda.LambdaNoParamRecorder
+import io.element.android.tests.testutils.lambda.LambdaOneParamRecorder
 import io.element.android.tests.testutils.lambda.assert
 import io.element.android.tests.testutils.lambda.lambdaRecorder
+import io.element.android.tests.testutils.lambda.value
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LiveLocationShareEngineTest {
-    @get:Rule
-    val warmUpRule = WarmUpRule()
+    private val aLocation = Location(lat = 1.0, lon = 2.0, accuracy = 3f)
 
     @Test
-    fun `starting the first share starts the coordinator service after the beacon echo and adds an active share`() = runTest {
-        val startServiceRecorder = lambdaRecorder<Unit> { }
-        val stopServiceRecorder = lambdaRecorder<Unit> { }
-        val coordinator = createCoordinator(
-            startService = startServiceRecorder,
-            stopService = stopServiceRecorder
-        )
-        val beaconInfoUpdates = MutableSharedFlow<BeaconInfoUpdate>(replay = 1)
-        val room = FakeJoinedRoom(
-            startLiveLocationShareResult = { Result.success(AN_EVENT_ID) },
-            stopLiveLocationShareResult = { Result.success(Unit) },
-        )
-        val manager = createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID,
-                sessionCoroutineScope = backgroundScope,
-                ownBeaconInfoUpdates = beaconInfoUpdates,
-            ).apply { givenGetRoomResult(A_ROOM_ID, room) },
-            coordinator = coordinator,
-            clock = FakeSystemClock(epochMillisResult = 123L),
-        )
-        advanceUntilIdle()
-
-        val result = async { manager.startShare(A_ROOM_ID, 60.minutes) }
-        beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID, isLive = true))
-
-        assertThat(result.await().isSuccess).isTrue()
-        assertThat(manager.sharingRoomIds.value).containsExactly(A_ROOM_ID)
-        assert(startServiceRecorder).isCalledOnce()
-        assert(stopServiceRecorder).isNeverCalled()
-    }
-
-    @Test
-    fun `stopping the last share stops the coordinator service`() = runTest {
-        val startServiceRecorder = lambdaRecorder<Unit> { }
-        val stopServiceRecorder = lambdaRecorder<Unit> { }
-        val coordinator = createCoordinator(
-            startService = startServiceRecorder,
-            stopService = stopServiceRecorder
-        )
-        val beaconInfoUpdates = MutableSharedFlow<BeaconInfoUpdate>(replay = 1)
-        val room = FakeJoinedRoom(
-            startLiveLocationShareResult = { Result.success(AN_EVENT_ID) },
-            stopLiveLocationShareResult = { Result.success(Unit) },
-        )
-        val manager = createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID,
-                sessionCoroutineScope = backgroundScope,
-                ownBeaconInfoUpdates = beaconInfoUpdates,
-            ).apply { givenGetRoomResult(A_ROOM_ID, room) },
-            coordinator = coordinator,
-        )
-        advanceUntilIdle()
-
-        val startResult = async { manager.startShare(A_ROOM_ID, 15.minutes) }
-        beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID, isLive = true))
-        assertThat(startResult.await().isSuccess).isTrue()
-
-        val result = manager.stopShare(A_ROOM_ID)
-
-        assertThat(result.isSuccess).isTrue()
-        assertThat(manager.sharingRoomIds.value).isEmpty()
-        assert(startServiceRecorder).isCalledOnce()
-        assert(stopServiceRecorder).isCalledOnce()
-    }
-
-    @Test
-    fun `two managers with the same room id keep isolated state per session`() = runTest {
-        val coordinator = createCoordinator()
-        val beaconInfoUpdatesOne = MutableSharedFlow<BeaconInfoUpdate>(replay = 1)
-        val beaconInfoUpdatesTwo = MutableSharedFlow<BeaconInfoUpdate>(replay = 1)
-        val managerOne = createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID,
-                sessionCoroutineScope = backgroundScope,
-                ownBeaconInfoUpdates = beaconInfoUpdatesOne,
-            ).apply {
-                givenGetRoomResult(
-                    A_ROOM_ID,
-                    FakeJoinedRoom(
-                        startLiveLocationShareResult = { Result.success(AN_EVENT_ID) },
-                        stopLiveLocationShareResult = { Result.success(Unit) },
-                    ),
-                )
-            },
-            coordinator = coordinator,
-        )
-        val managerTwo = createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID_2,
-                sessionCoroutineScope = backgroundScope,
-                ownBeaconInfoUpdates = beaconInfoUpdatesTwo,
-            ).apply {
-                givenGetRoomResult(
-                    A_ROOM_ID,
-                    FakeJoinedRoom(
-                        startLiveLocationShareResult = { Result.success(AN_EVENT_ID) },
-                        stopLiveLocationShareResult = { Result.success(Unit) },
-                    ),
-                )
-            },
-            coordinator = coordinator,
-        )
-        advanceUntilIdle()
-
-        val startResult = async { managerOne.startShare(A_ROOM_ID, 15.minutes) }
-        beaconInfoUpdatesOne.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID, isLive = true))
-        assertThat(startResult.await().isSuccess).isTrue()
-
-        assertThat(managerOne.sharingRoomIds.value).containsExactly(A_ROOM_ID)
-        assertThat(managerTwo.sharingRoomIds.value).isEmpty()
-    }
-
-    @Test
-    fun `start share persists room expiry after beacon echo`() = runTest {
-        val liveLocationStore = createLiveLocationStore()
-        val coordinator = createCoordinator()
-        val beaconInfoUpdates = MutableSharedFlow<BeaconInfoUpdate>(replay = 1)
-        val manager = createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID,
-                sessionCoroutineScope = backgroundScope,
-                ownBeaconInfoUpdates = beaconInfoUpdates,
-            ).apply {
-                givenGetRoomResult(
-                    A_ROOM_ID,
-                    FakeJoinedRoom(
-                        startLiveLocationShareResult = { Result.success(AN_EVENT_ID) },
-                        stopLiveLocationShareResult = { Result.success(Unit) },
-                    ),
-                )
-            },
-            coordinator = coordinator,
-            liveLocationStore = liveLocationStore,
-            clock = FakeSystemClock(epochMillisResult = 123L),
-        )
-        advanceUntilIdle()
-
-        val result = async { manager.startShare(A_ROOM_ID, 15.minutes) }
-        beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID, isLive = true))
-
-        assertThat(result.await().isSuccess).isTrue()
-        assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).containsKey(A_ROOM_ID)
-    }
-
-    @Test
-    fun `stop share removes persisted expiry`() = runTest {
-        val liveLocationStore = createLiveLocationStore()
-        val coordinator = createCoordinator()
-        val beaconInfoUpdates = MutableSharedFlow<BeaconInfoUpdate>(replay = 1)
-        val manager = createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID,
-                sessionCoroutineScope = backgroundScope,
-                ownBeaconInfoUpdates = beaconInfoUpdates,
-            ).apply {
-                givenGetRoomResult(
-                    A_ROOM_ID,
-                    FakeJoinedRoom(
-                        startLiveLocationShareResult = { Result.success(AN_EVENT_ID) },
-                        stopLiveLocationShareResult = { Result.success(Unit) },
-                    ),
-                )
-            },
-            coordinator = coordinator,
-            liveLocationStore = liveLocationStore,
-        )
-        advanceUntilIdle()
-
-        val startResult = async { manager.startShare(A_ROOM_ID, 15.minutes) }
-        beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID, isLive = true))
-        assertThat(startResult.await().isSuccess).isTrue()
-
-        manager.stopShare(A_ROOM_ID)
-
-        assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).doesNotContainKey(A_ROOM_ID)
-    }
-
-    @Test
-    fun `setup restores unexpired stored share and registers coordinator`() = runTest {
-        val startServiceRecorder = lambdaRecorder<Unit> { }
-        val stopServiceRecorder = lambdaRecorder<Unit> { }
-        val liveLocationStore = createLiveLocationStore().apply {
-            setExpiry(A_SESSION_ID, A_ROOM_ID, Instant.fromEpochMilliseconds(10_000L))
-        }
-        val manager = createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID,
-                sessionCoroutineScope = backgroundScope,
-            ).apply {
-                givenGetRoomResult(A_ROOM_ID, FakeJoinedRoom())
-            },
-            coordinator = createCoordinator(
-                startService = startServiceRecorder,
-                stopService = stopServiceRecorder,
-            ),
-            liveLocationStore = liveLocationStore,
-            clock = FakeSystemClock(epochMillisResult = 1_000L),
-        )
-
-        assertThat(manager.sharingRoomIds.value).containsExactly(A_ROOM_ID)
-        assert(startServiceRecorder).isCalledOnce()
-        assert(stopServiceRecorder).isNeverCalled()
-    }
-
-    @Test
-    fun `setup remotely stops expired stored share and removes it from store`() = runTest {
-        val stopLiveLocationShareResult = lambdaRecorder<Result<Unit>> { Result.success(Unit) }
-        val liveLocationStore = createLiveLocationStore().apply {
-            setExpiry(A_SESSION_ID, A_ROOM_ID, Instant.fromEpochMilliseconds(1_000L))
-        }
-        createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID,
-                sessionCoroutineScope = backgroundScope,
-            ).apply {
-                givenGetRoomResult(
-                    A_ROOM_ID,
-                    FakeJoinedRoom(stopLiveLocationShareResult = stopLiveLocationShareResult),
-                )
-            },
-            coordinator = createCoordinator(),
-            liveLocationStore = liveLocationStore,
-            clock = FakeSystemClock(epochMillisResult = 5_000L),
-        )
-        advanceUntilIdle()
-        assert(stopLiveLocationShareResult).isCalledOnce()
-        assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).isEmpty()
-    }
-
-    @Test
-    fun `stop share closes loaded room and removes persisted expiry when room is not tracked`() = runTest {
-        val stopLiveLocationShareResult = lambdaRecorder<Result<Unit>> { Result.success(Unit) }
-        val room = FakeJoinedRoom(stopLiveLocationShareResult = stopLiveLocationShareResult)
-        val liveLocationStore = createInMemoryLiveLocationStore()
-        val manager = createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID,
-                sessionCoroutineScope = backgroundScope,
-            ).apply {
-                givenGetRoomResult(A_ROOM_ID, room)
-            },
-            coordinator = createCoordinator(),
-            liveLocationStore = liveLocationStore,
-        )
-        liveLocationStore.setExpiry(A_SESSION_ID, A_ROOM_ID, Instant.fromEpochMilliseconds(10_000L))
-
-        val result = manager.stopShare(A_ROOM_ID)
-
-        assertThat(result.isSuccess).isTrue()
-        assert(stopLiveLocationShareResult).isCalledOnce()
-        assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).doesNotContainKey(A_ROOM_ID)
-        room.baseRoom.assertDestroyed()
-    }
-
-    @Test
-    fun `share is automatically stopped when timeout elapses`() = runTest {
-        val liveLocationStore = createInMemoryLiveLocationStore()
-        val beaconInfoUpdates = MutableSharedFlow<BeaconInfoUpdate>(replay = 1)
-        val stopLiveLocationShareResult = lambdaRecorder<Result<Unit>> { Result.success(Unit) }
-        val manager = createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID,
-                sessionCoroutineScope = backgroundScope,
-                ownBeaconInfoUpdates = beaconInfoUpdates,
-            ).apply {
-                givenGetRoomResult(
-                    A_ROOM_ID,
-                    FakeJoinedRoom(
-                        startLiveLocationShareResult = { Result.success(AN_EVENT_ID) },
-                        stopLiveLocationShareResult = stopLiveLocationShareResult
-                    ),
-                )
-            },
-            coordinator = createCoordinator(),
-            liveLocationStore = liveLocationStore,
-            clock = FakeSystemClock(epochMillisResult = 123L),
-        )
-        advanceUntilIdle()
-
-        val startResult = async { manager.startShare(A_ROOM_ID, 1.minutes) }
-        beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID, isLive = true))
-        assertThat(startResult.await().isSuccess).isTrue()
-
-        manager.sharingRoomIds.test {
-            assertThat(awaitItem()).containsExactly(A_ROOM_ID)
-            assertThat(awaitItem()).isEmpty()
-            advanceUntilIdle()
-            assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).doesNotContainKey(A_ROOM_ID)
-            assert(stopLiveLocationShareResult).isCalledExactly(2)
-        }
-    }
-
-    @Test
-    fun `restored share is automatically stopped when remaining timeout elapses`() = runTest {
-        val liveLocationStore = createInMemoryLiveLocationStore().apply {
-            setExpiry(A_SESSION_ID, A_ROOM_ID, Instant.fromEpochMilliseconds(6_000L))
-        }
-        val stopLiveLocationShareLambda = lambdaRecorder<Result<Unit>> { Result.success(Unit) }
-        val manager = createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID,
-                sessionCoroutineScope = backgroundScope,
-            ).apply {
-                givenGetRoomResult(
-                    A_ROOM_ID,
-                    FakeJoinedRoom(
-                        stopLiveLocationShareResult = stopLiveLocationShareLambda
-                    ),
-                )
-            },
-            coordinator = createCoordinator(),
-            liveLocationStore = liveLocationStore,
-            clock = FakeSystemClock(epochMillisResult = 1_000L),
-        )
-
-        manager.sharingRoomIds.test {
-            assertThat(awaitItem()).containsExactly(A_ROOM_ID)
-            assertThat(awaitItem()).isEmpty()
-            advanceUntilIdle()
-            assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).doesNotContainKey(A_ROOM_ID)
-            assert(stopLiveLocationShareLambda).isCalledOnce()
-        }
-    }
-
-    @Test
-    fun `location update after expiry stops the share and does not send location`() = runTest {
-        val liveLocationStore = createInMemoryLiveLocationStore()
-        val beaconInfoUpdates = MutableSharedFlow<BeaconInfoUpdate>(replay = 1)
-        val stopLiveLocationShareResult = lambdaRecorder<Result<Unit>> { Result.success(Unit) }
-        val sendLiveLocationResult = lambdaRecorder<String, Result<Unit>> { _ -> Result.success(Unit) }
-        val clock = FakeSystemClock(epochMillisResult = 1_000L)
-        val manager = createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID,
-                sessionCoroutineScope = backgroundScope,
-                ownBeaconInfoUpdates = beaconInfoUpdates,
-            ).apply {
-                givenGetRoomResult(
-                    A_ROOM_ID,
-                    FakeJoinedRoom(
-                        startLiveLocationShareResult = { Result.success(AN_EVENT_ID) },
-                        stopLiveLocationShareResult = stopLiveLocationShareResult,
-                        sendLiveLocationResult = sendLiveLocationResult,
-                    ),
-                )
-            },
-            coordinator = createCoordinator(),
-            liveLocationStore = liveLocationStore,
-            clock = clock,
-        )
-        advanceUntilIdle()
-
-        val startResult = async { manager.startShare(A_ROOM_ID, 1.minutes) }
-        beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID, isLive = true))
-        assertThat(startResult.await().isSuccess).isTrue()
-
-        // Advance the clock past the expiry so the next location tick is beyond the deadline.
-        clock.epochMillisResult = 1_000L + 1.minutes.inWholeMilliseconds + 1_000L
-
-        manager.sharingRoomIds.test {
-            assertThat(awaitItem()).containsExactly(A_ROOM_ID)
-            manager.onLocationUpdate(io.element.android.features.location.api.Location(lat = 0.0, lon = 0.0, accuracy = null))
-            assertThat(awaitItem()).isEmpty()
-            advanceUntilIdle()
-        }
-        assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).doesNotContainKey(A_ROOM_ID)
-        assert(sendLiveLocationResult).isNeverCalled()
-        // stopLiveLocationShare is called twice: once defensively in startShare, once from the tick-triggered stopShare.
-        assert(stopLiveLocationShareResult).isCalledExactly(2)
-    }
-
-    @Test
-    fun `session deleted clears local state`() = runTest {
-        val startServiceRecorder = lambdaRecorder<Unit> { }
-        val stopServiceRecorder = lambdaRecorder<Unit> { }
-        val liveLocationStore = createInMemoryLiveLocationStore()
-        val sessionObserver = FakeSessionObserver()
-        val beaconInfoUpdates = MutableSharedFlow<BeaconInfoUpdate>(replay = 1)
-        val manager = createManager(
-            client = FakeMatrixClient(
-                sessionId = A_SESSION_ID,
-                sessionCoroutineScope = backgroundScope,
-                ownBeaconInfoUpdates = beaconInfoUpdates,
-            ).apply {
-                givenGetRoomResult(
-                    A_ROOM_ID,
-                    FakeJoinedRoom(
-                        startLiveLocationShareResult = { Result.success(AN_EVENT_ID) },
-                        stopLiveLocationShareResult = { Result.success(Unit) },
-                    ),
-                )
-            },
-            coordinator = createCoordinator(
-                startService = startServiceRecorder,
-                stopService = stopServiceRecorder,
-            ),
-            liveLocationStore = liveLocationStore,
-            sessionObserver = sessionObserver,
-        )
-        advanceUntilIdle()
-
-        val firstStart = async { manager.startShare(A_ROOM_ID, 15.minutes) }
-        beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID, isLive = true))
-        assertThat(firstStart.await().isSuccess).isTrue()
-
-        sessionObserver.onSessionDeleted(A_SESSION_ID.value)
-        advanceUntilIdle()
-
-        assertThat(manager.sharingRoomIds.value).isEmpty()
-        assertThat(liveLocationStore.getExpiries(A_SESSION_ID)).doesNotContainKey(A_ROOM_ID)
-        assert(startServiceRecorder).isCalledOnce()
-        assert(stopServiceRecorder).isCalledOnce()
-
-        val secondStart = async { manager.startShare(A_ROOM_ID, 15.minutes) }
-        advanceUntilIdle()
-        assertThat(secondStart.isCompleted).isFalse()
-
-        beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID, isLive = true))
-        assertThat(secondStart.await().isSuccess).isTrue()
-    }
-
-    private suspend fun createManager(
-        client: FakeMatrixClient = FakeMatrixClient(sessionId = A_SESSION_ID),
-        coordinator: LiveLocationSharingCoordinator = createCoordinator(),
-        liveLocationStore: LiveLocationExpiryStore = createLiveLocationStore(),
-        clock: SystemClock = FakeSystemClock(),
-        sessionObserver: SessionObserver = FakeSessionObserver(),
-    ): LiveLocationShareEngine {
-        return LiveLocationShareEngine(
-            matrixClient = client,
-            coordinator = coordinator,
-            liveLocationExpiryStore = liveLocationStore,
-            clock = clock,
-            sessionObserver = sessionObserver,
-        ).apply {
-            setup()
-        }
-    }
-
-    private fun createCoordinator(
-        startService: () -> Unit = {},
-        stopService: () -> Unit = {},
-        nowMillis: () -> Long = { 0L },
-    ): LiveLocationSharingCoordinator {
-        return LiveLocationSharingCoordinator(
+    fun `starting a share waits for the beacon echo, persists the expiry and starts the service`() = runTest {
+        val startService = lambdaRecorder<Unit> { }
+        val stopService = lambdaRecorder<Unit> { }
+        val session = aSession(A_SESSION_ID)
+        val expiryStore = createInMemoryExpiryStore()
+        val engine = createEngine(
+            sessions = listOf(session),
+            expiryStore = expiryStore,
             startService = startService,
             stopService = stopService,
-            nowMillis = nowMillis,
+        )
+
+        val result = async { engine.startShare(A_SESSION_ID, A_ROOM_ID, 15.minutes) }
+        runCurrent()
+        assertThat(result.isCompleted).isFalse()
+        session.emitLive(A_ROOM_ID)
+
+        assertThat(result.await().isSuccess).isTrue()
+        runCurrent()
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).containsExactly(A_ROOM_ID)
+        assertThat(expiryStore.getExpiries(A_SESSION_ID)).containsKey(A_ROOM_ID)
+        assert(startService).isCalledOnce()
+        assert(stopService).isNeverCalled()
+    }
+
+    @Test
+    fun `stopping the last share stops the service, removes the expiry and closes the room`() = runTest {
+        val stopService = lambdaRecorder<Unit> { }
+        val session = aSession(A_SESSION_ID)
+        val expiryStore = createInMemoryExpiryStore()
+        val engine = createEngine(sessions = listOf(session), expiryStore = expiryStore, stopService = stopService)
+        startAndEcho(engine, session, A_ROOM_ID)
+
+        val result = engine.stopShare(A_SESSION_ID, A_ROOM_ID)
+        runCurrent()
+
+        assertThat(result.isSuccess).isTrue()
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).isEmpty()
+        assertThat(expiryStore.getExpiries(A_SESSION_ID)).isEmpty()
+        assert(stopService).isCalledOnce()
+        session.rooms.getValue(A_ROOM_ID).baseRoom.assertDestroyed()
+    }
+
+    @Test
+    fun `two sessions can share at the same time and receive the same locations`() = runTest {
+        val startService = lambdaRecorder<Unit> { }
+        val stopService = lambdaRecorder<Unit> { }
+        val sessionA = aSession(A_SESSION_ID)
+        val sessionB = aSession(A_SESSION_ID_2)
+        val engine = createEngine(
+            sessions = listOf(sessionA, sessionB),
+            startService = startService,
+            stopService = stopService,
+        )
+        startAndEcho(engine, sessionA, A_ROOM_ID)
+        startAndEcho(engine, sessionB, A_ROOM_ID)
+
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).containsExactly(A_ROOM_ID)
+        assertThat(engine.sharingRoomIds(A_SESSION_ID_2).value).containsExactly(A_ROOM_ID)
+        assert(startService).isCalledOnce()
+
+        engine.onLocationUpdate(aLocation)
+        assert(sessionA.sendLiveLocation).isCalledOnce().with(value(aLocation.toGeoUri()))
+        assert(sessionB.sendLiveLocation).isCalledOnce().with(value(aLocation.toGeoUri()))
+
+        engine.stopShare(A_SESSION_ID, A_ROOM_ID)
+        runCurrent()
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).isEmpty()
+        assertThat(engine.sharingRoomIds(A_SESSION_ID_2).value).containsExactly(A_ROOM_ID)
+        assert(stopService).isNeverCalled()
+
+        engine.stopShare(A_SESSION_ID_2, A_ROOM_ID)
+        runCurrent()
+        assert(stopService).isCalledOnce()
+    }
+
+    @Test
+    fun `stopping a share does not affect the other shares of the session`() = runTest {
+        val session = aSession(A_SESSION_ID, roomIds = listOf(A_ROOM_ID, A_ROOM_ID_2))
+        val engine = createEngine(sessions = listOf(session))
+        startAndEcho(engine, session, A_ROOM_ID)
+        startAndEcho(engine, session, A_ROOM_ID_2)
+
+        engine.stopShare(A_SESSION_ID, A_ROOM_ID)
+        // The non live echo of the stopped beacon must not stop the other share.
+        session.beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID, isLive = false))
+        runCurrent()
+
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).containsExactly(A_ROOM_ID_2)
+    }
+
+    @Test
+    fun `a non live update for the beacon drops the share locally`() = runTest {
+        val stopService = lambdaRecorder<Unit> { }
+        val session = aSession(A_SESSION_ID)
+        val engine = createEngine(sessions = listOf(session), stopService = stopService)
+        startAndEcho(engine, session, A_ROOM_ID)
+
+        session.beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID, isLive = false))
+        runCurrent()
+
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).isEmpty()
+        assert(stopService).isCalledOnce()
+    }
+
+    @Test
+    fun `a new live beacon from another device drops the share locally`() = runTest {
+        val session = aSession(A_SESSION_ID)
+        val engine = createEngine(sessions = listOf(session))
+        startAndEcho(engine, session, A_ROOM_ID)
+
+        // A late non live update of a previous beacon is ignored.
+        session.beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID_2, isLive = false))
+        runCurrent()
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).containsExactly(A_ROOM_ID)
+
+        session.beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = A_ROOM_ID, beaconId = AN_EVENT_ID_2, isLive = true))
+        runCurrent()
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).isEmpty()
+    }
+
+    @Test
+    fun `share is stopped when its timeout elapses`() = runTest {
+        val session = aSession(A_SESSION_ID)
+        val expiryStore = createInMemoryExpiryStore()
+        val engine = createEngine(sessions = listOf(session), expiryStore = expiryStore)
+        startAndEcho(engine, session, A_ROOM_ID, duration = 1.minutes)
+        assert(session.stopLiveLocationShare).isCalledOnce()
+
+        advanceTimeBy(1.minutes + 1.minutes)
+
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).isEmpty()
+        assertThat(expiryStore.getExpiries(A_SESSION_ID)).isEmpty()
+        assert(session.stopLiveLocationShare).isCalledExactly(2)
+    }
+
+    @Test
+    fun `location update after expiry stops the share and does not send the location`() = runTest {
+        val clock = FakeSystemClock(epochMillisResult = 10_000L)
+        val session = aSession(A_SESSION_ID)
+        val engine = createEngine(sessions = listOf(session), clock = clock)
+        startAndEcho(engine, session, A_ROOM_ID, duration = 1.minutes)
+
+        clock.epochMillisResult += 1.minutes.inWholeMilliseconds + 1_000L
+        engine.onLocationUpdate(aLocation)
+
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).isEmpty()
+        assert(session.sendLiveLocation).isNeverCalled()
+        // Once defensively when starting, once when the expiry is detected.
+        assert(session.stopLiveLocationShare).isCalledExactly(2)
+    }
+
+    @Test
+    fun `sending a location to a beacon which is not live anymore drops the share`() = runTest {
+        val session = aSession(A_SESSION_ID, sendLiveLocationResult = Result.failure(LiveLocationException.NotLive()))
+        val engine = createEngine(sessions = listOf(session))
+        startAndEcho(engine, session, A_ROOM_ID)
+
+        engine.onLocationUpdate(aLocation)
+
+        assertThat(engine.sharingRoomIds(A_SESSION_ID).value).isEmpty()
+    }
+
+    @Test
+    fun `unrecoverable error stops the shares of every session`() = runTest {
+        val sessionA = aSession(A_SESSION_ID)
+        val sessionB = aSession(A_SESSION_ID_2)
+        val engine = createEngine(sessions = listOf(sessionA, sessionB))
+        startAndEcho(engine, sessionA, A_ROOM_ID)
+        startAndEcho(engine, sessionB, A_ROOM_ID)
+
+        engine.onUnrecoverableError()
+
+        assertThat(engine.isSharing.value).isFalse()
+        assert(sessionA.stopLiveLocationShare).isCalledExactly(2)
+        assert(sessionB.stopLiveLocationShare).isCalledExactly(2)
+    }
+
+    @Test
+    fun `location updates inside the throttle window are dropped`() = runTest {
+        val clock = FakeSystemClock(epochMillisResult = 10_000L)
+        val session = aSession(A_SESSION_ID)
+        val engine = createEngine(sessions = listOf(session), clock = clock)
+        startAndEcho(engine, session, A_ROOM_ID)
+        val secondLocation = Location(lat = 4.0, lon = 5.0, accuracy = 6f)
+        val thirdLocation = Location(lat = 7.0, lon = 8.0, accuracy = 9f)
+
+        engine.onLocationUpdate(aLocation)
+        clock.epochMillisResult += 500
+        engine.onLocationUpdate(secondLocation)
+        clock.epochMillisResult += 3_000
+        engine.onLocationUpdate(thirdLocation)
+
+        assert(session.sendLiveLocation).isCalledExactly(2).withSequence(
+            listOf(value(aLocation.toGeoUri())),
+            listOf(value(thirdLocation.toGeoUri())),
         )
     }
 
-    private fun createLiveLocationStore(
-        preferenceDataStoreFactory: PreferenceDataStoreFactory = FakePreferenceDataStoreFactory(),
-    ): LiveLocationExpiryStore {
-        return LiveLocationExpiryStore(
-            preferenceDataStoreFactory = preferenceDataStoreFactory,
+    @Test
+    fun `a new share receives the last known location right away`() = runTest {
+        val session = aSession(A_SESSION_ID, roomIds = listOf(A_ROOM_ID, A_ROOM_ID_2))
+        val engine = createEngine(sessions = listOf(session))
+        startAndEcho(engine, session, A_ROOM_ID)
+        engine.onLocationUpdate(aLocation)
+
+        startAndEcho(engine, session, A_ROOM_ID_2)
+
+        assert(session.sendLiveLocation).isCalledExactly(2)
+    }
+
+    @Test
+    fun `stopping a share which is not tracked stops it on the server and closes the room`() = runTest {
+        val session = aSession(A_SESSION_ID)
+        val engine = createEngine(sessions = listOf(session))
+
+        val result = engine.stopShare(A_SESSION_ID, A_ROOM_ID)
+
+        assertThat(result.isSuccess).isTrue()
+        assert(session.stopLiveLocationShare).isCalledOnce()
+        session.rooms.getValue(A_ROOM_ID).baseRoom.assertDestroyed()
+    }
+
+    @Test
+    fun `starting a share fails if the session cannot be restored`() = runTest {
+        val engine = createEngine(sessions = emptyList())
+
+        val result = engine.startShare(A_SESSION_ID, A_ROOM_ID, 15.minutes)
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(engine.isSharing.value).isFalse()
+    }
+
+    private suspend fun TestScope.startAndEcho(
+        engine: LiveLocationShareEngine,
+        session: TestSession,
+        roomId: RoomId,
+        duration: Duration = 15.minutes,
+    ) {
+        val result = async { engine.startShare(session.sessionId, roomId, duration) }
+        runCurrent()
+        session.emitLive(roomId)
+        assertThat(result.await().isSuccess).isTrue()
+        runCurrent()
+    }
+
+    private fun TestScope.aSession(
+        sessionId: SessionId,
+        roomIds: List<RoomId> = listOf(A_ROOM_ID),
+        sendLiveLocationResult: Result<Unit> = Result.success(Unit),
+    ): TestSession {
+        val stopLiveLocationShare = lambdaRecorder<Result<Unit>> { Result.success(Unit) }
+        val sendLiveLocation = lambdaRecorder<String, Result<Unit>> { sendLiveLocationResult }
+        val beaconInfoUpdates = MutableSharedFlow<BeaconInfoUpdate>(replay = 1)
+        val rooms = roomIds.associateWith {
+            FakeJoinedRoom(
+                startLiveLocationShareResult = { Result.success(AN_EVENT_ID) },
+                stopLiveLocationShareResult = stopLiveLocationShare,
+                sendLiveLocationResult = sendLiveLocation,
+            )
+        }
+        val client = FakeMatrixClient(
+            sessionId = sessionId,
+            sessionCoroutineScope = backgroundScope,
+            ownBeaconInfoUpdates = beaconInfoUpdates,
+        ).apply {
+            rooms.forEach { (roomId, room) -> givenGetRoomResult(roomId, room) }
+        }
+        return TestSession(
+            sessionId = sessionId,
+            client = client,
+            rooms = rooms,
+            beaconInfoUpdates = beaconInfoUpdates,
+            stopLiveLocationShare = stopLiveLocationShare,
+            sendLiveLocation = sendLiveLocation,
         )
     }
 
-    private fun createInMemoryLiveLocationStore(): LiveLocationExpiryStore {
-        val preferenceDataStoreFactory = object : PreferenceDataStoreFactory {
-            override fun create(name: String): DataStore<Preferences> {
-                var preferences: Preferences = emptyPreferences()
-                return object : DataStore<Preferences> {
-                    override val data: Flow<Preferences>
-                        get() = flowOf(preferences)
+    private fun TestScope.createEngine(
+        sessions: List<TestSession>,
+        expiryStore: LiveLocationExpiryStore = createInMemoryExpiryStore(),
+        clock: FakeSystemClock = FakeSystemClock(epochMillisResult = 10_000L),
+        startService: () -> Unit = {},
+        stopService: () -> Unit = {},
+    ): LiveLocationShareEngine {
+        val clients = sessions.associate { it.sessionId to it.client }
+        return LiveLocationShareEngine(
+            matrixClientProvider = FakeMatrixClientProvider { sessionId ->
+                clients[sessionId]?.let { Result.success(it) } ?: Result.failure(IllegalStateException("No session $sessionId"))
+            },
+            expiryStore = expiryStore,
+            clock = clock,
+            appCoroutineScope = backgroundScope,
+            startService = startService,
+            stopService = stopService,
+        )
+    }
+}
 
-                    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
-                        preferences = transform(preferences)
-                        return preferences
-                    }
+internal class TestSession(
+    val sessionId: SessionId,
+    val client: FakeMatrixClient,
+    val rooms: Map<RoomId, FakeJoinedRoom>,
+    val beaconInfoUpdates: MutableSharedFlow<BeaconInfoUpdate>,
+    val stopLiveLocationShare: LambdaNoParamRecorder<Result<Unit>>,
+    val sendLiveLocation: LambdaOneParamRecorder<String, Result<Unit>>,
+) {
+    suspend fun emitLive(roomId: RoomId) {
+        beaconInfoUpdates.emit(BeaconInfoUpdate(roomId = roomId, beaconId = AN_EVENT_ID, isLive = true))
+    }
+}
+
+internal fun createInMemoryExpiryStore(): LiveLocationExpiryStore {
+    val preferenceDataStoreFactory = object : PreferenceDataStoreFactory {
+        override fun create(name: String): DataStore<Preferences> {
+            var preferences: Preferences = emptyPreferences()
+            return object : DataStore<Preferences> {
+                override val data: Flow<Preferences>
+                    get() = flowOf(preferences)
+
+                override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+                    preferences = transform(preferences)
+                    return preferences
                 }
             }
         }
-        return createLiveLocationStore(
-            preferenceDataStoreFactory = preferenceDataStoreFactory,
-        )
     }
+    return LiveLocationExpiryStore(preferenceDataStoreFactory)
 }

@@ -16,6 +16,7 @@ import androidx.core.app.ServiceCompat
 import dev.zacsweers.metro.Inject
 import io.element.android.features.location.impl.common.userlocation.createLocationProvider
 import io.element.android.features.location.impl.di.LocationBindings
+import io.element.android.features.location.impl.live.LiveLocationShareEngine
 import io.element.android.features.location.impl.live.notification.LiveLocationSharingNotificationCreator
 import io.element.android.libraries.architecture.bindings
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
@@ -47,7 +48,7 @@ import io.element.android.features.location.api.Location as ApiLocation
 private const val UPDATE_INTERVAL_IN_SECOND = 10
 
 class LiveLocationSharingService : Service() {
-    @Inject lateinit var coordinator: LiveLocationSharingCoordinator
+    @Inject lateinit var engine: LiveLocationShareEngine
     @Inject lateinit var notificationCreator: LiveLocationSharingNotificationCreator
     @Inject lateinit var appPreferencesStore: AppPreferencesStore
     @Inject lateinit var appForegroundStateService: AppForegroundStateService
@@ -83,7 +84,7 @@ class LiveLocationSharingService : Service() {
             startLocationUpdatesListener()
         }.onFailure {
             Timber.e(it, "Failed to start live location sharing service")
-            appCoroutineScope.launch { coordinator.dispatchUnrecoverableError() }
+            appCoroutineScope.launch { engine.onUnrecoverableError() }
             stopSelf()
         }
     }
@@ -113,7 +114,7 @@ class LiveLocationSharingService : Service() {
                             lon = locationEvent.measurement.position.longitude,
                             accuracy = locationEvent.measurement.horizontalAccuracy?.inMeters?.toFloat(),
                         )
-                        coordinator.dispatch(location)
+                        engine.onLocationUpdate(location)
                     }
                     is LocationEvent.Unavailable -> {
                         when (locationEvent.reason) {
@@ -122,7 +123,7 @@ class LiveLocationSharingService : Service() {
                             LocationUnavailableReason.Unsupported,
                             LocationUnavailableReason.PermissionDenied,
                             // The provider has no classification for the failure, it is unexpected.
-                            null -> coordinator.dispatchUnrecoverableError()
+                            null -> engine.onUnrecoverableError()
                             // Reasons added in a future library version: keep sharing rather than hard failing.
                             else -> Timber.w("Unhandled location unavailable reason: ${locationEvent.reason}")
                         }

@@ -7,242 +7,338 @@
 
 package io.element.android.features.location.impl.live
 
-import dev.zacsweers.metro.ContributesBinding
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.ContextCompat
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import dev.zacsweers.metro.binding
 import io.element.android.features.location.api.Location
-import io.element.android.features.location.api.live.ActiveLiveLocationShareManager
-import io.element.android.features.location.impl.live.service.LiveLocationReceiver
-import io.element.android.features.location.impl.live.service.LiveLocationSharingCoordinator
-import io.element.android.libraries.di.SessionScope
+import io.element.android.features.location.impl.live.service.LiveLocationSharingService
+import io.element.android.libraries.core.coroutine.mapState
+import io.element.android.libraries.core.extensions.runCatchingExceptions
+import io.element.android.libraries.di.annotations.AppCoroutineScope
+import io.element.android.libraries.di.annotations.ApplicationContext
 import io.element.android.libraries.matrix.api.MatrixClient
+import io.element.android.libraries.matrix.api.MatrixClientProvider
 import io.element.android.libraries.matrix.api.core.RoomId
+import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.matrix.api.room.JoinedRoom
 import io.element.android.libraries.matrix.api.room.location.BeaconId
+import io.element.android.libraries.matrix.api.room.location.BeaconInfoUpdate
 import io.element.android.libraries.matrix.api.room.location.LiveLocationException
-import io.element.android.libraries.sessionstorage.api.observer.SessionListener
-import io.element.android.libraries.sessionstorage.api.observer.SessionObserver
 import io.element.android.services.toolbox.api.systemclock.SystemClock
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.util.concurrent.ConcurrentHashMap
-import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
+private val THROTTLE_WINDOW = 3.seconds
+
+/**
+ * Owns all the live location shares running on this device, for every session.
+ *
+ * It lives as long as the application, independently of the session displayed in the UI, so that switching account
+ * does not affect the shares of the other accounts. The session-scoped [io.element.android.features.location.api.live.ActiveLiveLocationShareManager]
+ * is a stateless view on this engine.
+ *
+ * It starts [LiveLocationSharingService] when the first share starts, and stops it when the last share ends.
+ */
 @OptIn(ExperimentalAtomicApi::class)
-@SingleIn(SessionScope::class)
-@ContributesBinding(SessionScope::class, binding = binding<ActiveLiveLocationShareManager>())
-class LiveLocationShareEngine(
-    private val matrixClient: MatrixClient,
-    private val coordinator: LiveLocationSharingCoordinator,
-    private val liveLocationExpiryStore: LiveLocationExpiryStore,
+@SingleIn(AppScope::class)
+class LiveLocationShareEngine internal constructor(
+    private val matrixClientProvider: MatrixClientProvider,
+    private val expiryStore: LiveLocationExpiryStore,
     private val clock: SystemClock,
-    private val sessionObserver: SessionObserver,
-) : ActiveLiveLocationShareManager, LiveLocationReceiver {
-    private data class Timeout(val expiresAt: Instant, val job: Job)
+    appCoroutineScope: CoroutineScope,
+    private val startService: () -> Unit,
+    private val stopService: () -> Unit,
+) {
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        @AppCoroutineScope appCoroutineScope: CoroutineScope,
+        matrixClientProvider: MatrixClientProvider,
+        expiryStore: LiveLocationExpiryStore,
+        clock: SystemClock,
+    ) : this(
+        matrixClientProvider = matrixClientProvider,
+        expiryStore = expiryStore,
+        clock = clock,
+        appCoroutineScope = appCoroutineScope,
+        startService = {
+            ContextCompat.startForegroundService(context, Intent(context, LiveLocationSharingService::class.java))
+        },
+        stopService = {
+            context.stopService(Intent(context, LiveLocationSharingService::class.java))
+        },
+    )
 
-    private val isSetup = AtomicBoolean(false)
-    private val cachedRooms = ConcurrentHashMap<RoomId, JoinedRoom>()
-    private val timeouts = ConcurrentHashMap<RoomId, Timeout>()
-    private val syncedActiveShareIds = MutableStateFlow<Set<BeaconId>>(emptySet())
-    private val localSharingRoomIds = MutableStateFlow<Set<RoomId>>(emptySet())
-    override val sharingRoomIds: StateFlow<Set<RoomId>> = localSharingRoomIds
+    /**
+     * A live location share started on this device.
+     * @param beaconId the id of the beacon, or null if the share has been restored and the id is not known.
+     * @param room the room handle used to send the locations, closed when the share ends.
+     */
+    private class ActiveShare(
+        val beaconId: BeaconId?,
+        val expiresAt: Instant,
+        val room: JoinedRoom,
+        val timeoutJob: Job,
+    )
 
-    override suspend fun setup() = withContext(NonCancellable) {
-        if (isSetup.compareAndSet(expectedValue = false, newValue = true)) {
-            Timber.d("ActiveLiveLocationShareManager setup manager.")
+    /**
+     * The resources used by the shares of a session. They are bound to the [MatrixClient] of the session,
+     * so they are released when the client is closed.
+     */
+    private class SessionRuntime(
+        val client: MatrixClient,
+    ) {
+        val scope = CoroutineScope(
+            client.sessionCoroutineScope.coroutineContext + SupervisorJob(parent = client.sessionCoroutineScope.coroutineContext.job)
+        )
+        val liveBeaconIds = MutableStateFlow<Set<BeaconId>>(emptySet())
+        val isActive: Boolean get() = scope.coroutineContext.job.isActive
+    }
 
-            recoverPersistedShares()
+    private val runtimesMutex = Mutex()
+    private val runtimes = mutableMapOf<SessionId, SessionRuntime>()
+    private val shares = MutableStateFlow<Map<SessionId, Map<RoomId, ActiveShare>>>(emptyMap())
 
-            matrixClient.ownBeaconInfoUpdates
-                .onEach { update ->
-                    Timber.d("Received beaconInfoUpdate:$update")
-                    // First cancel the local share in this room if any.
-                    if (update.roomId in localSharingRoomIds.value) {
-                        stopLocalShare(roomId = update.roomId)
+    private val lastDispatchMillis = AtomicLong(0L)
+    private val lastKnownLocation = AtomicReference<Location?>(null)
+
+    /** True while at least one share is active on this device, for any session. */
+    val isSharing: StateFlow<Boolean> = shares.mapState { it.isNotEmpty() }
+
+    init {
+        shares
+            .map { it.isNotEmpty() }
+            .distinctUntilChanged()
+            // Do not stop the service before anything has been shared, it may be starting to restore the shares.
+            .dropWhile { isSharing -> !isSharing }
+            .onEach { isSharing ->
+                if (isSharing) {
+                    Timber.d("LiveLocationShareEngine starting service")
+                    runCatchingExceptions(startService).onFailure {
+                        Timber.e(it, "Failed to start live location sharing service")
                     }
-                    syncedActiveShareIds.update {
-                        if (update.isLive) {
-                            it + update.beaconId
-                        } else {
-                            it - update.beaconId
-                        }
+                } else {
+                    Timber.d("LiveLocationShareEngine stopping service (no more shares)")
+                    lastKnownLocation.store(null)
+                    runCatchingExceptions(stopService).onFailure {
+                        Timber.e(it, "Failed to stop live location sharing service")
                     }
                 }
-                .launchIn(matrixClient.sessionCoroutineScope)
-
-            sessionObserver.addListener(sessionListener)
-        }
-    }
-
-    private val sessionListener: SessionListener = object : SessionListener {
-        override suspend fun onSessionDeleted(userId: String, wasLastSession: Boolean) {
-            if (matrixClient.sessionId.value == userId) {
-                clear()
             }
-        }
+            .launchIn(appCoroutineScope)
     }
 
-    override suspend fun startShare(roomId: RoomId, duration: Duration): Result<Unit> = withContext(NonCancellable) {
-        Timber.d("ActiveLiveLocationShareManager starting share for room $roomId with duration ${duration.inWholeSeconds}s")
-        val room = cachedRooms.getOrPut(roomId) {
-            matrixClient.getJoinedRoom(roomId) ?: return@withContext Result.failure(IllegalStateException("No room found for $roomId"))
-        }
+    /** The rooms in which the given session is sharing its live location from this device. */
+    fun sharingRoomIds(sessionId: SessionId): StateFlow<Set<RoomId>> {
+        return shares.mapState { it[sessionId]?.keys.orEmpty() }
+    }
+
+    suspend fun startShare(sessionId: SessionId, roomId: RoomId, duration: Duration): Result<Unit> = withContext(NonCancellable) {
+        Timber.d("LiveLocationShareEngine starting share for $sessionId in $roomId with duration ${duration.inWholeSeconds}s")
+        val runtime = getRuntime(sessionId).getOrElse { return@withContext Result.failure(it) }
+        val room = runtime.client.getJoinedRoom(roomId)
+            ?: return@withContext Result.failure(IllegalStateException("No room found for $roomId"))
         // Before starting a new location share, stop the current one if any is active.
         room.stopLiveLocationShare()
-
+        dropShare(sessionId, roomId)
         room.startLiveLocationShare(duration.inWholeMilliseconds)
             .onSuccess { beaconId ->
-                Timber.d("ActiveLiveLocationShareManager wait remote echo of $beaconId")
-                syncedActiveShareIds.first { beaconIds -> beaconIds.contains(beaconId) }
+                Timber.d("LiveLocationShareEngine wait remote echo of $beaconId")
+                runtime.liveBeaconIds.first { beaconIds -> beaconId in beaconIds }
                 val expiresAt = Instant.fromEpochMilliseconds(clock.epochMillis() + duration.inWholeMilliseconds)
-                startLocalShare(roomId, expiresAt)
+                addShare(runtime, roomId, room, beaconId, expiresAt)
+                // Send the last known location right away, so that the share does not wait for the next location update.
+                lastKnownLocation.load()?.let { location ->
+                    sendLocation(sessionId, roomId, location)
+                }
             }
             .onFailure {
-                Timber.e(it, "ActiveLiveLocationShareManager failed to start share for room $roomId")
-                stopLocalShare(roomId)
+                Timber.e(it, "LiveLocationShareEngine failed to start share for $sessionId in $roomId")
+                room.close()
             }
             .map { }
     }
 
-    override suspend fun stopShare(roomId: RoomId): Result<Unit> = withContext(NonCancellable) {
-        Timber.d("ActiveLiveLocationShareManager stopping share for room $roomId")
-        val room = cachedRooms.getOrPut(roomId) {
-            matrixClient.getJoinedRoom(roomId) ?: return@withContext Result.failure(IllegalStateException("No room found for $roomId"))
+    suspend fun stopShare(sessionId: SessionId, roomId: RoomId): Result<Unit> = withContext(NonCancellable) {
+        Timber.d("LiveLocationShareEngine stopping share for $sessionId in $roomId")
+        val share = shares.value[sessionId]?.get(roomId)
+        val result = if (share != null) {
+            share.room.stopLiveLocationShare()
+        } else {
+            // The share is not tracked locally, for instance because it has expired while the app was not running.
+            stopRemoteShare(sessionId, roomId)
         }
-        room.stopLiveLocationShare()
+        result
             .onSuccess {
-                Timber.d("ActiveLiveLocationShareManager share stopped successfully for room $roomId")
+                Timber.d("LiveLocationShareEngine share stopped successfully for $sessionId in $roomId")
             }
             .onFailure {
-                Timber.e(it, "ActiveLiveLocationShareManager failed to stop share for room $roomId")
+                Timber.e(it, "LiveLocationShareEngine failed to stop share for $sessionId in $roomId")
             }
             .also {
-                stopLocalShare(roomId)
+                dropShare(sessionId, roomId)
             }
     }
 
-    override suspend fun onUnrecoverableError() {
-        Timber.d("ActiveLiveLocationShareManager unrecoverable error, stopping all shares")
-        localSharingRoomIds.value.toList().forEach { stopShare(it) }
-    }
-
-    override suspend fun onLocationUpdate(location: Location) {
-        val active = stopExpiredShares()
-        Timber.d("ActiveLiveLocationShareManager received location update for ${active.size} active share(s)")
-        active.forEach { roomId ->
-            Timber.d("ActiveLiveLocationShareManager sending location to room $roomId")
-            sendLiveLocation(roomId, location)
-                .onFailure {
-                    Timber.e(it, "ActiveLiveLocationShareManager failed to send location to room $roomId")
-                }
+    /**
+     * Called by [LiveLocationSharingService] when a new location is available.
+     */
+    suspend fun onLocationUpdate(location: Location) {
+        val currentTimeMillis = clock.epochMillis()
+        if (currentTimeMillis - lastDispatchMillis.load() < THROTTLE_WINDOW.inWholeMilliseconds) {
+            Timber.d("Received location before $THROTTLE_WINDOW, ignore.")
+            return
         }
-    }
-
-    private suspend fun stopExpiredShares(): List<RoomId> {
-        val nowMillis = clock.epochMillis()
-        val (expired, active) = localSharingRoomIds.value.partition { roomId ->
-            val timeout = timeouts[roomId] ?: return@partition false
-            timeout.expiresAt.toEpochMilliseconds() <= nowMillis
-        }
-        expired.forEach { roomId ->
-            Timber.d("ActiveLiveLocationShareManager location tick detected expired share for room $roomId, stopping")
-            stopShare(roomId)
-        }
-        return active
-    }
-
-    private suspend fun sendLiveLocation(roomId: RoomId, location: Location): Result<Unit> {
-        val room = cachedRooms.getOrPut(roomId) {
-            matrixClient.getJoinedRoom(roomId) ?: return Result.failure(IllegalStateException("No room found for $roomId"))
-        }
-        return room.sendLiveLocation(location.toGeoUri())
-            .recoverCatching { exception ->
-                when (exception) {
-                    is LiveLocationException.NotLive -> {
-                        stopLocalShare(roomId)
-                        throw exception
-                    }
-                    else -> throw exception
+        lastKnownLocation.store(location)
+        lastDispatchMillis.store(currentTimeMillis)
+        shares.value.forEach { (sessionId, sessionShares) ->
+            sessionShares.forEach { (roomId, share) ->
+                if (share.expiresAt.toEpochMilliseconds() <= currentTimeMillis) {
+                    Timber.d("LiveLocationShareEngine location update detected expired share for $sessionId in $roomId, stopping")
+                    stopShare(sessionId, roomId)
+                } else {
+                    sendLocation(sessionId, roomId, location)
                 }
             }
-    }
-
-    private suspend fun startLocalShare(roomId: RoomId, expiresAt: Instant) {
-        val wasEmpty = localSharingRoomIds.value.isEmpty()
-        Timber.d("ActiveLiveLocationShareManager share started successfully for room $roomId (wasEmpty=$wasEmpty)")
-        localSharingRoomIds.update { it + roomId }
-        liveLocationExpiryStore.setExpiry(matrixClient.sessionId, roomId, expiresAt)
-        scheduleTimeout(roomId, expiresAt)
-        if (wasEmpty) {
-            Timber.d("ActiveLiveLocationShareManager registering with coordinator for session ${matrixClient.sessionId}")
-            coordinator.register(matrixClient.sessionId, this@LiveLocationShareEngine)
         }
     }
 
-    private suspend fun recoverPersistedShares() {
-        val now = Instant.fromEpochMilliseconds(clock.epochMillis())
-        liveLocationExpiryStore.getExpiries(matrixClient.sessionId).forEach { (roomId, expiresAt) ->
-            if (expiresAt > now) {
-                // Only starts locally as the share is already started remotely
-                startLocalShare(roomId, expiresAt)
-            } else {
-                // Explicitly stop the share on the server.
-                stopShare(roomId)
+    /**
+     * Called by [LiveLocationSharingService] when the location cannot be provided anymore.
+     */
+    suspend fun onUnrecoverableError() {
+        Timber.d("LiveLocationShareEngine unrecoverable error, stopping all shares")
+        shares.value.forEach { (sessionId, sessionShares) ->
+            sessionShares.keys.forEach { roomId ->
+                stopShare(sessionId, roomId)
             }
         }
     }
 
-    private fun scheduleTimeout(roomId: RoomId, expiresAt: Instant) {
-        timeouts.remove(roomId)?.job?.cancel()
-        val delayMillis = expiresAt.toEpochMilliseconds() - clock.epochMillis()
-        val job = matrixClient.sessionCoroutineScope.launch {
-            delay(delayMillis)
-            stopShare(roomId)
-                .onFailure { error ->
-                    Timber.e(error, "ActiveLiveLocationShareManager failed to stop timed out share for room $roomId")
-                }
-        }
-        timeouts[roomId] = Timeout(expiresAt = expiresAt, job = job)
-    }
-
-    private suspend fun stopLocalShare(roomId: RoomId) {
-        Timber.d("ActiveLiveLocationShareManager stop local share in $roomId")
-        timeouts.remove(roomId)?.job?.cancel()
-        val wasSharing = localSharingRoomIds.getAndUpdate { it - roomId }.isNotEmpty()
-        cachedRooms.remove(roomId)?.close()
-        liveLocationExpiryStore.removeExpiry(matrixClient.sessionId, roomId)
-        if (wasSharing && localSharingRoomIds.value.isEmpty()) {
-            Timber.d("ActiveLiveLocationShareManager unregistering from coordinator for session ${matrixClient.sessionId}")
-            coordinator.unregister(matrixClient.sessionId)
+    private suspend fun sendLocation(sessionId: SessionId, roomId: RoomId, location: Location) {
+        val share = shares.value[sessionId]?.get(roomId) ?: return
+        Timber.d("LiveLocationShareEngine sending location for $sessionId in $roomId")
+        runCatchingExceptions {
+            share.room.sendLiveLocation(location.toGeoUri()).getOrThrow()
+        }.onFailure { error ->
+            Timber.e(error, "LiveLocationShareEngine failed to send location for $sessionId in $roomId")
+            if (error is LiveLocationException.NotLive) {
+                dropShare(sessionId, roomId)
+            }
         }
     }
 
-    private suspend fun clear() {
-        Timber.d("ActiveLiveLocationShareManager clear state")
-        sessionObserver.removeListener(sessionListener)
-        coordinator.unregister(matrixClient.sessionId)
-        liveLocationExpiryStore.clear(matrixClient.sessionId)
-        timeouts.values.forEach { it.job.cancel() }
-        timeouts.clear()
-        for (room in cachedRooms.values) {
+    private suspend fun stopRemoteShare(sessionId: SessionId, roomId: RoomId): Result<Unit> {
+        val client = matrixClientProvider.getOrRestore(sessionId).getOrElse { return Result.failure(it) }
+        val room = client.getJoinedRoom(roomId) ?: return Result.failure(IllegalStateException("No room found for $roomId"))
+        return try {
+            room.stopLiveLocationShare()
+        } finally {
             room.close()
         }
-        cachedRooms.clear()
-        localSharingRoomIds.value = emptySet()
-        syncedActiveShareIds.value = emptySet()
+    }
+
+    private suspend fun addShare(
+        runtime: SessionRuntime,
+        roomId: RoomId,
+        room: JoinedRoom,
+        beaconId: BeaconId?,
+        expiresAt: Instant,
+    ) {
+        val sessionId = runtime.client.sessionId
+        Timber.d("LiveLocationShareEngine share active for $sessionId in $roomId")
+        val timeoutJob = runtime.scope.launch {
+            delay(expiresAt.toEpochMilliseconds() - clock.epochMillis())
+            stopShare(sessionId, roomId)
+        }
+        val share = ActiveShare(beaconId = beaconId, expiresAt = expiresAt, room = room, timeoutJob = timeoutJob)
+        var previous: ActiveShare? = null
+        shares.update { current ->
+            val sessionShares = current[sessionId].orEmpty()
+            previous = sessionShares[roomId]
+            current + (sessionId to sessionShares + (roomId to share))
+        }
+        previous?.release()
+        expiryStore.setExpiry(sessionId, roomId, expiresAt)
+    }
+
+    /**
+     * Forget the share locally, without stopping it on the server.
+     */
+    private suspend fun dropShare(sessionId: SessionId, roomId: RoomId) {
+        var removed: ActiveShare? = null
+        shares.update { current ->
+            val sessionShares = current[sessionId].orEmpty()
+            removed = sessionShares[roomId]
+            val updated = sessionShares - roomId
+            if (updated.isEmpty()) current - sessionId else current + (sessionId to updated)
+        }
+        removed?.let {
+            Timber.d("LiveLocationShareEngine drop local share for $sessionId in $roomId")
+            it.release()
+        }
+        expiryStore.removeExpiry(sessionId, roomId)
+    }
+
+    private fun ActiveShare.release() {
+        timeoutJob.cancel()
+        room.close()
+    }
+
+    private suspend fun getRuntime(sessionId: SessionId): Result<SessionRuntime> = runtimesMutex.withLock {
+        val client = matrixClientProvider.getOrRestore(sessionId).getOrElse { return@withLock Result.failure(it) }
+        val existing = runtimes[sessionId]
+        if (existing != null && existing.client === client && existing.isActive) {
+            return@withLock Result.success(existing)
+        }
+        Timber.d("LiveLocationShareEngine creating runtime for $sessionId")
+        val runtime = SessionRuntime(client)
+        client.ownBeaconInfoUpdates
+            .onEach { update -> onBeaconInfoUpdate(runtime, update) }
+            .launchIn(runtime.scope)
+        runtimes[sessionId] = runtime
+        Result.success(runtime)
+    }
+
+    private suspend fun onBeaconInfoUpdate(runtime: SessionRuntime, update: BeaconInfoUpdate) {
+        val sessionId = runtime.client.sessionId
+        Timber.d("LiveLocationShareEngine received beaconInfoUpdate for $sessionId: $update")
+        runtime.liveBeaconIds.update {
+            if (update.isLive) it + update.beaconId else it - update.beaconId
+        }
+        val share = shares.value[sessionId]?.get(update.roomId) ?: return
+        val isReplaced = update.isLive && share.beaconId != null && share.beaconId != update.beaconId
+        val isStopped = !update.isLive && (share.beaconId == null || share.beaconId == update.beaconId)
+        if (isReplaced || isStopped) {
+            // The share has been stopped or replaced, for instance from another device.
+            dropShare(sessionId, update.roomId)
+        }
     }
 }
