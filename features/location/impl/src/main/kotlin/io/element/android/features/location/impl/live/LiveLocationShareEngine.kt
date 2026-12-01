@@ -114,7 +114,7 @@ class LiveLocationShareEngine internal constructor(
      * @param room the room handle used to send the locations, closed when the share ends.
      * @param timeoutJob the job stopping the share when it expires.
      */
-    private class ActiveShare(
+    private data class ActiveShare(
         val beaconId: BeaconId?,
         val expiresAt: Instant,
         val room: JoinedRoom,

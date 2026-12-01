@@ -20,7 +20,7 @@ import kotlin.time.Duration
  * so creating this class again, for instance when switching account, has no effect on them.
  */
 @ContributesBinding(SessionScope::class)
-class SessionActiveLiveLocationShareManager(
+class DefaultActiveLiveLocationShareManager(
     private val sessionId: SessionId,
     private val engine: LiveLocationShareEngine,
 ) : ActiveLiveLocationShareManager {
