@@ -49,7 +49,6 @@ private val RestoredStrokes = previewStrokes(blur = false)
 
 fun anAttachmentMarkupState(
     strokes: List<MarkupStroke> = emptyList(),
-    /** Empty by default, so previews show a session that has drawn something and `✓` is enabled. */
     initialStrokes: List<MarkupStroke> = emptyList(),
 ) = AttachmentMarkupState(
     image = previewMarkupImage(),

@@ -180,8 +180,7 @@ class DefaultAttachmentImageEditor(
         edits: AttachmentImageEdits,
         sendAsFile: Boolean,
     ): Result<EditedLocalMedia> = withContext(dispatchers.io) {
-        // runCatchingExceptions leaves Errors alone by design. Bitmap work is the exception worth
-        // making: the failure is one large allocation, so the heap still has room to report it.
+        // runCatchingExceptions leaves Errors alone by design; one failed bitmap allocation is worth the exception.
         try {
             runCatchingExceptions {
                 val sourceMimeType = localMedia.info.resolvedImageMimeType() ?: localMedia.info.mimeType
@@ -233,7 +232,6 @@ class DefaultAttachmentImageEditor(
     }
 }
 
-/** Power-of-two sample size the export decodes at, so a huge original is not held at full size for nothing. */
 internal fun exportSampleSize(width: Int, height: Int, sendAsFile: Boolean): Int {
     if (width <= 0 || height <= 0) return 1
     var sampleSize = 1
@@ -260,11 +258,7 @@ internal fun exportCropRect(sourceWidth: Int, sourceHeight: Int, edits: Attachme
     )
 }
 
-/**
- * The finished export in a single allocation: flips, rotation and crop collapse into one draw into
- * a bitmap already sized to the crop, and the strokes land on top of it. Only the receiver and the
- * returned bitmap are ever alive at once.
- */
+/** Flips, rotation and crop collapse into one draw, so only the receiver and the result are ever alive at once. */
 internal fun Bitmap.exportedWith(edits: AttachmentImageEdits): Bitmap {
     val turns = (edits.rotationQuarterTurns % 4 + 4) % 4
     val swapsAxes = turns % 2 == 1
@@ -283,8 +277,7 @@ internal fun Bitmap.exportedWith(edits: AttachmentImageEdits): Bitmap {
             postRotate(turns * 90f, width / 2f, height / 2f)
         }
     }
-    // createBitmap(matrix) re-origins its result; drawing by hand means doing that here, plus the crop.
-    // Rotating a w x h rect about its own centre by a quarter turn leaves it at ((w - h) / 2, (h - w) / 2).
+    // createBitmap(matrix) would re-origin for us; a quarter turn about the centre lands at ((w - h) / 2, (h - w) / 2).
     val originX = if (swapsAxes) (width - height) / 2f else 0f
     val originY = if (swapsAxes) (height - width) / 2f else 0f
     matrix.postTranslate(-originX - crop.left, -originY - crop.top)
