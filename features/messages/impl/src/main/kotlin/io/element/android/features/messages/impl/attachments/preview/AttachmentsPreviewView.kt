@@ -194,100 +194,100 @@ fun AttachmentsPreviewView(
     SharedTransitionLayout(modifier = modifier) {
         Box {
             Scaffold(
-            // Inert while an editor covers it: drawing on top does not intercept pointer events,
-            // so without this a swipe would still reach the pager underneath.
-            modifier = if (isEditing) Modifier.inert() else Modifier,
-            topBar = {
-                TopAppBar(
-                    navigationIcon = {
-                        BackButton(
-                            onClick = ::postCancel,
-                        )
-                    },
-                    title = {
-                        Text(
-                            modifier = Modifier.semantics {
-                                heading()
-                            },
-                            text = stringResource(R.string.screen_media_upload_preview_title),
-                        )
-                    },
-                    actions = {
-                        if (state.canEditImage && canShowEditAction) {
-                            IconButton(
-                                onClick = ::postOpenImageEditor,
-                            ) {
-                                Icon(
-                                    imageVector = CompoundIcons.Crop(),
-                                    contentDescription = stringResource(CommonStrings.action_edit),
-                                )
-                            }
-                            IconButton(
-                                onClick = ::postOpenMarkup,
-                            ) {
-                                Icon(
-                                    imageVector = CompoundIcons.Edit(),
-                                    contentDescription = stringResource(R.string.a11y_markup_open),
-                                )
+                // Inert while an editor covers it: drawing on top does not intercept pointer events,
+                // so without this a swipe would still reach the pager underneath.
+                modifier = if (isEditing) Modifier.inert() else Modifier,
+                topBar = {
+                    TopAppBar(
+                        navigationIcon = {
+                            BackButton(
+                                onClick = ::postCancel,
+                            )
+                        },
+                        title = {
+                            Text(
+                                modifier = Modifier.semantics {
+                                    heading()
+                                },
+                                text = stringResource(R.string.screen_media_upload_preview_title),
+                            )
+                        },
+                        actions = {
+                            if (state.canEditImage && canShowEditAction) {
+                                IconButton(
+                                    onClick = ::postOpenImageEditor,
+                                ) {
+                                    Icon(
+                                        imageVector = CompoundIcons.Crop(),
+                                        contentDescription = stringResource(CommonStrings.action_edit),
+                                    )
+                                }
+                                IconButton(
+                                    onClick = ::postOpenMarkup,
+                                ) {
+                                    Icon(
+                                        imageVector = CompoundIcons.Edit(),
+                                        contentDescription = stringResource(R.string.a11y_markup_open),
+                                    )
+                                }
                             }
                         }
-                    }
+                    )
+                },
+                // The content applies the navigation bar inset itself; without this the Scaffold adds
+                // it a second time and the media sits higher here than in the editors.
+                contentWindowInsets = WindowInsets(0),
+            ) { paddingValues ->
+                AttachmentPreviewContent(
+                    modifier = Modifier.padding(paddingValues),
+                    sharedTransitionScope = this@SharedTransitionLayout,
+                    isEditorOpen = isEditorOpening,
+                    state = state,
+                    localMediaRenderer = localMediaRenderer,
+                    onSendClick = ::postSendAttachment,
                 )
-            },
-            // The content applies the navigation bar inset itself; without this the Scaffold adds
-            // it a second time and the media sits higher here than in the editors.
-            contentWindowInsets = WindowInsets(0),
-        ) { paddingValues ->
-            AttachmentPreviewContent(
-                modifier = Modifier.padding(paddingValues),
-                sharedTransitionScope = this@SharedTransitionLayout,
-                isEditorOpen = isEditorOpening,
-                state = state,
-                localMediaRenderer = localMediaRenderer,
-                onSendClick = ::postSendAttachment,
-            )
-        }
-        // Kept through the exit animation, so the editor has something to draw while fading out.
-        val lastImageEditorState = rememberLastNonNull(state.imageEditorState)
-        val lastMarkupState = rememberLastNonNull(state.markupState)
+            }
+            // Kept through the exit animation, so the editor has something to draw while fading out.
+            val lastImageEditorState = rememberLastNonNull(state.imageEditorState)
+            val lastMarkupState = rememberLastNonNull(state.markupState)
 
-        AnimatedVisibility(
-            visibleState = imageEditorVisibility,
-            enter = EnterTransition.None,
-            exit = ExitTransition.None,
-        ) {
-            if (lastImageEditorState != null) {
-                AttachmentImageEditorView(
-                    state = lastImageEditorState,
-                    sharedTransitionScope = this@SharedTransitionLayout,
-                    animatedVisibilityScope = this,
-                    onCropRectChange = { cropRect ->
-                        state.eventSink(AttachmentsPreviewEvent.UpdateImageCropRect(cropRect))
-                    },
-                    onRotateClick = { state.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft) },
-                    onFlipHorizontallyClick = { state.eventSink(AttachmentsPreviewEvent.FlipImageHorizontally) },
-                    onFlipVerticallyClick = { state.eventSink(AttachmentsPreviewEvent.FlipImageVertically) },
-                    onCancelClick = ::postCloseImageEditor,
-                    onResetClick = ::postResetImageEditor,
-                    onDoneClick = ::postApplyImageEdits,
-                )
+            AnimatedVisibility(
+                visibleState = imageEditorVisibility,
+                enter = EnterTransition.None,
+                exit = ExitTransition.None,
+            ) {
+                if (lastImageEditorState != null) {
+                    AttachmentImageEditorView(
+                        state = lastImageEditorState,
+                        sharedTransitionScope = this@SharedTransitionLayout,
+                        animatedVisibilityScope = this,
+                        onCropRectChange = { cropRect ->
+                            state.eventSink(AttachmentsPreviewEvent.UpdateImageCropRect(cropRect))
+                        },
+                        onRotateClick = { state.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft) },
+                        onFlipHorizontallyClick = { state.eventSink(AttachmentsPreviewEvent.FlipImageHorizontally) },
+                        onFlipVerticallyClick = { state.eventSink(AttachmentsPreviewEvent.FlipImageVertically) },
+                        onCancelClick = ::postCloseImageEditor,
+                        onResetClick = ::postResetImageEditor,
+                        onDoneClick = ::postApplyImageEdits,
+                    )
+                }
             }
-        }
-        AnimatedVisibility(
-            visibleState = markupVisibility,
-            enter = EnterTransition.None,
-            exit = ExitTransition.None,
-        ) {
-            if (lastMarkupState != null) {
-                AttachmentMarkupView(
-                    state = lastMarkupState,
-                    sharedTransitionScope = this@SharedTransitionLayout,
-                    animatedVisibilityScope = this,
-                    onCancelClick = ::postCloseMarkup,
-                    onDoneClick = ::postApplyMarkup,
-                    onColorPicked = { state.eventSink(AttachmentsPreviewEvent.SetMarkupColor(it)) },
-                )
-            }
+            AnimatedVisibility(
+                visibleState = markupVisibility,
+                enter = EnterTransition.None,
+                exit = ExitTransition.None,
+            ) {
+                if (lastMarkupState != null) {
+                    AttachmentMarkupView(
+                        state = lastMarkupState,
+                        sharedTransitionScope = this@SharedTransitionLayout,
+                        animatedVisibilityScope = this,
+                        onCancelClick = ::postCloseMarkup,
+                        onDoneClick = ::postApplyMarkup,
+                        onColorPicked = { state.eventSink(AttachmentsPreviewEvent.SetMarkupColor(it)) },
+                    )
+                }
             }
         }
     }
