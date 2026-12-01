@@ -30,17 +30,17 @@ data class MarkupStroke(
     val tool: MarkupTool,
     val width: Float,
 ) {
-    private var cachedScale: Float = Float.NaN
-    private var cachedPath: Path? = null
+    // One holder, so a reader can't pair a path with the other thread's scale.
+    @Volatile
+    private var cache: PathCache? = null
 
     /** Smoothed path in image pixels. Memoised per scale so a redraw doesn't rebuild it. */
     internal fun pathAt(longestSide: Float): Path {
-        cachedPath?.takeIf { cachedScale == longestSide }?.let { return it }
-        return points.toSmoothedPath(longestSide).also {
-            cachedPath = it
-            cachedScale = longestSide
-        }
+        cache?.takeIf { it.scale == longestSide }?.let { return it.path }
+        return points.toSmoothedPath(longestSide).also { cache = PathCache(longestSide, it) }
     }
+
+    private class PathCache(val scale: Float, val path: Path)
 }
 
 /** False for a stroke drawn wholly in the letterbox, which no one could see or export. */
