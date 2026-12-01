@@ -237,12 +237,13 @@ class AttachmentsPreviewPresenter(
         }
 
         fun applyEdits(edits: AttachmentImageEdits) {
-            val original = (attachments.getOrNull(currentIndex) as? Attachment.Media)?.localMedia ?: return
+            val originalAttachment = attachments.getOrNull(currentIndex) as? Attachment.Media ?: return
+            val original = originalAttachment.localMedia
             if (!edits.hasChanges) {
                 editedTempFiles[currentIndex]?.safeDelete()
                 editedTempFiles = editedTempFiles - currentIndex
                 attachmentsAndEdits = attachmentsAndEdits.toMutableList().also {
-                    it[currentIndex] = AttachmentAndEdits(Attachment.Media(original), edits)
+                    it[currentIndex] = AttachmentAndEdits(originalAttachment, edits)
                 }.toImmutableList()
                 imageEditorState = null
                 markupState = null
@@ -260,7 +261,8 @@ class AttachmentsPreviewPresenter(
                         editedTempFiles[currentIndex]?.safeDelete()
                         editedTempFiles = editedTempFiles + (currentIndex to editedMedia.file)
                         attachmentsAndEdits = attachmentsAndEdits.toMutableList().also {
-                            it[currentIndex] = AttachmentAndEdits(Attachment.Media(editedMedia.localMedia), edits)
+                            // copy() so the edited attachment keeps sendAsFile.
+                            it[currentIndex] = AttachmentAndEdits(originalAttachment.copy(localMedia = editedMedia.localMedia), edits)
                         }.toImmutableList()
                         imageEditorState = null
                         markupState = null

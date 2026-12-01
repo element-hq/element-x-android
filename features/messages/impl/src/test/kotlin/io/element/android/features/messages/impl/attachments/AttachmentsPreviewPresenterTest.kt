@@ -724,6 +724,62 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
     }
 
     @Test
+    fun `present - applying image edits keeps sendAsFile`() = runTest {
+        // The editor must not turn a Files-picker attachment back into a compressible one.
+        // Regression test for https://github.com/element-hq/element-x-android/issues/6365
+        val presenter = createAttachmentsPreviewPresenter(
+            attachments = listOf(
+                Attachment.Media(
+                    localMedia = aLocalMedia(mockMediaUrl, anImageMediaInfo()),
+                    sendAsFile = true,
+                )
+            ),
+            displayMediaQualitySelectorViews = true,
+        )
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+            initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
+            val editorState = awaitItem()
+            editorState.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft)
+            val rotatedState = awaitItem()
+
+            rotatedState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
+            assertThat(awaitItem().isApplyingImageEdits).isTrue()
+
+            val appliedState = awaitItem()
+            assertThat((appliedState.attachments.first() as Attachment.Media).sendAsFile).isTrue()
+        }
+    }
+
+    @Test
+    fun `present - confirming the image editor without changes keeps sendAsFile`() = runTest {
+        val presenter = createAttachmentsPreviewPresenter(
+            attachments = listOf(
+                Attachment.Media(
+                    localMedia = aLocalMedia(mockMediaUrl, anImageMediaInfo()),
+                    sendAsFile = true,
+                )
+            ),
+            displayMediaQualitySelectorViews = true,
+        )
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+            initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
+            val editorState = awaitItem()
+
+            editorState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
+
+            val appliedState = awaitItem()
+            assertThat(appliedState.imageEditorState).isNull()
+            assertThat((appliedState.attachments.first() as Attachment.Media).sendAsFile).isTrue()
+        }
+    }
+
+    @Test
     fun `present - sending edited media keeps the edited file available until upload starts`() = runTest {
         val editedFile = createTempFile(suffix = ".jpeg").toFile().apply {
             writeText("edited-media")
