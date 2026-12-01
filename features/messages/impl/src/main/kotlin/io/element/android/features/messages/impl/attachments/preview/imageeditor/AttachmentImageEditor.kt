@@ -11,6 +11,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.graphics.Paint
 import android.net.Uri
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.exifinterface.media.ExifInterface
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import io.element.android.features.messages.impl.attachments.preview.markup.StrokeGeometry
 import io.element.android.features.messages.impl.attachments.preview.resolvedImageMimeType
 import io.element.android.libraries.androidutils.bitmap.rotateToExifMetadataOrientation
 import io.element.android.libraries.androidutils.bitmap.writeBitmap
@@ -32,13 +34,22 @@ import io.element.android.libraries.di.annotations.ApplicationContext
 import io.element.android.libraries.markup.drawMarkup
 import io.element.android.libraries.mediaviewer.api.local.LocalMedia
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import java.io.File
 import kotlin.math.roundToInt
+import android.graphics.Canvas as AndroidCanvas
 
 private const val EDITED_MEDIA_DIR_NAME = "edited-media"
 
 /** Markup is a drawing surface, not the export: a screen-sized decode is plenty. */
 private const val MARKUP_SURFACE_MAX_PX = 2048
+
+/**
+ * Longest side the export decodes at when the media will be compressed anyway. Both stages sample
+ * by powers of two from the same source and this never drops below what the pre-processor targets,
+ * so the uploaded image comes out the same size it would have without the cap.
+ */
+private const val COMPRESSED_EXPORT_MAX_PX = 2560
 
 interface AttachmentImageEditor {
     suspend fun canEdit(localMedia: LocalMedia): Boolean
@@ -59,9 +70,11 @@ interface AttachmentImageEditor {
      */
     suspend fun renderOriginal(localMedia: LocalMedia): ImageBitmap?
 
+    /** [sendAsFile] keeps the exact original resolution; everything else is capped, as the pre-processor would have done anyway. */
     suspend fun exportEdits(
         localMedia: LocalMedia,
         edits: AttachmentImageEdits,
+        sendAsFile: Boolean,
     ): Result<EditedLocalMedia>
 }
 
@@ -165,60 +178,69 @@ class DefaultAttachmentImageEditor(
     override suspend fun exportEdits(
         localMedia: LocalMedia,
         edits: AttachmentImageEdits,
+        sendAsFile: Boolean,
     ): Result<EditedLocalMedia> = withContext(dispatchers.io) {
-        runCatchingExceptions {
-            val sourceMimeType = localMedia.info.resolvedImageMimeType() ?: localMedia.info.mimeType
-            val exportedMimeType = exportedMimeTypeFor(sourceMimeType)
-            val exifOrientation = context.contentResolver.openInputStream(localMedia.uri)?.use {
-                ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
-            } ?: ExifInterface.ORIENTATION_UNDEFINED
+        // runCatchingExceptions leaves Errors alone by design. Bitmap work is the exception worth
+        // making: the failure is one large allocation, so the heap still has room to report it.
+        try {
+            runCatchingExceptions {
+                val sourceMimeType = localMedia.info.resolvedImageMimeType() ?: localMedia.info.mimeType
+                val exportedMimeType = exportedMimeTypeFor(sourceMimeType)
+                val exifOrientation = context.contentResolver.openInputStream(localMedia.uri)?.use {
+                    ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
+                } ?: ExifInterface.ORIENTATION_UNDEFINED
 
-            val decodedBitmap = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
-                BitmapFactory.decodeStream(input)
-            } ?: error("Unable to decode image from ${localMedia.uri}")
-
-            val normalizedBitmap = decodedBitmap.rotateToExifMetadataOrientation(exifOrientation)
-            if (normalizedBitmap !== decodedBitmap) {
-                decodedBitmap.recycle()
-            }
-
-            val markedBitmap = if (edits.strokes.isEmpty()) {
-                normalizedBitmap
-            } else {
-                // The clean bitmap stays the blur source, so a blur stroke never samples pen ink —
-                // which is what the on-screen canvas does too.
-                val source = normalizedBitmap.asImageBitmap()
-                normalizedBitmap.copy(Bitmap.Config.ARGB_8888, true).also { mutable ->
-                    Canvas(mutable.asImageBitmap()).drawMarkup(edits.strokes, source)
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
+                    BitmapFactory.decodeStream(input, null, bounds)
                 }
-            }
+                val options = BitmapFactory.Options().apply {
+                    inSampleSize = exportSampleSize(bounds.outWidth, bounds.outHeight, sendAsFile)
+                }
+                val decodedBitmap = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
+                    BitmapFactory.decodeStream(input, null, options)
+                } ?: error("Unable to decode image from ${localMedia.uri}")
 
-            val croppedBitmap = markedBitmap.transformedAndCropped(edits)
-            if (croppedBitmap !== markedBitmap) {
-                markedBitmap.recycle()
-            }
-            if (markedBitmap !== normalizedBitmap && croppedBitmap !== normalizedBitmap) {
-                normalizedBitmap.recycle()
-            }
+                val sourceBitmap = decodedBitmap.rotateToExifMetadataOrientation(exifOrientation)
+                if (sourceBitmap !== decodedBitmap) {
+                    decodedBitmap.recycle()
+                }
 
-            val editedMediaDir = File(context.cacheDir, EDITED_MEDIA_DIR_NAME).apply { mkdirs() }
-            val outputFile = context.createTmpFile(baseDir = editedMediaDir, extension = compressFileExtension(exportedMimeType))
-            outputFile.writeBitmap(
-                bitmap = croppedBitmap,
-                format = compressFormat(exportedMimeType),
-                quality = 90,
-            )
-            croppedBitmap.recycle()
+                val exportedBitmap = sourceBitmap.exportedWith(edits)
+                sourceBitmap.recycle()
 
-            EditedLocalMedia(
-                localMedia = localMedia.copy(
-                    uri = Uri.fromFile(outputFile),
-                    info = localMedia.info.copy(mimeType = exportedMimeType),
-                ),
-                file = outputFile,
-            )
+                val editedMediaDir = File(context.cacheDir, EDITED_MEDIA_DIR_NAME).apply { mkdirs() }
+                val outputFile = context.createTmpFile(baseDir = editedMediaDir, extension = compressFileExtension(exportedMimeType))
+                outputFile.writeBitmap(
+                    bitmap = exportedBitmap,
+                    format = compressFormat(exportedMimeType),
+                    quality = 90,
+                )
+                exportedBitmap.recycle()
+
+                EditedLocalMedia(
+                    localMedia = localMedia.copy(
+                        uri = Uri.fromFile(outputFile),
+                        info = localMedia.info.copy(mimeType = exportedMimeType),
+                    ),
+                    file = outputFile,
+                )
+            }
+        } catch (error: OutOfMemoryError) {
+            Timber.w(error, "Not enough memory to export the edited image")
+            Result.failure(error)
         }
     }
+}
+
+/** Power-of-two sample size the export decodes at, so a huge original is not held at full size for nothing. */
+internal fun exportSampleSize(width: Int, height: Int, sendAsFile: Boolean): Int {
+    if (width <= 0 || height <= 0) return 1
+    var sampleSize = 1
+    while (!sendAsFile && maxOf(width, height) / (sampleSize * 2) >= COMPRESSED_EXPORT_MAX_PX) {
+        sampleSize *= 2
+    }
+    return sampleSize
 }
 
 internal fun exportedMimeTypeFor(sourceMimeType: String?): String {
@@ -227,6 +249,56 @@ internal fun exportedMimeTypeFor(sourceMimeType: String?): String {
     } else {
         MimeTypes.Jpeg
     }
+}
+
+/** The crop in pixels of the transformed image, which is also the exported bitmap's size. */
+internal fun exportCropRect(sourceWidth: Int, sourceHeight: Int, edits: AttachmentImageEdits): PixelCropRect {
+    val swapsAxes = (edits.rotationQuarterTurns % 4 + 4) % 4 % 2 == 1
+    return edits.cropRect.toPixelRect(
+        imageWidth = if (swapsAxes) sourceHeight else sourceWidth,
+        imageHeight = if (swapsAxes) sourceWidth else sourceHeight,
+    )
+}
+
+/**
+ * The finished export in a single allocation: flips, rotation and crop collapse into one draw into
+ * a bitmap already sized to the crop, and the strokes land on top of it. Only the receiver and the
+ * returned bitmap are ever alive at once.
+ */
+internal fun Bitmap.exportedWith(edits: AttachmentImageEdits): Bitmap {
+    val turns = (edits.rotationQuarterTurns % 4 + 4) % 4
+    val swapsAxes = turns % 2 == 1
+    val crop = exportCropRect(width, height, edits)
+
+    val matrix = Matrix().apply {
+        if (edits.isFlippedHorizontally || edits.isFlippedVertically) {
+            postScale(
+                if (edits.isFlippedHorizontally) -1f else 1f,
+                if (edits.isFlippedVertically) -1f else 1f,
+                width / 2f,
+                height / 2f,
+            )
+        }
+        if (turns != 0) {
+            postRotate(turns * 90f, width / 2f, height / 2f)
+        }
+    }
+    // createBitmap(matrix) re-origins its result; drawing by hand means doing that here, plus the crop.
+    // Rotating a w x h rect about its own centre by a quarter turn leaves it at ((w - h) / 2, (h - w) / 2).
+    val originX = if (swapsAxes) (width - height) / 2f else 0f
+    val originY = if (swapsAxes) (height - width) / 2f else 0f
+    matrix.postTranslate(-originX - crop.left, -originY - crop.top)
+
+    val output = Bitmap.createBitmap(crop.width(), crop.height(), Bitmap.Config.ARGB_8888)
+    AndroidCanvas(output).drawBitmap(this, matrix, Paint(Paint.FILTER_BITMAP_FLAG))
+
+    if (edits.strokes.isNotEmpty()) {
+        val geometry = StrokeGeometry.of(edits, IntSize(width, height))
+        val target = output.asImageBitmap()
+        // Safe to draw into the blur's own source: drawMarkup samples it before any ink lands.
+        Canvas(target).drawMarkup(geometry.toDisplay(edits.strokes), target)
+    }
+    return output
 }
 
 /** Flips, rotation and crop in the order the design fixes: never strokes, which ride on top. */

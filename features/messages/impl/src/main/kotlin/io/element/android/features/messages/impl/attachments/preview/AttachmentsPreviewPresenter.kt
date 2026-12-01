@@ -254,7 +254,11 @@ class AttachmentsPreviewPresenter(
             displayImageEditError = false
             coroutineScope.launch {
                 val result = withContext(dispatchers.io) {
-                    attachmentImageEditor.exportEdits(localMedia = original, edits = edits)
+                    attachmentImageEditor.exportEdits(
+                        localMedia = original,
+                        edits = edits,
+                        sendAsFile = originalAttachment.sendAsFile,
+                    )
                 }
                 result.fold(
                     onSuccess = { editedMedia ->

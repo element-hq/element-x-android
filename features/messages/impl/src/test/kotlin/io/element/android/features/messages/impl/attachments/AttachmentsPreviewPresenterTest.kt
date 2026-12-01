@@ -1211,10 +1211,15 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         override suspend fun exportEdits(
             localMedia: LocalMedia,
             edits: AttachmentImageEdits,
+            sendAsFile: Boolean,
         ): Result<EditedLocalMedia> {
             onExport(edits)
+            lastSendAsFile = sendAsFile
             return result()
         }
+
+        var lastSendAsFile: Boolean? = null
+            private set
     }
 
     private val mediaUploadInfo = MediaUploadInfo.AnyFile(
