@@ -214,6 +214,7 @@ class DefaultNotifiableEventResolver(
                     imageMimeType = imageMimeType.takeIf { imageUriString != null },
                     roomName = roomDisplayName,
                     roomIsDm = isDm,
+                    canSendMessage = canSendMessage,
                     roomAvatarPath = roomAvatarUrl,
                     senderAvatarPath = senderAvatarUrl,
                     hasMentionOrReply = hasMention,
@@ -264,6 +265,7 @@ class DefaultNotifiableEventResolver(
                     body = stringProvider.getString(CommonStrings.common_unsupported_call),
                     roomName = roomDisplayName,
                     roomIsDm = isDm,
+                    canSendMessage = canSendMessage,
                     roomAvatarPath = roomAvatarUrl,
                     senderAvatarPath = senderAvatarUrl,
                 )
@@ -296,6 +298,7 @@ class DefaultNotifiableEventResolver(
                     imageUriString = null,
                     roomName = roomDisplayName,
                     roomIsDm = isDm,
+                    canSendMessage = canSendMessage,
                     roomAvatarPath = roomAvatarUrl,
                     senderAvatarPath = senderAvatarUrl,
                 )
@@ -349,6 +352,7 @@ class DefaultNotifiableEventResolver(
                         body = stringProvider.getString(R.string.notification_knock_request_body),
                         roomName = roomDisplayName,
                         roomIsDm = isDm,
+                        canSendMessage = canSendMessage,
                         roomAvatarPath = roomAvatarUrl,
                         senderAvatarPath = senderAvatarUrl,
                     )
@@ -375,6 +379,7 @@ class DefaultNotifiableEventResolver(
                     imageUriString = null,
                     roomName = roomDisplayName,
                     roomIsDm = isDm,
+                    canSendMessage = canSendMessage,
                     roomAvatarPath = roomAvatarUrl,
                     senderAvatarPath = senderAvatarUrl,
                 )
@@ -520,6 +525,7 @@ internal fun buildNotifiableMessageEvent(
     threadId: ThreadId? = null,
     roomName: String? = null,
     roomIsDm: Boolean = false,
+    canSendMessage: Boolean = true,
     roomAvatarPath: String? = null,
     senderAvatarPath: String? = null,
     soundName: String? = null,
@@ -546,6 +552,7 @@ internal fun buildNotifiableMessageEvent(
     threadId = threadId,
     roomName = roomName,
     roomIsDm = roomIsDm,
+    canSendMessage = canSendMessage,
     roomAvatarPath = roomAvatarPath,
     senderAvatarPath = senderAvatarPath,
     soundName = soundName,

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="a11y_active">"Активний"</string>
   <string name="a11y_add_avatar">"Додати аватар"</string>
   <string name="a11y_add_reaction">"Додати реакцію: %1$s"</string>
   <string name="a11y_address">"Адреса"</string>
@@ -31,6 +32,7 @@
   <string name="a11y_gallery_scanning">"Галерея, сканування %1$d"</string>
   <string name="a11y_gallery_video">"Галерея, відео %1$d"</string>
   <string name="a11y_hide_password">"Cховати пароль"</string>
+  <string name="a11y_inactive">"Неактивний"</string>
   <string name="a11y_info">"Інформація"</string>
   <string name="a11y_join_call">"Приєднатися до виклику"</string>
   <string name="a11y_jump_to_bottom">"Перейти вниз"</string>
@@ -76,6 +78,8 @@
   <string name="a11y_start_call">"Розпочати виклик"</string>
   <string name="a11y_start_video_call">"Розпочати відеовиклик"</string>
   <string name="a11y_start_voice_call">"Розпочати голосовий виклик"</string>
+  <string name="a11y_state_collapsed">"Згорнуто"</string>
+  <string name="a11y_state_expanded">"Розгорнуто"</string>
   <string name="a11y_status">"Статус"</string>
   <string name="a11y_thread_in_room">"Гілка в %1$s"</string>
   <string name="a11y_threads_in_room">"Гілки в %1$s"</string>
@@ -143,6 +147,7 @@
   <string name="action_go_back">"Повернутися"</string>
   <string name="action_go_to_roles_and_permissions">"Перейти до ролей і дозволів"</string>
   <string name="action_go_to_settings">"Перейти до налаштувань"</string>
+  <string name="action_got_it">"Зрозуміло"</string>
   <string name="action_ignore">"Ігнорувати"</string>
   <string name="action_invite">"Запросити"</string>
   <string name="action_invite_friends">"Запросити людей"</string>
@@ -331,7 +336,7 @@
   <string name="common_name">"Назва"</string>
   <string name="common_name_and_id">"%1$s (%2$s)"</string>
   <string name="common_no_results">"Немає результатів"</string>
-  <string name="common_no_results_for">"Не знайдено результатів за запитом «%1$s». Спробуйте ввести інший пошуковий термін."</string>
+  <string name="common_no_results_for">"За запитом «%1$s» нічого не знайдено. Спробуйте ввести інший пошуковий запит."</string>
   <string name="common_no_room_name">"Немає назви кімнати"</string>
   <string name="common_no_space_name">"Без назви простору"</string>
   <string name="common_not_encrypted">"Не зашифровано"</string>
@@ -429,6 +434,7 @@
     <item quantity="few">"%1$d простори"</item>
     <item quantity="many">"%1$d просторів"</item>
   </plurals>
+  <string name="common_spoiler">"Спойлер"</string>
   <string name="common_starting_chat">"Початок бесіди…"</string>
   <string name="common_sticker">"Наліпка"</string>
   <string name="common_success">"Успіх"</string>
@@ -500,6 +506,9 @@
   <string name="screen_room_error_failed_retrieving_user_details">"Не вдалося отримати дані користувача"</string>
   <string name="screen_room_grouped_state_events_expand">"Розгорнути"</string>
   <string name="screen_room_grouped_state_events_reduce">"Згорнути"</string>
+  <string name="screen_room_image_packs_title">"Емодзі та наліпки"</string>
+  <string name="screen_room_image_packs_usage_emoji">"Емодзі"</string>
+  <string name="screen_room_image_packs_usage_stickers">"Наліпки"</string>
   <string name="screen_room_live_location_banner">"Спільний доступ до місцезнаходження у реальному часі"</string>
   <string name="screen_room_title">"Бесіда"</string>
   <string name="screen_space_list_parent_space">"Простір %1$s"</string>

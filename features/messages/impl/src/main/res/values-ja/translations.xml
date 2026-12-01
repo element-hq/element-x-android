@@ -43,6 +43,7 @@
     <item quantity="other">"%1$d°"</item>
   </plurals>
   <string name="screen_image_edition_title">"写真を編集"</string>
+  <string name="screen_media_upload_preview_a11y_draw">"描画"</string>
   <string name="screen_media_upload_preview_caption_warning">"古いアプリケーションを使用しているユーザーはキャプションを見られない可能性があります。"</string>
   <string name="screen_media_upload_preview_change_video_quality_prompt">"動画のアップロード画質を変更するにはタップしてください"</string>
   <string name="screen_media_upload_preview_error_could_not_be_uploaded">"ファイルをアップロードに失敗しました。"</string>
@@ -145,6 +146,10 @@
   <string name="screen_timeline_item_menu_send_failure_changed_identity">"%1$s の検証済みのデジタルIDがリセットされたため、メッセージは送信されませんでした。"</string>
   <string name="screen_timeline_item_menu_send_failure_unsigned_device">"%1$s に未検証の端末が存在するため、メッセージは送信されませんでした。"</string>
   <string name="screen_timeline_item_menu_send_failure_you_unsigned_device">"未検証の端末が存在するため、メッセージは送信されませんでした。"</string>
+  <string name="screen_timeline_sample_answer">"1枚食べちゃったからだ 🍪"</string>
+  <string name="screen_timeline_sample_question">"クッキー12枚焼いたはずけど、11枚しかないよ 👀"</string>
+  <string name="screen_timeline_sample_recipient">"Sally"</string>
+  <string name="screen_timeline_sample_sender">"Bob"</string>
   <string name="timeline_decryption_failure_historical_event_no_key_backup">"この端末で過去のメッセージを表示できません"</string>
   <string name="timeline_decryption_failure_historical_event_unverified_device">"過去のメッセージを表示するには、この端末を検証する必要があります"</string>
   <string name="timeline_decryption_failure_historical_event_user_not_joined">"このメッセージにアクセスできません"</string>

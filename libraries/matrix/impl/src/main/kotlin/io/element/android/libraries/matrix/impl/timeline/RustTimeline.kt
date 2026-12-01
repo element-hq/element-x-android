@@ -47,6 +47,7 @@ import io.element.android.libraries.matrix.impl.timeline.postprocessor.RoomBegin
 import io.element.android.libraries.matrix.impl.timeline.postprocessor.TypingNotificationPostProcessor
 import io.element.android.libraries.matrix.impl.timeline.reply.InReplyToMapper
 import io.element.android.libraries.matrix.impl.util.MessageEventContent
+import io.element.android.libraries.matrix.impl.util.mxCallbackFlow
 import io.element.android.services.toolbox.api.systemclock.SystemClock
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CancellationException
@@ -60,6 +61,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -70,6 +72,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.matrix.rustcomponents.sdk.EditedContent
 import org.matrix.rustcomponents.sdk.FormattedBody
+import org.matrix.rustcomponents.sdk.FullyReadEventIdListener
 import org.matrix.rustcomponents.sdk.GalleryUploadParameters
 import org.matrix.rustcomponents.sdk.MessageFormat
 import org.matrix.rustcomponents.sdk.PollData
@@ -182,6 +185,15 @@ class RustTimeline(
         .onStart { timelineItemsSubscriber.subscribeIfNeeded() }
         .onCompletion { timelineItemsSubscriber.unsubscribeIfNeeded() }
 
+    override val fullyReadEventIdFlow: Flow<EventId?> = mxCallbackFlow {
+        channel.trySend(inner.fullyReadEventId()?.let(::EventId))
+        inner.subscribeToFullyReadEventId(object : FullyReadEventIdListener {
+            override fun onUpdate(eventId: String?) {
+                channel.trySend(eventId?.let(::EventId))
+            }
+        })
+    }.flowOn(dispatcher)
+
     override suspend fun sendReadReceipt(eventId: EventId, receiptType: ReceiptType): Result<Unit> = withContext(dispatcher) {
         runCatchingExceptions {
             inner.sendReadReceipt(receiptType.toRustReceiptType(), eventId.value)
@@ -226,6 +238,15 @@ class RustTimeline(
         }
     }
 
+    /**
+     * Each emission adds loading indicators with a new timestamp, and a displayed loading indicator paginates again when its timestamp changes.
+     * Starting a pagination must not emit: the pagination it would trigger would be rejected, since one is already running. Finishing it must,
+     * so the timeline paginates again if the loading indicator is still displayed (i.e. the pagination didn't bring new events).
+     */
+    private fun Flow<Timeline.PaginationStatus>.ignorePaginationStart(): Flow<Timeline.PaginationStatus> {
+        return distinctUntilChanged { old, new -> new.isPaginating && new.hasMoreToLoad == old.hasMoreToLoad }
+    }
+
     private fun canPaginate(direction: Timeline.PaginationDirection): Boolean {
         return when (direction) {
             Timeline.PaginationDirection.BACKWARDS -> backwardPaginationStatus.value.canPaginate
@@ -235,8 +256,8 @@ class RustTimeline(
 
     override val timelineItems: Flow<List<MatrixTimelineItem>> = combine(
         _timelineItems,
-        backwardPaginationStatus,
-        forwardPaginationStatus,
+        backwardPaginationStatus.ignorePaginationStart(),
+        forwardPaginationStatus.ignorePaginationStart(),
         joinedRoom.roomInfoFlow.map { RoomTimelineInfo(it.creators, it.isDm, it.joinRule, it.isEncrypted) }.distinctUntilChanged(),
     ) {
         timelineItems,
