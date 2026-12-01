@@ -59,7 +59,7 @@ class PaginateNearLoadingIndicatorsTest {
 
     @Test
     fun `no loading indicators are near an empty viewport`() {
-        assertThat(items.loadingIndicatorsNearViewport(layoutInfo(items, inViewport = IntRange.EMPTY), distance = 5)).isEmpty()
+        assertThat(items.loadingIndicatorsNearViewport(layoutInfo(items, inViewport = IntRange.EMPTY), distance = 5)).isNull()
     }
 
     private fun layoutInfo(items: List<TimelineItem>, inViewport: IntRange, outOfViewport: List<Int> = emptyList()): LazyListLayoutInfo {

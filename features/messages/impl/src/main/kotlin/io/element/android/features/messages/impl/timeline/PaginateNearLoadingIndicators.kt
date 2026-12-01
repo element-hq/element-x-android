@@ -66,7 +66,7 @@ internal fun List<TimelineItem>.loadingIndicatorsNearViewport(layoutInfo: LazyLi
     val itemsInViewport = layoutInfo.visibleItemsInfo.filter {
         it.offset < layoutInfo.viewportEndOffset && it.offset + it.size > layoutInfo.viewportStartOffset
     }
-    val first = itemsInViewport.minByOrNull { it.index } ?: return emptySet()
+    val first = itemsInViewport.minByOrNull { it.index } ?: return null
     val last = itemsInViewport.maxBy { it.index }
     // The items are updated before the layout info: indexes from a previous layout could match the wrong items
     if (getOrNull(first.index)?.identifier() != first.key || getOrNull(last.index)?.identifier() != last.key) return null
