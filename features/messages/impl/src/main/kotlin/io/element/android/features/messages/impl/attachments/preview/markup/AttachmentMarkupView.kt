@@ -32,12 +32,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
 import io.element.android.features.messages.impl.attachments.preview.animateEditorChrome
 import io.element.android.features.messages.impl.attachments.preview.sharedEditorImage
+import io.element.android.libraries.designsystem.preview.ElementPreviewDark
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.Scaffold
@@ -173,5 +176,19 @@ private fun MarkupTopBar(
                 }
             }
         },
+    )
+}
+
+@Preview
+@Composable
+internal fun AttachmentMarkupViewPreview(
+    @PreviewParameter(AttachmentMarkupStatePreviewParam::class) state: AttachmentMarkupState,
+) = ElementPreviewDark {
+    AttachmentMarkupView(
+        state = state,
+        onCancelClick = {},
+        onDoneClick = {},
+        onColorPicked = {},
+        initialColorBarVisible = state.markupState.strokes.isNotEmpty(),
     )
 }

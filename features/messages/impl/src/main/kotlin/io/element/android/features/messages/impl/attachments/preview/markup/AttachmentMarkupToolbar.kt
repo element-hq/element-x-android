@@ -121,6 +121,8 @@ internal fun MarkupColorBar(
                 detectDragGestures(
                     onDragStart = { latest = select(it.y, size.height.toFloat()) },
                     onDragEnd = { onFractionCommit(latest) },
+                    // The pen already changed colour, so a cancelled gesture still has to be reported.
+                    onDragCancel = { onFractionCommit(latest) },
                 ) { change, _ ->
                     latest = select(change.position.y, size.height.toFloat())
                     change.consume()

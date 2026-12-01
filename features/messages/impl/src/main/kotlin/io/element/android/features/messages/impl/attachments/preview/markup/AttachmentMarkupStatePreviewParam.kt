@@ -7,18 +7,14 @@
 
 package io.element.android.features.messages.impl.attachments.preview.markup
 
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageBitmapConfig
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.IntSize
-import io.element.android.libraries.designsystem.preview.ElementPreview
-import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.markup.MarkupState
 import io.element.android.libraries.markup.MarkupStroke
 import io.element.android.libraries.markup.MarkupTool
@@ -44,17 +40,21 @@ open class AttachmentMarkupStatePreviewParam : PreviewParameterProvider<Attachme
         anAttachmentMarkupState(),
         anAttachmentMarkupState(strokes = previewStrokes(blur = false)),
         anAttachmentMarkupState(strokes = previewStrokes(blur = true)),
-        anAttachmentMarkupState(strokes = previewStrokes(blur = false)),
+        // Reopened on strokes from an earlier visit and nothing new drawn, so `✓` renders disabled.
+        anAttachmentMarkupState(strokes = RestoredStrokes, initialStrokes = RestoredStrokes),
     )
 }
 
+private val RestoredStrokes = previewStrokes(blur = false)
+
 fun anAttachmentMarkupState(
     strokes: List<MarkupStroke> = emptyList(),
+    /** Empty by default, so previews show a session that has drawn something and `✓` is enabled. */
+    initialStrokes: List<MarkupStroke> = emptyList(),
 ) = AttachmentMarkupState(
     image = previewMarkupImage(),
     markupState = MarkupState(initialStrokes = strokes),
-    // Previews show a session that has drawn something, so `✓` renders enabled.
-    initialStrokes = emptyList(),
+    initialStrokes = initialStrokes,
     initialColorFraction = 1f,
 )
 
@@ -74,18 +74,4 @@ private fun previewPoints(index: Int): List<Offset> {
         val x = step * PreviewImageSize.width / 40f
         Offset(x = x / longestSide, y = (baseline + sin(step / 4f + index) * 40f) / longestSide)
     }
-}
-
-@PreviewsDayNight
-@Composable
-internal fun AttachmentMarkupViewPreview(
-    @PreviewParameter(AttachmentMarkupStatePreviewParam::class) state: AttachmentMarkupState,
-) = ElementPreview {
-    AttachmentMarkupView(
-        state = state,
-        onCancelClick = {},
-        onDoneClick = {},
-        onColorPicked = {},
-        initialColorBarVisible = state.markupState.strokes.isNotEmpty(),
-    )
 }
