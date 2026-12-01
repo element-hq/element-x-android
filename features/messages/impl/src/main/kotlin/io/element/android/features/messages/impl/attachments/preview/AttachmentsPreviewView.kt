@@ -163,19 +163,17 @@ fun AttachmentsPreviewView(
     }
 
     BackHandler(enabled = state.sendActionState !is SendActionState.Sending.Uploading && state.sendActionState !is SendActionState.Done) {
-        if (state.imageEditorState != null) {
-            postCloseImageEditor()
-        } else if (state.markupState != null) {
-            postCloseMarkup()
-        } else {
-            postCancel()
+        when (state.editorSession) {
+            is EditorSession.Crop -> postCloseImageEditor()
+            is EditorSession.Markup -> postCloseMarkup()
+            null -> postCancel()
         }
     }
 
     val imageEditorVisibility = remember { MutableTransitionState(false) }
-    imageEditorVisibility.targetState = state.imageEditorState != null
+    imageEditorVisibility.targetState = state.editorSession is EditorSession.Crop
     val markupVisibility = remember { MutableTransitionState(false) }
-    markupVisibility.targetState = state.markupState != null
+    markupVisibility.targetState = state.editorSession is EditorSession.Markup
     // True until an editor has finished fading out, so a tap mid-animation can't reach the preview.
     val isEditing = imageEditorVisibility.isVisibleOrAnimating() || markupVisibility.isVisibleOrAnimating()
     // Where the image is heading, which flips the moment an editor starts closing. The shared

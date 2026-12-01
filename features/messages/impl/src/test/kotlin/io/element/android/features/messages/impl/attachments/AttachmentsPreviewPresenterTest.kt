@@ -650,8 +650,8 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             assertThat((appliedState.attachments.first() as Attachment.Media).localMedia.uri).isEqualTo(editedUri)
 
             appliedState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
-            val reopenedState = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
-            assertThat(reopenedState.imageEditorState!!.localMedia.uri).isEqualTo(originalLocalMedia.uri)
+            val reopenedEditor = consumeItemsUntilPredicate { it.imageEditorState != null }.last().imageEditorState!!
+            assertThat(reopenedEditor.localMedia.uri).isEqualTo(originalLocalMedia.uri)
             val rotatedCropRect = NormalizedCropRect(
                 left = cropRect.top,
                 top = 1f - cropRect.right,
@@ -664,11 +664,11 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
                 right = 1f - rotatedCropRect.left,
                 bottom = 1f - rotatedCropRect.top,
             )
-            reopenedState.imageEditorState.edits.cropRect.assertIsSimilarTo(flippedCropRect)
-            assertThat(reopenedState.imageEditorState.edits.rotationQuarterTurns).isEqualTo(3)
-            assertThat(reopenedState.imageEditorState.edits.rotationDegrees).isEqualTo(270)
-            assertThat(reopenedState.imageEditorState.edits.isFlippedHorizontally).isTrue()
-            assertThat(reopenedState.imageEditorState.edits.isFlippedVertically).isTrue()
+            reopenedEditor.edits.cropRect.assertIsSimilarTo(flippedCropRect)
+            assertThat(reopenedEditor.edits.rotationQuarterTurns).isEqualTo(3)
+            assertThat(reopenedEditor.edits.rotationDegrees).isEqualTo(270)
+            assertThat(reopenedEditor.edits.isFlippedHorizontally).isTrue()
+            assertThat(reopenedEditor.edits.isFlippedVertically).isTrue()
         }
     }
 
@@ -1070,7 +1070,6 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
 
     @Test
     fun `present - markup stays shut when the image cannot be decoded`() = runTest {
-        // An open markup screen with no image has nothing to draw on and no way out.
         val presenter = createAttachmentsPreviewPresenter(
             attachmentImageEditor = FakeAttachmentImageEditor(
                 renderForMarkupResult = { null },
@@ -1091,7 +1090,6 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
 
     @Test
     fun `present - pre-processing still runs when markup fails to open`() = runTest {
-        // Opening markup cancels pre-processing; refusing to open has to leave it alone.
         val mediaPreProcessor = FakeMediaPreProcessor()
         val presenter = createAttachmentsPreviewPresenter(
             mediaPreProcessor = mediaPreProcessor,

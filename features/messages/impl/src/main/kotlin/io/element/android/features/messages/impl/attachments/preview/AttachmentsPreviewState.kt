@@ -19,8 +19,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 data class AttachmentsPreviewState(
     val attachments: ImmutableList<Attachment>,
-    val imageEditorState: AttachmentImageEditorState?,
-    val markupState: AttachmentMarkupState?,
+    val editorSession: EditorSession?,
     val canEditImage: Boolean,
     val isApplyingImageEdits: Boolean,
     val displayImageEditError: Boolean,
@@ -31,6 +30,9 @@ data class AttachmentsPreviewState(
     val currentIndex: Int,
     val eventSink: (AttachmentsPreviewEvent) -> Unit,
 ) {
+    val imageEditorState: AttachmentImageEditorState? get() = (editorSession as? EditorSession.Crop)?.state
+    val markupState: AttachmentMarkupState? get() = (editorSession as? EditorSession.Markup)?.state
+
     val isGallery: Boolean get() = attachments.size > 1
     val totalCount: Int get() = attachments.size
 }
