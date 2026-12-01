@@ -75,7 +75,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -238,21 +237,13 @@ fun TimelineView(
                 onDispose {}
             }
         }
-        // Only the font scales: `dp` values keep the layout as designed.
-        val density = LocalDensity.current
-        val scaledDensity = remember(density, state.timelineFontScale) {
-            Density(density.density, density.fontScale * state.timelineFontScale)
-        }
-        CompositionLocalProvider(
-        LocalTimelineEventRendererConfig provides composeLocalTimelineEventRendererConfig,
-        LocalDensity provides scaledDensity,
-    ) {
+        ProvideTimelineEventRendererConfig(composeLocalTimelineEventRendererConfig) {
         Box(modifier) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(nestedScrollConnection)
-                    .then(if (state.areTimelineAnimationsEnabled) Modifier.extendViewportAbove(timelineItemResizes) else Modifier)
+                    .then(if (state.areTimelineAnimationsEnabled) Modifier.extendViewportAbove(timelineItemResizes).redrawOnJump(lazyListState) else Modifier)
                     .testTag(TestTags.timeline),
                 state = lazyListState,
                 reverseLayout = true,
@@ -327,6 +318,12 @@ fun TimelineView(
             TimelinePrefetchingHelper(
                 lazyListState = lazyListState,
                 prefetch = ::prefetchMoreItems
+            )
+
+            PaginateNearLoadingIndicators(
+                lazyListState = lazyListState,
+                timelineItems = state.timelineItems,
+                onPaginate = { direction -> state.eventSink(TimelineEvent.LoadMore(direction)) },
             )
 
             TimelineScrollHelper(
@@ -791,7 +788,7 @@ internal fun TimelineViewPreview(
 @Composable
 internal fun TimelineViewSelectionModePreview() = ElementPreview {
     val timelineItems = aTimelineItemList(aTimelineItemTextContent())
-    val selectedEventId = timelineItems.filterIsInstance<TimelineItem.Event>().first { SelectionAction.Forward.canApplyTo(it) }.eventId!!
+    val selectedEventId = checkNotNull(timelineItems.filterIsInstance<TimelineItem.Event>().first { SelectionAction.Forward.canApplyTo(it) }.eventId)
     CompositionLocalProvider(
         LocalTimelineItemPresenterFactories provides aFakeTimelineItemPresenterFactories(),
     ) {

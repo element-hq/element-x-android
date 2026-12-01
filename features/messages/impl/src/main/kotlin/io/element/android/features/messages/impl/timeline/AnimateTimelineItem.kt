@@ -32,6 +32,7 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
@@ -49,6 +50,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import io.element.android.features.messages.impl.timeline.model.TimelineItem
+import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemLoadingIndicatorModel
+import io.element.android.libraries.matrix.api.timeline.Timeline
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -191,6 +194,25 @@ internal fun Modifier.extendViewportAbove(resizes: TimelineItemResizes): Modifie
             layout(placeable.width, placeable.height - extraHeight) { placeable.place(0, -extraHeight) }
         }
     }
+
+/**
+ * Redraws the LazyColumn using [lazyListState] when it jumps to another position. Must be the last drawing modifier passed to the LazyColumn, so it's drawn
+ * in the same layer as the items fading out.
+ *
+ * Works around a bug in `LazyLayoutItemAnimator.reset()`, called when the LazyColumn jumps to another position (`scrollToItem`, or
+ * `animateScrollToItem` when the item is far): it releases the layers of the removed items which are fading out, but doesn't redraw the
+ * LazyColumn, which keeps drawing them at their last alpha until something else redraws it. I.e. when the timeline is replaced to display a
+ * permalink, then scrolled to the focused event, the previous items stayed displayed behind the new ones.
+ *
+ * Every jump changes the first visible item, and reading it here redraws the LazyColumn in the same frame, without the released layers.
+ *
+ * There is an issue submitted upstream tracking this: [Google Issue Tracker](https://issuetracker.google.com/issues/575203738).
+ */
+internal fun Modifier.redrawOnJump(lazyListState: LazyListState): Modifier = drawWithContent {
+    // Included in the draw block so a change in this value triggers a redraw, but not read during the draw so it doesn't affect the drawing itself
+    lazyListState.firstVisibleItemIndex
+    drawContent()
+}
 
 /**
  * Adds [TimelineItemResizes.extraHeight] to the top padding, so the content is laid out where it would be without [extendViewportAbove].
@@ -397,8 +419,16 @@ private class ItemsHolder<T : Any> {
     var items: T? = null
 }
 
+/**
+ * Returns the keys of the items inserted below the newest event of [previous], i.e. the new messages, which slide in from the bottom.
+ *
+ * Items paginated forwards, when the timeline isn't at its end (i.e. focused on an event), are not new messages: the timeline keeps its scroll
+ * position for them, so they are added out of the screen. Treating them as new messages would keep the forward loading indicator displayed, and
+ * trigger the next pagination again and again until the end of the timeline.
+ */
 internal fun keysInsertedAtBottom(previous: List<TimelineItem>?, current: List<TimelineItem>): Set<Any> {
     if (previous == null) return emptySet()
+    if (previous.any { it.isForwardLoadingIndicator() }) return emptySet()
     val previousNewestEventIndex = previous.indexOfFirst { it !is TimelineItem.Virtual }
     if (previousNewestEventIndex == -1) return emptySet()
     val previousNewestEventKey = previous[previousNewestEventIndex].identifier()
@@ -409,6 +439,11 @@ internal fun keysInsertedAtBottom(previous: List<TimelineItem>?, current: List<T
     return current.subList(0, newestEventIndex)
         .map { it.identifier() }
         .filterNotTo(HashSet()) { it in previousKeysBelow }
+}
+
+private fun TimelineItem.isForwardLoadingIndicator(): Boolean {
+    val model = (this as? TimelineItem.Virtual)?.model
+    return model is TimelineItemLoadingIndicatorModel && model.direction == Timeline.PaginationDirection.FORWARDS
 }
 
 private data class ReverseLayoutResizeElement(
