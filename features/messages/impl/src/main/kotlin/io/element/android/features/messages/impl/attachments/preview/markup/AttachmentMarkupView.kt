@@ -111,6 +111,7 @@ internal fun AttachmentMarkupView(
                 MarkupCanvas(
                     image = state.image,
                     state = markupState,
+                    contentDescription = stringResource(CommonStrings.common_image),
                     modifier = Modifier.fillMaxSize(),
                 )
             }
