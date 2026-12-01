@@ -107,14 +107,12 @@ internal fun AttachmentMarkupView(
                 .padding(paddingValues)
                 .sharedEditorImage(sharedTransitionScope, animatedVisibilityScope)
         ) {
-            if (state.image != null) {
-                MarkupCanvas(
-                    image = state.image,
-                    state = markupState,
-                    contentDescription = stringResource(CommonStrings.common_image),
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+            MarkupCanvas(
+                image = state.image,
+                state = markupState,
+                contentDescription = stringResource(CommonStrings.common_image),
+                modifier = Modifier.fillMaxSize(),
+            )
             if (isColorBarVisible && markupState.tool !is MarkupTool.Blur) {
                 MarkupColorBar(
                     fraction = colorFraction,

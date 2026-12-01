@@ -19,7 +19,7 @@ import io.element.android.libraries.markup.MarkupStroke
  */
 @Immutable
 data class AttachmentMarkupState(
-    val image: ImageBitmap?,
+    val image: ImageBitmap,
     val markupState: MarkupState,
     /** What the screen opened with, so clearing restored strokes still counts as a change. */
     val initialStrokes: List<MarkupStroke>,
