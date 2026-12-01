@@ -316,6 +316,7 @@ private fun BoxScope.CropEditorCanvas(
                     MarkupImage(
                         image = state.image,
                         strokes = state.edits.strokes,
+                        contentDescription = stringResource(CommonStrings.common_image),
                         modifier = imageModifier,
                     )
                 } else {
