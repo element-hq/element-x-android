@@ -88,6 +88,9 @@ import org.junit.Test
 import java.io.File
 import kotlin.io.path.createTempFile
 
+/** Mocked: a real ImageBitmap needs a graphics stack these tests don't have, and nothing here draws it. */
+private val A_MARKUP_IMAGE: ImageBitmap = mockk(relaxed = true)
+
 class AttachmentsPreviewPresenterTest : RobolectricTest() {
     @get:Rule
     val warmUpRule = WarmUpRule()
@@ -1066,6 +1069,51 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
     }
 
     @Test
+    fun `present - markup stays shut when the image cannot be decoded`() = runTest {
+        // An open markup screen with no image has nothing to draw on and no way out.
+        val presenter = createAttachmentsPreviewPresenter(
+            attachmentImageEditor = FakeAttachmentImageEditor(
+                renderForMarkupResult = { null },
+                result = { lambdaError() },
+            ),
+        )
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+
+            initialState.eventSink(AttachmentsPreviewEvent.OpenMarkup)
+            advanceUntilIdle()
+
+            assertThat(awaitLastSequentialItem().markupState).isNull()
+        }
+    }
+
+    @Test
+    fun `present - pre-processing still runs when markup fails to open`() = runTest {
+        // Opening markup cancels pre-processing; refusing to open has to leave it alone.
+        val mediaPreProcessor = FakeMediaPreProcessor()
+        val presenter = createAttachmentsPreviewPresenter(
+            mediaPreProcessor = mediaPreProcessor,
+            attachmentImageEditor = FakeAttachmentImageEditor(
+                renderForMarkupResult = { null },
+                result = { lambdaError() },
+            ),
+        )
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+
+            initialState.eventSink(AttachmentsPreviewEvent.OpenMarkup)
+            advanceUntilIdle()
+
+            assertThat(awaitLastSequentialItem().markupState).isNull()
+            assertThat(mediaPreProcessor.processCallCount).isGreaterThan(0)
+        }
+    }
+
+    @Test
     fun `present - opening markup exposes the edited media and resumes stored strokes`() = runTest {
         val presenter = createAttachmentsPreviewPresenter()
 
@@ -1188,6 +1236,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
     private class FakeAttachmentImageEditor(
         private val canEditResult: Boolean = true,
         private val normalizedSizeResult: () -> IntSize? = { IntSize(4000, 3000) },
+        private val renderForMarkupResult: () -> ImageBitmap? = { A_MARKUP_IMAGE },
         private val onExport: (AttachmentImageEdits) -> Unit = {},
         private val result: () -> Result<EditedLocalMedia>,
     ) : AttachmentImageEditor {
@@ -1199,9 +1248,8 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             return normalizedSizeResult()
         }
 
-        // Null here: a real ImageBitmap needs a graphics stack these tests don't have.
         override suspend fun renderForMarkup(localMedia: LocalMedia, edits: AttachmentImageEdits): ImageBitmap? {
-            return null
+            return renderForMarkupResult()
         }
 
         override suspend fun renderOriginal(localMedia: LocalMedia): ImageBitmap? {

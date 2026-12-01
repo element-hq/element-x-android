@@ -431,9 +431,6 @@ class AttachmentsPreviewPresenter(
                 AttachmentsPreviewEvent.OpenMarkup -> {
                     val original = (attachments.getOrNull(currentIndex) as? Attachment.Media)?.localMedia ?: return
                     if (!canEditImage && !original.info.canEditImage()) return
-                    preprocessMediaJob?.cancel()
-                    preprocessMediaJob = null
-                    resetPreparedMedia(sendActionState)
                     coroutineScope.launch {
                         val size = attachmentImageEditor.normalizedSize(original)
                         if (size == null) {
@@ -441,14 +438,24 @@ class AttachmentsPreviewPresenter(
                             Timber.w("Markup: could not read the image size, not opening")
                             return@launch
                         }
-                        originalImageSize = size
                         val edits = attachmentsAndEdits[currentIndex].edits
-                        val restored = StrokeGeometry.of(edits, size).toDisplay(edits.strokes)
                         // Deliberately not the exported file: that one has the strokes burned in,
                         // and drawing them again on top would leave undo and clear with nothing to
                         // remove.
+                        val image = attachmentImageEditor.renderForMarkup(original, edits)
+                        if (image == null) {
+                            // An empty markup screen would have no image, nothing to draw on and no way out.
+                            Timber.w("Markup: could not decode the image, not opening")
+                            return@launch
+                        }
+                        // Only now is the screen certain to open, so the preview's work can be dropped.
+                        preprocessMediaJob?.cancel()
+                        preprocessMediaJob = null
+                        resetPreparedMedia(sendActionState)
+                        originalImageSize = size
+                        val restored = StrokeGeometry.of(edits, size).toDisplay(edits.strokes)
                         markupState = AttachmentMarkupState(
-                            image = attachmentImageEditor.renderForMarkup(original, edits),
+                            image = image,
                             markupState = MarkupState(initialStrokes = restored),
                             initialStrokes = restored,
                             initialColorFraction = markupColorFraction,
