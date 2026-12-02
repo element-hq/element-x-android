@@ -7,6 +7,7 @@
 
 package io.element.android.features.location.impl.live
 
+import androidx.annotation.VisibleForTesting
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -17,6 +18,7 @@ import dev.zacsweers.metro.SingleIn
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.SessionId
+import io.element.android.libraries.matrix.api.room.location.BeaconId
 import io.element.android.libraries.preferences.api.store.PreferenceDataStoreFactory
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
@@ -24,6 +26,16 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Instant
 
 private const val LIVE_LOCATION_EXPIRY_VALUE_SEPARATOR = "="
+
+/**
+ * A live location share persisted for a room.
+ * @param expiresAt the time at which the share ends.
+ * @param beaconId the id of the beacon, or null if it is not known (for instance for the entries persisted by older versions).
+ */
+data class PersistedLiveLocationShare(
+    val expiresAt: Instant,
+    val beaconId: BeaconId?,
+)
 
 /**
  * Persists the expiry of the live location shares started on this device, for every session,
@@ -43,17 +55,27 @@ class LiveLocationExpiryStore(
         }
     }
 
-    suspend fun getExpiries(sessionId: SessionId): Map<RoomId, Instant> = runCatchingExceptions {
+    suspend fun getShares(sessionId: SessionId): Map<RoomId, PersistedLiveLocationShare> = runCatchingExceptions {
         val serialized = store(sessionId).data.first()[liveLocationExpiriesKey].orEmpty()
         decode(serialized)
     }.onFailure { error ->
         Timber.e(error, "Failed to decode live location expiry payload")
     }.getOrDefault(emptyMap())
 
-    suspend fun setExpiry(sessionId: SessionId, roomId: RoomId, expiresAt: Instant): Result<Unit> = runCatchingExceptions {
+    @VisibleForTesting
+    suspend fun getExpiries(sessionId: SessionId): Map<RoomId, Instant> {
+        return getShares(sessionId).mapValues { (_, share) -> share.expiresAt }
+    }
+
+    suspend fun setExpiry(
+        sessionId: SessionId,
+        roomId: RoomId,
+        expiresAt: Instant,
+        beaconId: BeaconId? = null,
+    ): Result<Unit> = runCatchingExceptions {
         store(sessionId).edit { prefs ->
             val current = decode(prefs[liveLocationExpiriesKey].orEmpty())
-            prefs[liveLocationExpiriesKey] = encode(current + (roomId to expiresAt))
+            prefs[liveLocationExpiriesKey] = encode(current + (roomId to PersistedLiveLocationShare(expiresAt, beaconId)))
         }
     }
 
@@ -75,21 +97,38 @@ class LiveLocationExpiryStore(
         store(sessionId).edit { prefs -> prefs.clear() }
     }
 
-    private fun decode(serialized: Set<String>): Map<RoomId, Instant> {
-        return runCatchingExceptions {
-            serialized
-                .map { it.split(LIVE_LOCATION_EXPIRY_VALUE_SEPARATOR) }
-                .associate { values ->
+    /**
+     * The entries are encoded as `roomId=expiresAtMillis`, optionally followed by `=beaconId`.
+     * The beacon id is appended last so that the entries stay readable by the versions which do not know it.
+     * The malformed entries are skipped, so that they do not prevent the other ones from being read, nor erase them on the next write.
+     */
+    private fun decode(serialized: Set<String>): Map<RoomId, PersistedLiveLocationShare> {
+        return serialized
+            .mapNotNull { entry ->
+                runCatchingExceptions {
+                    val values = entry.split(LIVE_LOCATION_EXPIRY_VALUE_SEPARATOR, limit = 3)
                     val roomId = RoomId(values[0])
                     val expiresAtMillis = values[1].toLong()
-                    roomId to Instant.fromEpochMilliseconds(expiresAtMillis)
-                }
-        }.getOrDefault(emptyMap())
+                    val beaconId = values.getOrNull(2)?.let { BeaconId(it) }
+                    roomId to PersistedLiveLocationShare(Instant.fromEpochMilliseconds(expiresAtMillis), beaconId)
+                }.onFailure {
+                    Timber.e(it, "Skipping malformed live location expiry entry")
+                }.getOrNull()
+            }
+            .toMap()
     }
 
-    private fun encode(expiries: Map<RoomId, Instant>): Set<String> {
-        return expiries.entries.map { (roomId, expiresAt) ->
-            "${roomId.value}$LIVE_LOCATION_EXPIRY_VALUE_SEPARATOR${expiresAt.toEpochMilliseconds()}"
+    private fun encode(shares: Map<RoomId, PersistedLiveLocationShare>): Set<String> {
+        return shares.entries.map { (roomId, share) ->
+            buildString {
+                append(roomId.value)
+                append(LIVE_LOCATION_EXPIRY_VALUE_SEPARATOR)
+                append(share.expiresAt.toEpochMilliseconds())
+                share.beaconId?.let {
+                    append(LIVE_LOCATION_EXPIRY_VALUE_SEPARATOR)
+                    append(it.value)
+                }
+            }
         }.toSet()
     }
 }

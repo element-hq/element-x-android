@@ -138,7 +138,10 @@ interface MatrixClient {
     /** Notifies of membership changes the current user makes, so that callers can react to leaving or joining a room. */
     val roomMembershipObserver: RoomMembershipObserver
 
-    /** Emits updates about the live location beacons published by the current user. */
+    /**
+     * Emits updates about the live location beacons published by the current user.
+     * It is hot: the updates are received as soon as the collection has started, and the updates emitted before are not replayed.
+     */
     val ownBeaconInfoUpdates: Flow<BeaconInfoUpdate>
 
     /** Scans media content before it is displayed, or `null` when no content scanner is configured for this session. */
