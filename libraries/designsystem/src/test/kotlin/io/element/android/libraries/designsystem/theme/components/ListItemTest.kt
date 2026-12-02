@@ -11,10 +11,15 @@ package io.element.android.libraries.designsystem.theme.components
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
@@ -162,6 +167,51 @@ class ListItemTest : RobolectricTest() {
         onNodeWithText(TITLE).performClick()
         runOnIdle { assertEquals(1, clickCount) }
     }
+
+    @Test
+    fun `non clickable list item with a switch exposes its state without a click action`() = runAndroidComposeUiTest<ComponentActivity> {
+        setContent {
+            ListItem(
+                trailingContent = ListItemContent.Switch(checked = true),
+                content = { Text(TITLE) },
+            )
+        }
+        onNodeWithText(TITLE)
+            .assert(hasRole(Role.Switch))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.ToggleableState, ToggleableState.On))
+            .assert(hasNoClickAction())
+            .assertIsEnabled()
+    }
+
+    @Test
+    fun `non clickable list item with a radio button exposes its state without a click action`() = runAndroidComposeUiTest<ComponentActivity> {
+        setContent {
+            ListItem(
+                trailingContent = ListItemContent.RadioButton(selected = true),
+                content = { Text(TITLE) },
+            )
+        }
+        onNodeWithText(TITLE)
+            .assert(hasRole(Role.RadioButton))
+            .assertIsSelected()
+            .assert(hasNoClickAction())
+    }
+
+    @Test
+    fun `non clickable list item with a disabled checkbox is exposed as disabled`() = runAndroidComposeUiTest<ComponentActivity> {
+        setContent {
+            ListItem(
+                trailingContent = ListItemContent.Checkbox(checked = false, enabled = false),
+                content = { Text(TITLE) },
+            )
+        }
+        onNodeWithText(TITLE)
+            .assert(hasRole(Role.Checkbox))
+            .assert(hasNoClickAction())
+            .assertIsNotEnabled()
+    }
+
+    private fun hasNoClickAction() = SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick)
 
     private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
 
