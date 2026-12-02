@@ -33,6 +33,10 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
 import me.saket.telephoto.zoomable.EnabledZoomGestures
@@ -47,6 +51,7 @@ import kotlin.math.max
 fun MarkupCanvas(
     image: ImageBitmap,
     state: MarkupState,
+    contentDescription: String?,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -67,6 +72,7 @@ fun MarkupCanvas(
 
     Canvas(
         modifier = modifier
+            .imageSemantics(contentDescription)
             // ZoomOnly leaves one-finger drags alone, which is what frees them for drawing. The
             // transform applies to the whole canvas, so strokes ride along with the image and
             // ImageTransform.fit below keeps working in the untransformed space.
@@ -98,13 +104,14 @@ fun MarkupCanvas(
 fun MarkupImage(
     image: ImageBitmap,
     strokes: List<MarkupStroke>,
+    contentDescription: String?,
     modifier: Modifier = Modifier,
 ) {
     val imageSize = remember(image) { IntSize(image.width, image.height) }
     val longestSide = remember(imageSize) { max(imageSize.width, imageSize.height).toFloat() }
     val effects = remember(image) { MarkupEffects(image) }
 
-    Canvas(modifier = modifier) {
+    Canvas(modifier = modifier.imageSemantics(contentDescription)) {
         drawMarkupScene(
             image = image,
             transform = ImageTransform.fit(size, imageSize),
@@ -115,6 +122,16 @@ fun MarkupImage(
         )
     }
 }
+
+private fun Modifier.imageSemantics(contentDescription: String?): Modifier =
+    if (contentDescription == null) {
+        this
+    } else {
+        semantics {
+            this.contentDescription = contentDescription
+            role = Role.Image
+        }
+    }
 
 /** One place where image and strokes meet, so a preview can't drift from the canvas or the export. */
 private fun DrawScope.drawMarkupScene(
