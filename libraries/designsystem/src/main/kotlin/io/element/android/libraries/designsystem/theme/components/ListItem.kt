@@ -154,7 +154,11 @@ fun ListItem(
     androidx.compose.material3.ListItem(
         modifier = if (onClick != null) {
             Modifier
-                .clickable(enabled = enabled || alwaysClickable, onClick = onClick)
+                .clickable(
+                    enabled = enabled || alwaysClickable,
+                    role = (trailingContent ?: leadingContent).clickableRole(),
+                    onClick = onClick,
+                )
                 .then(modifier)
         } else {
             modifier
@@ -172,6 +176,21 @@ fun ListItem(
         elevation = ListItemDefaults.elevation(elevation = 0.dp),
         content = decoratedContent,
     )
+}
+
+/**
+ * Role to expose for the clickable list item. Checkbox, Switch and RadioButton contents get their role from [withAccessibilityModifier].
+ */
+private fun ListItemContent?.clickableRole(): Role? = when (this) {
+    is ListItemContent.Checkbox,
+    is ListItemContent.Switch,
+    is ListItemContent.RadioButton -> null
+    ListItemContent.Badge,
+    is ListItemContent.Custom,
+    is ListItemContent.Icon,
+    is ListItemContent.Text,
+    is ListItemContent.Counter,
+    null -> Role.Button
 }
 
 private fun Modifier.withAccessibilityModifier(
