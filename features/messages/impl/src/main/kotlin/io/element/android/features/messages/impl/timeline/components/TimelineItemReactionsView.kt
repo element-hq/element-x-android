@@ -25,10 +25,13 @@ import io.element.android.features.messages.impl.R
 import io.element.android.features.messages.impl.timeline.aTimelineItemReactions
 import io.element.android.features.messages.impl.timeline.model.AggregatedReaction
 import io.element.android.features.messages.impl.timeline.model.TimelineItemReactions
+import io.element.android.features.messages.impl.timeline.reactioneffect.LocalReactionEffectTrigger
+import io.element.android.features.messages.impl.timeline.reactioneffect.reactionEffectOrigin
 import io.element.android.libraries.architecture.coverage.ExcludeFromCoverage
 import io.element.android.libraries.designsystem.icons.CompoundDrawables
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
+import io.element.android.libraries.matrix.api.timeline.item.event.EventOrTransactionId
 import kotlinx.collections.immutable.ImmutableList
 
 @Composable
@@ -40,7 +43,9 @@ fun TimelineItemReactionsView(
     onReactionLongClick: (emoji: String) -> Unit,
     onMoreReactionsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    eventOrTransactionId: EventOrTransactionId? = null,
 ) {
+    val reactionEffectTrigger = LocalReactionEffectTrigger.current
     var expanded: Boolean by rememberSaveable { mutableStateOf(false) }
     TimelineItemReactionsView(
         modifier = modifier.semantics {
@@ -54,6 +59,8 @@ fun TimelineItemReactionsView(
         onReactionLongClick = onReactionLongClick,
         onMoreReactionsClick = onMoreReactionsClick,
         onToggleExpandClick = { expanded = !expanded },
+        pendingEffectReactionKey = reactionEffectTrigger?.pendingReactionKey(eventOrTransactionId),
+        reactionEffectModifier = reactionEffectTrigger?.let { Modifier.reactionEffectOrigin(it) } ?: Modifier,
     )
 }
 
@@ -67,7 +74,9 @@ private fun TimelineItemReactionsView(
     onReactionLongClick: (emoji: String) -> Unit,
     onMoreReactionsClick: () -> Unit,
     onToggleExpandClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    reactionEffectModifier: Modifier = Modifier,
+    pendingEffectReactionKey: String? = null,
 ) {
     // In LTR languages we want an incoming message's reactions to be LTR and outgoing to be RTL.
     // For RTL languages it should be the opposite.
@@ -116,6 +125,8 @@ private fun TimelineItemReactionsView(
                 reactions.forEach { reaction ->
                     CompositionLocalProvider(LocalLayoutDirection provides currentLayout) {
                         MessagesReactionButton(
+                            // Plays the particle effect of a reaction the user just added from its pill.
+                            modifier = if (reaction.key == pendingEffectReactionKey) reactionEffectModifier else Modifier,
                             content = MessagesReactionsButtonContent.Reaction(reaction = reaction),
                             onClick = {
                                 // Always allow user to redact their own reactions

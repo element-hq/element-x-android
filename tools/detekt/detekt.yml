@@ -271,6 +271,7 @@ Compose:
     allowedCompositionLocals:
       - LocalCompoundColors
       - LocalEventContentValidationState
+      - LocalReactionEffectTrigger
       - LocalSnackbarDispatcher
       - LocalCameraPositionState
       - LocalMapTilerConfig

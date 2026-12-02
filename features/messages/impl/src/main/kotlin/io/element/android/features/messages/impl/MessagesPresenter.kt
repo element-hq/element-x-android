@@ -64,6 +64,8 @@ import io.element.android.features.messages.impl.timeline.model.event.TimelineIt
 import io.element.android.features.messages.impl.timeline.model.event.captionOrNull
 import io.element.android.features.messages.impl.timeline.model.event.htmlCaptionOrNull
 import io.element.android.features.messages.impl.timeline.protection.TimelineProtectionState
+import io.element.android.features.messages.impl.timeline.reactioneffect.PendingReactionEffect
+import io.element.android.features.messages.impl.timeline.reactioneffect.ReactionEffectType
 import io.element.android.features.messages.impl.timeline.selectedEventIdsInTimelineOrder
 import io.element.android.features.messages.impl.voicemessages.composer.DefaultVoiceMessageComposerPresenter
 import io.element.android.features.roomcall.api.RoomCallState
@@ -109,12 +111,14 @@ import io.element.android.services.analytics.api.AnalyticsService
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Duration.Companion.seconds
 
 @AssistedInject
 class MessagesPresenter(
@@ -258,6 +262,16 @@ class MessagesPresenter(
 
         val redactEventAction = remember { mutableStateOf<AsyncAction<Unit>>(AsyncAction.Uninitialized) }
 
+        val pendingReactionEffect = remember { mutableStateOf<PendingReactionEffect?>(null) }
+        LaunchedEffect(pendingReactionEffect.value) {
+            if (pendingReactionEffect.value != null) {
+                // Otherwise a reaction that never shows up on screen (failed to send, scrolled away)
+                // would play its effect whenever its pill is next displayed.
+                delay(PENDING_REACTION_EFFECT_TIMEOUT)
+                pendingReactionEffect.value = null
+            }
+        }
+
         fun handleEvent(event: MessagesEvent) {
             when (event) {
                 is MessagesEvent.HandleAction -> {
@@ -294,7 +308,10 @@ class MessagesPresenter(
                     redactEventAction.value = AsyncAction.Uninitialized
                 }
                 is MessagesEvent.ToggleReaction -> {
-                    localCoroutineScope.toggleReaction(event.emoji, event.eventOrTransactionId)
+                    localCoroutineScope.toggleReaction(event.emoji, event.eventOrTransactionId, pendingReactionEffect)
+                }
+                MessagesEvent.ReactionEffectConsumed -> {
+                    pendingReactionEffect.value = null
                 }
                 is MessagesEvent.InviteDialogDismissed -> {
                     hasDismissedInviteDialog = true
@@ -374,6 +391,7 @@ class MessagesPresenter(
                 timelineState.timelineMode !is Timeline.Mode.Thread &&
                 !timelineState.isSelectionModeActive,
             redactEventAction = redactEventAction.value,
+            pendingReactionEffect = pendingReactionEffect.value,
             eventSink = ::handleEvent,
         )
     }
@@ -511,9 +529,16 @@ class MessagesPresenter(
     private fun CoroutineScope.toggleReaction(
         emoji: String,
         eventOrTransactionId: EventOrTransactionId,
+        pendingReactionEffect: MutableState<PendingReactionEffect?>,
     ) = launch(dispatchers.io) {
         timelineController.invokeOnCurrentTimeline {
             toggleReaction(emoji, eventOrTransactionId)
+                .onSuccess { added ->
+                    val effectType = ReactionEffectType.forReactionKey(emoji)
+                    if (added && effectType != null) {
+                        pendingReactionEffect.value = PendingReactionEffect(eventOrTransactionId, emoji, effectType)
+                    }
+                }
                 .flatMap { added -> if (added) addRecentEmoji(emoji) else Result.success(Unit) }
                 .onFailure { Timber.e(it) }
         }
@@ -709,3 +734,5 @@ class MessagesPresenter(
         }
     }
 }
+
+private val PENDING_REACTION_EFFECT_TIMEOUT = 2.seconds

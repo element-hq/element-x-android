@@ -11,6 +11,7 @@
 package io.element.android.features.messages.impl
 
 import androidx.lifecycle.Lifecycle
+import app.cash.turbine.Event
 import com.google.common.truth.Truth.assertThat
 import im.vector.app.features.analytics.plan.PinUnpinAction
 import io.element.android.features.location.test.FakeActiveLiveLocationShareManager
@@ -45,6 +46,8 @@ import io.element.android.features.messages.impl.timeline.model.event.aTimelineI
 import io.element.android.features.messages.impl.timeline.model.event.aTimelineItemPollContent
 import io.element.android.features.messages.impl.timeline.model.event.aTimelineItemTextContent
 import io.element.android.features.messages.impl.timeline.protection.aTimelineProtectionState
+import io.element.android.features.messages.impl.timeline.reactioneffect.PendingReactionEffect
+import io.element.android.features.messages.impl.timeline.reactioneffect.ReactionEffectType
 import io.element.android.features.messages.test.timeline.FakeHtmlConverterProvider
 import io.element.android.features.messages.test.timeline.voicemessages.composer.FakeDefaultVoiceMessageComposerPresenterFactory
 import io.element.android.features.roomcall.api.aStandByCallState
@@ -126,6 +129,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -311,6 +315,90 @@ class MessagesPresenterTest {
                 )
             skipItems(1)
             addRecentEmoji.assertions().isCalledOnce().with(value("👍"))
+        }
+    }
+
+    @Test
+    fun `present - adding a reaction with an effect makes it pending until consumed`() = runTest {
+        val timeline = FakeTimeline().apply {
+            toggleReactionLambda = { _, _ -> Result.success(true) }
+        }
+        val presenter = createMessagesPresenter(
+            timeline = timeline,
+            joinedRoom = FakeJoinedRoom(
+                baseRoom = FakeBaseRoom(roomPermissions = roomPermissions()),
+                liveTimeline = timeline,
+                typingNoticeResult = { Result.success(Unit) },
+            ),
+            addRecentEmoji = AddRecentEmoji { Result.success(Unit) },
+            coroutineDispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true),
+        )
+        presenter.testWithLifecycleOwner {
+            skipItems(1)
+            val initialState = awaitItem()
+            assertThat(initialState.pendingReactionEffect).isNull()
+            initialState.eventSink(MessagesEvent.ToggleReaction("❤️", AN_EVENT_ID.toEventOrTransactionId()))
+            val pendingState = awaitItem()
+            assertThat(pendingState.pendingReactionEffect).isEqualTo(
+                PendingReactionEffect(
+                    eventOrTransactionId = AN_EVENT_ID.toEventOrTransactionId(),
+                    key = "❤️",
+                    type = ReactionEffectType.forReactionKey("❤️")!!,
+                )
+            )
+            pendingState.eventSink(MessagesEvent.ReactionEffectConsumed)
+            assertThat(awaitItem().pendingReactionEffect).isNull()
+        }
+    }
+
+    @Test
+    fun `present - a pending reaction effect expires if it is never played`() = runTest {
+        val timeline = FakeTimeline().apply {
+            toggleReactionLambda = { _, _ -> Result.success(true) }
+        }
+        val presenter = createMessagesPresenter(
+            timeline = timeline,
+            joinedRoom = FakeJoinedRoom(
+                baseRoom = FakeBaseRoom(roomPermissions = roomPermissions()),
+                liveTimeline = timeline,
+                typingNoticeResult = { Result.success(Unit) },
+            ),
+            addRecentEmoji = AddRecentEmoji { Result.success(Unit) },
+            coroutineDispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true),
+        )
+        presenter.testWithLifecycleOwner {
+            skipItems(1)
+            awaitItem().eventSink(MessagesEvent.ToggleReaction("🎉", AN_EVENT_ID.toEventOrTransactionId()))
+            assertThat(awaitItem().pendingReactionEffect?.type).isEqualTo(ReactionEffectType.Confetti)
+            advanceTimeBy(1.seconds)
+            expectNoEvents()
+            advanceTimeBy(1.5.seconds)
+            assertThat(awaitItem().pendingReactionEffect).isNull()
+        }
+    }
+
+    @Test
+    fun `present - removing a reaction or adding one without an effect doesn't make an effect pending`() = runTest {
+        val timeline = FakeTimeline().apply {
+            // ❤️ is removed, 👍 added.
+            toggleReactionLambda = { emoji, _ -> Result.success(emoji == "👍") }
+        }
+        val presenter = createMessagesPresenter(
+            timeline = timeline,
+            joinedRoom = FakeJoinedRoom(
+                baseRoom = FakeBaseRoom(roomPermissions = roomPermissions()),
+                liveTimeline = timeline,
+                typingNoticeResult = { Result.success(Unit) },
+            ),
+            addRecentEmoji = AddRecentEmoji { Result.success(Unit) },
+            coroutineDispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true),
+        )
+        presenter.testWithLifecycleOwner {
+            val initialState = awaitItem()
+            initialState.eventSink(MessagesEvent.ToggleReaction("❤️", AN_EVENT_ID.toEventOrTransactionId()))
+            initialState.eventSink(MessagesEvent.ToggleReaction("👍", AN_EVENT_ID.toEventOrTransactionId()))
+            advanceUntilIdle()
+            assertThat(cancelAndConsumeRemainingEvents().none { (it as? Event.Item)?.value?.pendingReactionEffect != null }).isTrue()
         }
     }
 
