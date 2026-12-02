@@ -54,5 +54,4 @@ class MarkupState(
 object MarkupDefaults {
     val Tool: MarkupTool = MarkupTool.Pen(Color.Black)
     val BrushWidth = 16.dp
-    val BrushWidths = listOf(4.dp, BrushWidth, 40.dp)
 }
