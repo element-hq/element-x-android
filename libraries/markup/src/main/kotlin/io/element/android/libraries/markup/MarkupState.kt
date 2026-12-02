@@ -7,6 +7,7 @@
 
 package io.element.android.libraries.markup
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.dp
 @Stable
 class MarkupState(
     initialStrokes: List<MarkupStroke> = emptyList(),
+    initialIsDrawing: Boolean = false,
 ) {
     var strokes by mutableStateOf(initialStrokes)
         private set
@@ -27,7 +29,7 @@ class MarkupState(
     var brushWidth: Dp by mutableStateOf(MarkupDefaults.BrushWidth)
 
     /** True while a gesture is in progress, so the screen can hide its chrome. */
-    var isDrawing: Boolean by mutableStateOf(false)
+    var isDrawing: Boolean by mutableStateOf(initialIsDrawing)
         internal set
 
     val canUndo: Boolean get() = strokes.isNotEmpty()
@@ -35,6 +37,10 @@ class MarkupState(
     internal fun commit(stroke: MarkupStroke) {
         strokes = strokes + stroke
     }
+
+    /** The canvas is the only real caller; tests need a way in without a gesture. */
+    @VisibleForTesting
+    fun commitForTest(stroke: MarkupStroke) = commit(stroke)
 
     fun undo() {
         strokes = strokes.dropLast(1)
