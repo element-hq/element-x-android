@@ -156,7 +156,8 @@ fun ListItem(
             .listItemClickable(
                 leadingContent = leadingContent,
                 trailingContent = trailingContent,
-                enabled = enabled || alwaysClickable,
+                enabled = enabled,
+                alwaysClickable = alwaysClickable,
                 onClick = onClick,
             )
             .then(modifier),
@@ -179,6 +180,7 @@ private fun Modifier.listItemClickable(
     leadingContent: ListItemContent?,
     trailingContent: ListItemContent?,
     enabled: Boolean,
+    alwaysClickable: Boolean,
     onClick: (() -> Unit)?,
 ): Modifier {
     val controlContent = listOf(trailingContent, leadingContent).firstOrNull {
@@ -190,7 +192,7 @@ private fun Modifier.listItemClickable(
                 Modifier.toggleable(
                     value = controlContent.checked,
                     role = Role.Checkbox,
-                    enabled = controlContent.enabled && enabled,
+                    enabled = alwaysClickable || controlContent.enabled && enabled,
                     onValueChange = { onClick?.invoke() }
                 )
             }
@@ -198,7 +200,7 @@ private fun Modifier.listItemClickable(
                 Modifier.toggleable(
                     value = controlContent.checked,
                     role = Role.Switch,
-                    enabled = controlContent.enabled && enabled,
+                    enabled = alwaysClickable || controlContent.enabled && enabled,
                     onValueChange = { onClick?.invoke() }
                 )
             }
@@ -206,7 +208,7 @@ private fun Modifier.listItemClickable(
                 Modifier.selectable(
                     selected = controlContent.selected,
                     role = Role.RadioButton,
-                    enabled = controlContent.enabled && enabled,
+                    enabled = alwaysClickable || controlContent.enabled && enabled,
                     onClick = { onClick?.invoke() }
                 )
             }
@@ -217,7 +219,7 @@ private fun Modifier.listItemClickable(
             is ListItemContent.Counter,
             null -> if (onClick != null) {
                 Modifier.clickable(
-                    enabled = enabled,
+                    enabled = enabled || alwaysClickable,
                     role = Role.Button,
                     onClick = onClick,
                 )

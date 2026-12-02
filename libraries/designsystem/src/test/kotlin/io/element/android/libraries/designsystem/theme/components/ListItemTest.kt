@@ -147,6 +147,22 @@ class ListItemTest : RobolectricTest() {
         runOnIdle { assertEquals(0, clickCount) }
     }
 
+    @Test
+    fun `clicking an always clickable list item with a disabled control invokes the callback`() = runAndroidComposeUiTest<ComponentActivity> {
+        var clickCount = 0
+        setContent {
+            ListItem(
+                trailingContent = ListItemContent.Checkbox(checked = false, enabled = false),
+                enabled = false,
+                alwaysClickable = true,
+                onClick = { clickCount++ },
+                content = { Text(TITLE) },
+            )
+        }
+        onNodeWithText(TITLE).performClick()
+        runOnIdle { assertEquals(1, clickCount) }
+    }
+
     private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
 
     private companion object {
