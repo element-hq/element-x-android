@@ -13,6 +13,8 @@ android {
 }
 
 dependencies {
+    implementation(libs.telephoto.zoomableimage)
+
     implementation(projects.libraries.designsystem)
 
     testImplementation(libs.test.junit)
