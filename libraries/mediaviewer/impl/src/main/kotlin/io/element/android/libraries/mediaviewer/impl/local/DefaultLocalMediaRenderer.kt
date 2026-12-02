@@ -10,6 +10,7 @@ package io.element.android.libraries.mediaviewer.impl.local
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -27,7 +28,7 @@ class DefaultLocalMediaRenderer(
     private val audioFocus: AudioFocus,
 ) : LocalMediaRenderer {
     @Composable
-    override fun Render(localMedia: LocalMedia) {
+    override fun Render(localMedia: LocalMedia, onDisplayed: (LocalMedia) -> Unit) {
         val localMediaViewState = rememberLocalMediaViewState(
             zoomableState = rememberZoomableState(
                 zoomSpec = ZoomSpec(maxZoomFactor = 4f, overzoomEffect = OverzoomEffect.NoLimits)
@@ -44,5 +45,9 @@ class DefaultLocalMediaRenderer(
             onClick = {},
             onOpenWith = null,
         )
+        val isReady = localMediaViewState.isReady
+        LaunchedEffect(localMedia.uri, isReady) {
+            if (isReady) onDisplayed(localMedia)
+        }
     }
 }

@@ -8,6 +8,7 @@
 
 package io.element.android.features.messages.impl.attachments.preview
 
+import android.net.Uri
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.NormalizedCropRect
 
 sealed interface AttachmentsPreviewEvent {
@@ -28,4 +29,7 @@ sealed interface AttachmentsPreviewEvent {
     data class UpdateImageCropRect(val cropRect: NormalizedCropRect) : AttachmentsPreviewEvent
     data object ClearImageEditError : AttachmentsPreviewEvent
     data class SetCurrentCarouselIndex(val index: Int) : AttachmentsPreviewEvent
+
+    /** The preview is actually showing this file, so an editor covering it can be dismissed. */
+    data class MediaDisplayed(val uri: Uri) : AttachmentsPreviewEvent
 }

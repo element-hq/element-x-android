@@ -8,6 +8,7 @@
 
 package io.element.android.features.messages.impl.attachments.preview
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -60,8 +61,10 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.File
 
@@ -107,6 +110,8 @@ class AttachmentsPreviewPresenter(
         }
         var canEditImage by remember { mutableStateOf(false) }
         var editorSession by remember { mutableStateOf<EditorSession?>(null) }
+        // What the preview last reported as on screen, so an editor can hand over without a flicker.
+        var displayedUri by remember { mutableStateOf<Uri?>(null) }
         // Outlives a markup session, so the picker resumes where it was left.
         var markupColorFraction by remember { mutableFloatStateOf(DEFAULT_MARKUP_COLOR_FRACTION) }
         var isApplyingImageEdits by remember { mutableStateOf(false) }
@@ -262,6 +267,11 @@ class AttachmentsPreviewPresenter(
                         attachmentsAndEdits = attachmentsAndEdits.toMutableList().also {
                             it[currentIndex] = AttachmentAndEdits(originalAttachment.copy(localMedia = editedMedia.localMedia), edits)
                         }.toImmutableList()
+                        // Hand over only once the preview is showing the edited file: it keeps the
+                        // image it decoded before the edit on screen until the new one is ready.
+                        withTimeoutOrNull(MEDIA_HANDOVER_TIMEOUT) {
+                            snapshotFlow { displayedUri }.first { it == editedMedia.localMedia.uri }
+                        }
                         editorSession = null
                         resetPreparedMedia(sendActionState)
                     },
@@ -446,6 +456,9 @@ class AttachmentsPreviewPresenter(
                 is AttachmentsPreviewEvent.SetCurrentCarouselIndex -> {
                     currentIndex = event.index
                 }
+                is AttachmentsPreviewEvent.MediaDisplayed -> {
+                    displayedUri = event.uri
+                }
             }
         }
 
@@ -597,6 +610,9 @@ class AttachmentsPreviewPresenter(
         }
     )
 }
+
+/** A load that never reports back must not strand the user in the editor. */
+private const val MEDIA_HANDOVER_TIMEOUT = 2_000L
 
 /** Red: the bottom of the gradient, and a sensible first pen colour. */
 private const val DEFAULT_MARKUP_COLOR_FRACTION = 1f
