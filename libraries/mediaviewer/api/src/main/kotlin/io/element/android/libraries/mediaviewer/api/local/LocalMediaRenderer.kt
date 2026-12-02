@@ -18,7 +18,9 @@ interface LocalMediaRenderer {
      * Draws the media, filling the space it is given.
      *
      * @param localMedia the file to display, along with what is known about its type.
+     * @param onDisplayed called once [localMedia] is actually on screen, not merely requested. A
+     * caller swapping the file underneath can wait for this instead of showing the previous one.
      */
     @Composable
-    fun Render(localMedia: LocalMedia)
+    fun Render(localMedia: LocalMedia, onDisplayed: (LocalMedia) -> Unit = {})
 }

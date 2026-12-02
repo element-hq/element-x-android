@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -400,7 +401,13 @@ private fun AttachmentPreviewContent(
                         val attachment = state.attachments[page]
                         when (attachment) {
                             is Attachment.Media -> {
-                                localMediaRenderer.Render(attachment.localMedia)
+                                // Keyed on the file: applying an edit swaps it, and a reused renderer
+                                // would keep the pre-edit image on screen while the new one decodes.
+                                key(attachment.localMedia.uri) {
+                                    localMediaRenderer.Render(attachment.localMedia) {
+                                        state.eventSink(AttachmentsPreviewEvent.MediaDisplayed(it.uri))
+                                    }
+                                }
                             }
                         }
                     }
@@ -439,7 +446,11 @@ private fun AttachmentPreviewContent(
                 val firstAttachment = state.attachments.first()
                 when (firstAttachment) {
                     is Attachment.Media -> {
-                        localMediaRenderer.Render(firstAttachment.localMedia)
+                        key(firstAttachment.localMedia.uri) {
+                            localMediaRenderer.Render(firstAttachment.localMedia) {
+                                state.eventSink(AttachmentsPreviewEvent.MediaDisplayed(it.uri))
+                            }
+                        }
                     }
                 }
             }

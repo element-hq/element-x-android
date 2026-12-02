@@ -600,11 +600,32 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
 
             rotatedState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
             assertThat(awaitItem().isApplyingImageEdits).isTrue()
+            // The view reports the edited file on screen; the editor only closes once it has.
+            rotatedState.eventSink(AttachmentsPreviewEvent.MediaDisplayed(editedUri))
 
-            val appliedState = awaitItem()
+            val appliedState = consumeItemsUntilPredicate { it.imageEditorState == null }.last()
             assertThat((appliedState.attachments.first() as Attachment.Media).localMedia.uri).isEqualTo(editedUri)
-            assertThat(appliedState.imageEditorState).isNull()
             assertThat(appliedState.isApplyingImageEdits).isFalse()
+        }
+    }
+
+    @Test
+    fun `present - the editor hands over even if the preview never reports the edited file`() = runTest {
+        val presenter = createAttachmentsPreviewPresenter(displayMediaQualitySelectorViews = true)
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+            initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
+            val editorState = awaitItem()
+            editorState.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft)
+            val rotatedState = awaitItem()
+
+            rotatedState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
+            // No MediaDisplayed ever arrives: a load that fails must not strand the user in the editor.
+            advanceUntilIdle()
+
+            assertThat(awaitLastSequentialItem().imageEditorState).isNull()
         }
     }
 
@@ -1165,10 +1186,10 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             markupOpen.eventSink(AttachmentsPreviewEvent.ApplyMarkup)
 
             assertThat(awaitItem().isApplyingImageEdits).isTrue()
+            markupOpen.eventSink(AttachmentsPreviewEvent.MediaDisplayed(editedUri))
 
-            val applied = awaitItem()
+            val applied = consumeItemsUntilPredicate { it.markupState == null }.last()
             assertThat((applied.attachments.first() as Attachment.Media).localMedia.uri).isEqualTo(editedUri)
-            assertThat(applied.markupState).isNull()
             assertThat(exportedEdits.single().strokes).hasSize(1)
             cancelAndIgnoreRemainingEvents()
         }
