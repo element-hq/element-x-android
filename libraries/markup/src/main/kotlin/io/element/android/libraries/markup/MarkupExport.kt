@@ -19,14 +19,17 @@ import kotlin.math.max
 /**
  * Draws [strokes] onto this canvas at [source]'s resolution.
  *
- * The caller owns both the canvas and its bitmap. [source] must be the *clean* image: it sizes the
- * strokes and feeds the blur, so passing the bitmap being drawn into would let a blur stroke sample
- * the pen ink already laid down, which the on-screen canvas never does.
+ * The caller owns both the canvas and its bitmap. [source] sizes the strokes and feeds the blur,
+ * and may be the bitmap being drawn into: the blur samples it below, before any ink lands.
  */
 fun Canvas.drawMarkup(strokes: List<MarkupStroke>, source: ImageBitmap) {
     if (strokes.isEmpty()) return
     val longestSide = max(source.width, source.height).toFloat()
     val effects = MarkupEffects(source)
+    // Snapshots the clean image while it still is one, rather than on the first blur stroke.
+    if (strokes.any { it.tool == MarkupTool.Blur }) {
+        effects.brushFor(MarkupTool.Blur)
+    }
     val bounds = Size(source.width.toFloat(), source.height.toFloat())
     val paint = Paint().apply {
         isAntiAlias = true
