@@ -41,8 +41,10 @@ class VacuumDatabaseWorker(
 
     override suspend fun doWork(): Result {
         if (buildVersionSdkIntProvider.isAtLeast(Build.VERSION_CODES.CINNAMON_BUN)) {
-            Timber.w("Skipping database vacuuming on Android 17+, as this can cause the app to be killed by the system due to excessive memory usage. " +
-                "See https://developer.android.com/about/versions/17/behavior-changes-17")
+            Timber.w(
+                "Skipping database vacuuming on Android 17+, as this can cause the app to be killed by the system due to excessive memory usage. " +
+                "See https://developer.android.com/about/versions/17/behavior-changes-all#app-memory-limits"
+            )
             return Result.success()
         }
 
