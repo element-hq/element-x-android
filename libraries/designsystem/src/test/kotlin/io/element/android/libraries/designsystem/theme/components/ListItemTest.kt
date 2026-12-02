@@ -16,10 +16,12 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.libraries.designsystem.components.list.ListItemContent
 import io.element.android.tests.testutils.robolectric.RobolectricTest
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ListItemTest : RobolectricTest() {
@@ -79,6 +81,70 @@ class ListItemTest : RobolectricTest() {
             )
         }
         onNodeWithText(TITLE).assert(hasRole(Role.RadioButton))
+    }
+
+    @Test
+    fun `clickable list item with a leading checkbox and a trailing icon is exposed as a checkbox`() = runAndroidComposeUiTest<ComponentActivity> {
+        setContent {
+            ListItem(
+                leadingContent = ListItemContent.Checkbox(checked = true),
+                trailingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.ChevronRight())),
+                onClick = {},
+                content = { Text(TITLE) },
+            )
+        }
+        onNodeWithText(TITLE).assert(hasRole(Role.Checkbox))
+    }
+
+    @Test
+    fun `clickable list item with a leading radio button and a trailing icon is exposed as a radio button`() = runAndroidComposeUiTest<ComponentActivity> {
+        setContent {
+            ListItem(
+                leadingContent = ListItemContent.RadioButton(selected = true),
+                trailingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.ChevronRight())),
+                onClick = {},
+                content = { Text(TITLE) },
+            )
+        }
+        onNodeWithText(TITLE).assert(hasRole(Role.RadioButton))
+    }
+
+    @Test
+    fun `clicking a list item invokes the callback once`() {
+        listOf(
+            null,
+            ListItemContent.Text("Trailing"),
+            ListItemContent.Switch(checked = true),
+            ListItemContent.Checkbox(checked = true),
+            ListItemContent.RadioButton(selected = true),
+        ).forEach { trailingContent ->
+            runAndroidComposeUiTest<ComponentActivity> {
+                var clickCount = 0
+                setContent {
+                    ListItem(
+                        trailingContent = trailingContent,
+                        onClick = { clickCount++ },
+                        content = { Text(TITLE) },
+                    )
+                }
+                onNodeWithText(TITLE).performClick()
+                runOnIdle { assertEquals("Click count for $trailingContent", 1, clickCount) }
+            }
+        }
+    }
+
+    @Test
+    fun `clicking a list item with a disabled control does not invoke the callback`() = runAndroidComposeUiTest<ComponentActivity> {
+        var clickCount = 0
+        setContent {
+            ListItem(
+                trailingContent = ListItemContent.Checkbox(checked = false, enabled = false),
+                onClick = { clickCount++ },
+                content = { Text(TITLE) },
+            )
+        }
+        onNodeWithText(TITLE).performClick()
+        runOnIdle { assertEquals(0, clickCount) }
     }
 
     private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
