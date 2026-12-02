@@ -153,7 +153,7 @@ fun ListItem(
 
     androidx.compose.material3.ListItem(
         modifier = Modifier
-            .withAccessibilityModifier(
+            .listItemClickable(
                 leadingContent = leadingContent,
                 trailingContent = trailingContent,
                 enabled = enabled || alwaysClickable,
@@ -175,7 +175,7 @@ fun ListItem(
  * If the leading or trailing content is a Checkbox, Switch or RadioButton, the item gets the role and state of this control
  * (the trailing content takes precedence). Otherwise, a clickable item is exposed as a button.
  */
-private fun Modifier.withAccessibilityModifier(
+private fun Modifier.listItemClickable(
     leadingContent: ListItemContent?,
     trailingContent: ListItemContent?,
     enabled: Boolean,
