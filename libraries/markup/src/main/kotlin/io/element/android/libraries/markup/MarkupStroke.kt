@@ -63,8 +63,12 @@ internal fun List<Offset>.toSmoothedPath(longestSide: Float): Path {
     val path = Path()
     val first = points.firstOrNull() ?: return path
     path.moveTo(first.x, first.y)
-    // Zero-length segment so a tap paints a round-capped dot.
-    path.lineTo(first.x + DOT_EPSILON, first.y)
+    if (points.size == 1) {
+        // Zero-length segment so a tap paints a round-capped dot. Only a tap: on a real stroke
+        // this spur runs across the line and the stroker renders the cusp as a detached blob.
+        path.lineTo(first.x + DOT_EPSILON, first.y)
+        return path
+    }
     for (index in 1 until points.size) {
         val previous = points[index - 1]
         val point = points[index]
