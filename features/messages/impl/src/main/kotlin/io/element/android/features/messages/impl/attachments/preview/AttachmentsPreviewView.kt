@@ -15,8 +15,8 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -171,16 +171,20 @@ fun AttachmentsPreviewView(
         }
     }
 
-    val imageEditorVisibility = remember { MutableTransitionState(false) }
-    imageEditorVisibility.targetState = state.editorSession is EditorSession.Crop
-    val markupVisibility = remember { MutableTransitionState(false) }
-    markupVisibility.targetState = state.editorSession is EditorSession.Markup
+    val editorTransition = updateTransition(
+        targetState = when (state.editorSession) {
+            is EditorSession.Crop -> OpenEditor.Crop
+            is EditorSession.Markup -> OpenEditor.Markup
+            null -> null
+        },
+        label = "editor",
+    )
     // True until an editor has finished fading out, so a tap mid-animation can't reach the preview.
-    val isEditing = imageEditorVisibility.isVisibleOrAnimating() || markupVisibility.isVisibleOrAnimating()
+    val isEditing = editorTransition.currentState != null || editorTransition.targetState != null
     // Where the image is heading, which flips the moment an editor starts closing. The shared
     // element needs the preview's half back as the animation *starts*, or the return has no
     // destination bounds to grow into.
-    val isEditorOpening = imageEditorVisibility.targetState || markupVisibility.targetState
+    val isEditorOpening = editorTransition.targetState != null
 
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -250,8 +254,8 @@ fun AttachmentsPreviewView(
             val lastImageEditorState = rememberLastNonNull(state.imageEditorState)
             val lastMarkupState = rememberLastNonNull(state.markupState)
 
-            AnimatedVisibility(
-                visibleState = imageEditorVisibility,
+            editorTransition.AnimatedVisibility(
+                visible = { it == OpenEditor.Crop },
                 enter = EnterTransition.None,
                 exit = ExitTransition.None,
             ) {
@@ -272,8 +276,8 @@ fun AttachmentsPreviewView(
                     )
                 }
             }
-            AnimatedVisibility(
-                visibleState = markupVisibility,
+            editorTransition.AnimatedVisibility(
+                visible = { it == OpenEditor.Markup },
                 enter = EnterTransition.None,
                 exit = ExitTransition.None,
             ) {
@@ -741,6 +745,8 @@ internal fun GalleryCarouselPill(
     }
 }
 
+private enum class OpenEditor { Crop, Markup }
+
 /** Hidden from screen readers and deaf to touches, for a screen something else is covering. */
 private fun Modifier.inert(): Modifier = this
     .clearAndSetSemantics { }
@@ -762,9 +768,6 @@ private fun <T : Any> rememberLastNonNull(value: T?): T? {
     }
     return holder.value
 }
-
-/** Visible, or still animating towards or away from it. */
-private fun MutableTransitionState<Boolean>.isVisibleOrAnimating(): Boolean = currentState || targetState
 
 /**
  * The preview's half of the shared image. It is always composed — it stays behind the editors — so
