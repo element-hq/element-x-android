@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +55,7 @@ private val ColorBarWidth = 16.dp
 private val ColorBarHeight = 241.dp
 private val ColorBarThumbWidth = 33.dp
 private val ColorBarThumbHeight = 8.dp
+internal val ColorBarEndPadding = 4.dp
 
 /**
  * The gradient the thumb picks from, lifted from the Figma frame so the bar you see and the colour
@@ -98,7 +100,7 @@ internal fun MarkupColorBar(
 
     Box(
         modifier = modifier
-            .width(ColorBarThumbWidth)
+            .width(LocalMinimumInteractiveComponentSize.current)
             .height(ColorBarHeight)
             // progressBarRangeInfo + setProgress is what makes TalkBack treat this as adjustable.
             .semantics {
