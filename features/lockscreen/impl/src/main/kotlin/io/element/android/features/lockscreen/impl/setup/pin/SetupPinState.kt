@@ -8,10 +8,13 @@
 
 package io.element.android.features.lockscreen.impl.setup.pin
 
+import androidx.compose.foundation.text.input.TextFieldState
 import io.element.android.features.lockscreen.impl.pin.model.PinEntry
 import io.element.android.features.lockscreen.impl.setup.pin.validation.SetupPinFailure
 
 data class SetupPinState(
+    val choosePinTextFieldState: TextFieldState,
+    val confirmPinTextFieldState: TextFieldState,
     val choosePinEntry: PinEntry,
     val confirmPinEntry: PinEntry,
     val isConfirmationStep: Boolean,
@@ -23,5 +26,10 @@ data class SetupPinState(
         confirmPinEntry
     } else {
         choosePinEntry
+    }
+    val activePinTextFieldState = if (isConfirmationStep) {
+        confirmPinTextFieldState
+    } else {
+        choosePinTextFieldState
     }
 }
