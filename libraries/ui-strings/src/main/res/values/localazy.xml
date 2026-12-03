@@ -211,6 +211,7 @@
   <string name="action_tap_for_options">"Tap for options"</string>
   <string name="action_translate">"Translate"</string>
   <string name="action_try_again">"Try again"</string>
+  <string name="action_undo">"Undo"</string>
   <string name="action_unpin">"Unpin"</string>
   <string name="action_video_call">"Video call"</string>
   <string name="action_view">"View"</string>

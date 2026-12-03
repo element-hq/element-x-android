@@ -160,7 +160,7 @@ private fun MarkupTopBar(
             ) {
                 Icon(
                     imageVector = CompoundIcons.Reply(),
-                    contentDescription = stringResource(R.string.action_undo),
+                    contentDescription = stringResource(CommonStrings.action_undo),
                 )
             }
             IconButton(onClick = onPencilClick) {
@@ -173,7 +173,7 @@ private fun MarkupTopBar(
                 ) {
                     Icon(
                         imageVector = CompoundIcons.EditSolid(),
-                        contentDescription = stringResource(R.string.a11y_markup_color),
+                        contentDescription = stringResource(R.string.screen_media_upload_preview_a11y_markup_color),
                         tint = ElementTheme.colors.iconPrimary,
                     )
                 }
