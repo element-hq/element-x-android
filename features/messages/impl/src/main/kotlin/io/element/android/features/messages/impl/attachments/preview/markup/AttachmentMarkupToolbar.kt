@@ -90,7 +90,7 @@ internal fun MarkupColorBar(
     onFractionCommit: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val description = stringResource(R.string.a11y_markup_color)
+    val description = stringResource(R.string.screen_media_upload_preview_a11y_markup_color)
 
     fun select(y: Float, heightPx: Float): Float {
         val next = (y / heightPx).coerceIn(0f, 1f)
@@ -164,10 +164,10 @@ internal data class MarkupBrush(
 }
 
 internal val MarkupBrushes = listOf(
-    MarkupBrush(isBlur = false, widthDp = 4, R.drawable.ic_markup_draw_thin, R.string.a11y_markup_pen_thin),
-    MarkupBrush(isBlur = false, widthDp = 8, R.drawable.ic_markup_draw_medium, R.string.a11y_markup_pen_regular),
-    MarkupBrush(isBlur = false, widthDp = 16, R.drawable.ic_markup_draw_thick, R.string.a11y_markup_pen_thick),
-    MarkupBrush(isBlur = true, widthDp = 16, R.drawable.ic_markup_blur, R.string.a11y_markup_blur),
+    MarkupBrush(isBlur = false, widthDp = 4, R.drawable.ic_markup_draw_thin, R.string.screen_media_upload_preview_a11y_markup_pen_thin),
+    MarkupBrush(isBlur = false, widthDp = 8, R.drawable.ic_markup_draw_medium, R.string.screen_media_upload_preview_a11y_markup_pen_regular),
+    MarkupBrush(isBlur = false, widthDp = 16, R.drawable.ic_markup_draw_thick, R.string.screen_media_upload_preview_a11y_markup_pen_thick),
+    MarkupBrush(isBlur = true, widthDp = 16, R.drawable.ic_markup_blur, R.string.screen_media_upload_preview_a11y_markup_blur),
 )
 
 @Composable

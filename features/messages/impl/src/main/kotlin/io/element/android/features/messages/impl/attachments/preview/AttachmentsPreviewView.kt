@@ -230,7 +230,7 @@ fun AttachmentsPreviewView(
                                 ) {
                                     Icon(
                                         imageVector = CompoundIcons.Edit(),
-                                        contentDescription = stringResource(R.string.a11y_markup_open),
+                                        contentDescription = stringResource(R.string.screen_media_upload_preview_a11y_markup_open),
                                     )
                                 }
                             }
