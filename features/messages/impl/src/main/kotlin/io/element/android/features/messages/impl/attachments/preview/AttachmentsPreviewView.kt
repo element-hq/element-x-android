@@ -379,9 +379,7 @@ private fun AttachmentPreviewContent(
             .navigationBarsPadding(),
     ) {
         Box(
-            modifier = Modifier
-                .weight(1f)
-                .sharedEditorImage(sharedTransitionScope, visible = !isEditorOpen),
+            modifier = Modifier.weight(1f),
             contentAlignment = Alignment.Center,
         ) {
             if (state.isGallery) {
@@ -399,7 +397,15 @@ private fun AttachmentPreviewContent(
                     pageSpacing = 10.dp,
                 ) { page ->
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (page == pagerState.currentPage) {
+                                    Modifier.sharedEditorImage(sharedTransitionScope, visible = !isEditorOpen)
+                                } else {
+                                    Modifier
+                                }
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         val attachment = state.attachments[page]
@@ -450,9 +456,16 @@ private fun AttachmentPreviewContent(
                 val firstAttachment = state.attachments.first()
                 when (firstAttachment) {
                     is Attachment.Media -> {
-                        key(firstAttachment.localMedia.uri) {
-                            localMediaRenderer.Render(firstAttachment.localMedia) {
-                                state.eventSink(AttachmentsPreviewEvent.MediaDisplayed(it.uri))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .sharedEditorImage(sharedTransitionScope, visible = !isEditorOpen),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            key(firstAttachment.localMedia.uri) {
+                                localMediaRenderer.Render(firstAttachment.localMedia) {
+                                    state.eventSink(AttachmentsPreviewEvent.MediaDisplayed(it.uri))
+                                }
                             }
                         }
                     }
