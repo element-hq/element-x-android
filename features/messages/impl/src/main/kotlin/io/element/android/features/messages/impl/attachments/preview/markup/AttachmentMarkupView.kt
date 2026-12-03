@@ -52,6 +52,9 @@ import io.element.android.libraries.ui.strings.CommonStrings
 
 private const val DEFAULT_BRUSH_INDEX = 1
 
+/**
+ * Figma link : https://www.figma.com/design/rtkSLdRuaQaRYP6FTrtdJg/-878--Draw-on-uploaded-images?node-id=1-419&p=f&t=NOqsUGidRG9Y4Fw1-0
+ */
 @Composable
 internal fun AttachmentMarkupView(
     state: AttachmentMarkupState,
@@ -123,7 +126,7 @@ internal fun AttachmentMarkupView(
                     onFractionCommit = onColorPicked,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 10.dp, end = 18.dp),
+                        .padding(top = 10.dp, end = ColorBarEndPadding),
                 )
             }
         }
