@@ -16,6 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.matrix.test.AN_EXCEPTION
 import io.element.android.libraries.matrix.test.A_PASSWORD
@@ -121,18 +122,19 @@ class AccountDeactivationViewTest : RobolectricTest() {
 
     @Config(qualifiers = "h1024dp")
     @Test
-    fun `typing text in the password field emits the expected Event`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<AccountDeactivationEvent>()
-        setAccountDeactivationView(
-            state = anAccountDeactivationState(
-                deactivateFormState = aDeactivateFormState(
-                    password = A_PASSWORD,
-                ),
-                eventSink = eventsRecorder,
+    fun `typing text in the password field updates the state`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<AccountDeactivationEvent>(expectEvents = false)
+        val state = anAccountDeactivationState(
+            deactivateFormState = aDeactivateFormState(
+                password = A_PASSWORD,
             ),
+            eventSink = eventsRecorder,
+        )
+        setAccountDeactivationView(
+            state = state,
         )
         onNodeWithTag(TestTags.loginPassword.value).performTextInput("A")
-        eventsRecorder.assertSingle(AccountDeactivationEvent.SetPassword("A$A_PASSWORD"))
+        assertThat(state.deactivateFormState.password.text.toString()).isEqualTo("${A_PASSWORD}A")
     }
 }
 

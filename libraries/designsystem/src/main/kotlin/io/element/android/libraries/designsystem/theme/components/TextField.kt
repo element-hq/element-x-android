@@ -238,7 +238,7 @@ fun SecureTextField(
     trailingIcon: @Composable (() -> Unit)? = null,
     validity: TextFieldValidity = TextFieldValidity.None,
     enabled: Boolean = true,
-    textObfuscationMode: TextObfuscationMode = TextObfuscationMode.RevealLastTyped,
+    textObfuscationMode: TextObfuscationMode = TextObfuscationMode.Hidden,
     inputTransformation: InputTransformation? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
     onKeyboardAction: KeyboardActionHandler? = null,

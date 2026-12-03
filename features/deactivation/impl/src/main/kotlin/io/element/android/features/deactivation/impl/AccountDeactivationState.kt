@@ -8,9 +8,8 @@
 
 package io.element.android.features.deactivation.impl
 
-import android.os.Parcelable
+import androidx.compose.foundation.text.input.TextFieldState
 import io.element.android.libraries.architecture.AsyncAction
-import kotlinx.parcelize.Parcelize
 
 data class AccountDeactivationState(
     val deactivateFormState: DeactivateFormState,
@@ -19,15 +18,10 @@ data class AccountDeactivationState(
 ) {
     val submitEnabled: Boolean
         get() = accountDeactivationAction is AsyncAction.Uninitialized &&
-            deactivateFormState.password.isNotEmpty()
+            deactivateFormState.password.text.isNotEmpty()
 }
 
-@Parcelize
 data class DeactivateFormState(
     val eraseData: Boolean,
-    val password: String
-) : Parcelable {
-    companion object {
-        val Default = DeactivateFormState(false, "")
-    }
-}
+    val password: TextFieldState,
+)
