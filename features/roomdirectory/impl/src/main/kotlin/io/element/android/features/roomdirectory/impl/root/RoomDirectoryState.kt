@@ -8,11 +8,12 @@
 
 package io.element.android.features.roomdirectory.impl.root
 
+import androidx.compose.foundation.text.input.TextFieldState
 import io.element.android.features.roomdirectory.api.RoomDescription
 import kotlinx.collections.immutable.ImmutableList
 
 data class RoomDirectoryState(
-    val query: String,
+    val query: TextFieldState,
     val roomDescriptions: ImmutableList<RoomDescription>,
     val displayLoadMoreIndicator: Boolean,
     val eventSink: (RoomDirectoryEvent) -> Unit
