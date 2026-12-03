@@ -24,7 +24,7 @@ class RoomSummaryFactory(
     private val roomInfoMapper: RoomInfoMapper = RoomInfoMapper(),
 ) {
     suspend fun create(room: Room): RoomSummary {
-        val roomInfo = room.roomInfo().let(roomInfoMapper::map)
+        val roomInfo = roomInfoMapper.map(room.roomInfo())
         val latestEvent = room.latestEvent().use { event ->
             when (event) {
                 is RustLatestEventValue.None -> LatestEventValue.None
@@ -54,7 +54,6 @@ class RoomSummaryFactory(
                     isOwn = event.isOwn,
                 )
                 is RustLatestEventValue.RemoteInvite -> LatestEventValue.RoomInvite(
-                    timestamp = event.timestamp.toLong(),
                     inviterId = event.inviter?.let(::UserId),
                     invitedProfile = event.inviterProfile.map(),
                 )

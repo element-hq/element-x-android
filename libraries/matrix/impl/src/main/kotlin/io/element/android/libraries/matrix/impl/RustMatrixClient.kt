@@ -104,7 +104,9 @@ import io.element.android.services.toolbox.api.systemclock.SystemClock
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -112,7 +114,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -175,9 +176,9 @@ class RustMatrixClient(
     clock: SystemClock,
     timelineEventFilterFactory: TimelineEventFilterFactory,
     private val featureFlagService: FeatureFlagService,
-    private val analyticsService: AnalyticsService,
+    analyticsService: AnalyticsService,
     private val workManagerScheduler: WorkManagerScheduler,
-    private val searchBackfillServiceFactory: RustSearchBackfillService.Factory,
+    searchBackfillServiceFactory: RustSearchBackfillService.Factory,
 ) : MatrixClient {
     @AssistedFactory
     interface Factory {
@@ -306,6 +307,11 @@ class RustMatrixClient(
 
     private var clientDelegateTaskHandle: TaskHandle? = innerClient.setDelegate(sessionDelegate)
 
+    private val homeserverCapabilitiesLazy = lazy {
+        RustHomeserverCapabilitiesProvider(innerClient.homeserverCapabilities(), sessionDispatcher)
+    }
+    override val homeserverCapabilities: HomeserverCapabilitiesProvider by homeserverCapabilitiesLazy
+
     override val searchBackfillService = searchBackfillServiceFactory.create(innerClient)
 
     private val _userProfile: MutableStateFlow<MatrixUser> = MutableStateFlow(
@@ -415,12 +421,6 @@ class RustMatrixClient(
             }
             .getOrNull()
             ?: sessionId.value.substringAfter(":")
-    }
-
-    override suspend fun getUrl(url: String): Result<ByteArray> = withContext(sessionDispatcher) {
-        runCatchingExceptions {
-            innerClient.getUrl(url)
-        }.mapFailure { it.mapClientException() }
     }
 
     override suspend fun getRoom(roomId: RoomId): BaseRoom? = withContext(sessionDispatcher) {
@@ -596,7 +596,7 @@ class RustMatrixClient(
     override suspend fun searchUsers(searchTerm: String, limit: Long): Result<MatrixSearchUserResults> =
         withContext(sessionDispatcher) {
             runCatchingExceptions {
-                innerClient.searchUsers(searchTerm, limit.toULong()).let(UserSearchResultMapper::map)
+                UserSearchResultMapper.map(innerClient.searchUsers(searchTerm, limit.toULong()))
             }
         }
 
@@ -764,6 +764,9 @@ class RustMatrixClient(
         innerSpaceService.close()
         notificationService.close()
         encryptionService.close()
+        if (homeserverCapabilitiesLazy.isInitialized()) {
+            homeserverCapabilitiesLazy.value.close()
+        }
         innerClient.close()
     }
 
@@ -795,25 +798,33 @@ class RustMatrixClient(
 
     override suspend fun logout(userInitiated: Boolean, ignoreSdkError: Boolean) {
         _isShuttingDown.set(true)
-        sessionCoroutineScope.cancel()
         // Remove current delegate so we don't receive an auth error
         clientDelegateTaskHandle?.cancelAndDestroy()
         clientDelegateTaskHandle = null
+        // The session scope is only torn down once we know the logout will go ahead,
+        // so the session is still fully usable if the logout request fails.
+        @Suppress("SuspendFunSwallowedCancellation")
         withContext(sessionDispatcher) {
             if (userInitiated) {
+                // Stop the sync first so it doesn't race the invalidation of the access token
+                syncService.stopSync()
                 try {
                     innerClient.logout()
+                } catch (e: CancellationException) {
+                    withContext(NonCancellable) { restoreSessionAfterFailedShutdown() }
+                    throw e
                 } catch (failure: Throwable) {
                     if (ignoreSdkError) {
                         Timber.e(failure, "Fail to call logout on HS. Still delete local files.")
                     } else {
-                        // If the logout failed we need to restore the delegate
-                        clientDelegateTaskHandle = innerClient.setDelegate(sessionDelegate)
                         Timber.e(failure, "Fail to call logout on HS.")
+                        restoreSessionAfterFailedShutdown()
                         throw failure
                     }
                 }
             }
+            sessionCoroutineScope.cancel()
+            syncService.stopSync()
             destroy()
 
             deleteSessionDirectory()
@@ -821,6 +832,18 @@ class RustMatrixClient(
                 sessionStore.removeSession(sessionId.value)
             }
         }
+    }
+
+    /**
+     * Restores the session after a failed logout or account deactivation, which removed the delegate and stopped the sync.
+     */
+    private suspend fun restoreSessionAfterFailedShutdown() {
+        // Restore the delegate so we keep receiving auth errors, then mark the session as usable again
+        clientDelegateTaskHandle = innerClient.setDelegate(sessionDelegate)
+        _isShuttingDown.set(false)
+        // Restart the sync stopped before the request. This also lets the SyncOrchestrator, which ignored any state
+        // change while the client was shutting down, evaluate the new state and stop the sync again if the app is not active.
+        syncService.startSync()
     }
 
     override fun canDeactivateAccount(): Boolean {
@@ -838,17 +861,38 @@ class RustMatrixClient(
         // Remove current delegate so we don't receive an auth error
         clientDelegateTaskHandle?.cancelAndDestroy()
         clientDelegateTaskHandle = null
-        runCatchingExceptions {
-            innerClient.deactivateAccount(
-                password = password,
-                eraseData = eraseData,
-            )
-            destroy()
-            deleteSessionDirectory()
-            sessionStore.removeSession(sessionId.value)
-        }.onFailure {
-            Timber.e(it, "Failed to deactivate account")
+        // Stop the sync first so it doesn't race the invalidation of the access token
+        syncService.stopSync()
+
+        @Suppress("SuspendFunSwallowedCancellation")
+        val deactivationResult = try {
+            runCatchingExceptions {
+                innerClient.deactivateAccount(
+                    password = password,
+                    eraseData = eraseData,
+                )
+            }
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) { restoreSessionAfterFailedShutdown() }
+            throw e
         }
+        deactivationResult.fold(
+            onSuccess = {
+                // The account is gone, so the session can't be restored even if the cleanup fails
+                runCatchingExceptions {
+                    destroy()
+                    deleteSessionDirectory()
+                    sessionStore.removeSession(sessionId.value)
+                }.onFailure { exception ->
+                    Timber.e(exception, "Failed to clean up the session after deactivating the account")
+                }
+            },
+            onFailure = {
+                Timber.e(it, "Failed to deactivate account")
+                restoreSessionAfterFailedShutdown()
+                Result.failure(it)
+            },
+        )
     }
 
     override suspend fun getAccountManagementUrl(action: AccountManagementAction?): Result<String?> = withContext(sessionDispatcher) {
@@ -1036,10 +1080,6 @@ class RustMatrixClient(
         sessionCoroutineScope.launch { workManagerScheduler.submit(request) }
     }
 
-    override fun homeserverCapabilities(): HomeserverCapabilitiesProvider {
-        return RustHomeserverCapabilitiesProvider(innerClient.homeserverCapabilities(), sessionDispatcher)
-    }
-
     override fun totalUnreadCount(): Result<Long> = runCatchingExceptions {
         innerClient.totalUnreadNotifications().toLong()
     }
@@ -1070,13 +1110,13 @@ private fun defaultRoomCreationPowerLevels(isPublic: Boolean, isSpace: Boolean) 
     redact = null,
     invite = if (isPublic) 0 else 50,
     notifications = null,
-    users = mapOf(),
+    users = emptyMap(),
     events = if (!isSpace) {
         mapOf(
             "m.call.member" to 0,
             "org.matrix.msc3401.call.member" to 0,
         )
     } else {
-        mapOf()
+        emptyMap()
     }
 )

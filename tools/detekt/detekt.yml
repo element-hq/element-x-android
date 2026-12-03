@@ -35,7 +35,7 @@ style:
   AbstractClassCanBeInterface:
     active: true
   FunctionOnlyReturningConstant:
-    active: false
+    active: true
   UnusedPrivateFunction:
     active: true
   DestructuringDeclarationWithTooManyEntries:
@@ -96,15 +96,35 @@ style:
     active: true
   UseSumOfInsteadOfFlatMapSize:
     active: true
+  UnusedVariable:
+    active: true
+  VarCouldBeVal:
+    active: true
+  UnnecessaryApply:
+    active: true
+  UseOrEmpty:
+    active: true
+  ObjectLiteralToLambda:
+    active: true
+  ForbiddenVoid:
+    active: true
 
 coroutines:
   GlobalCoroutineUsage:
-    # Keep false for now.
-    active: false
+    active: true
   SuspendFunSwallowedCancellation:
     active: true
   SuspendFunWithCoroutineScopeReceiver:
     active: true
+    excludes: [ '**/test/**', '**/androidTest/**' ]
+  RedundantSuspendModifier:
+    active: true
+  SuspendFunWithFlowReturnType:
+    active: true
+  InjectDispatcher:
+    active: true
+    # Tests can use the dispatchers directly
+    excludes: [ '**/test/**', '**/androidTest/**' ]
 
 empty-blocks:
   EmptyFunctionBlock:
@@ -115,8 +135,9 @@ empty-blocks:
 potential-bugs:
   ImplicitDefaultLocale:
     active: true
+  # Disabled: it reports generic casts like `node as N`.
   CastNullableToNonNullableType:
-    active: true
+    active: false
   CastToNullableType:
     active: true
   Deprecation:
@@ -127,36 +148,52 @@ potential-bugs:
     active: true
   ExitOutsideMain:
     active: true
+  # Disabled: we use expression bodies returning Unit a lot, e.g. `fun FooPreview() = ElementPreview { ... }`.
   ImplicitUnitReturnType:
-    active: true
+    active: false
     allowExplicitReturnType: false
   MissingPackageDeclaration:
     active: true
     excludes: [ '**/*.kts' ]
   NullCheckOnMutableProperty:
     active: true
+  # Disabled: most of the reported strings are logs, test and error messages, where printing "null" is the expected behaviour.
   NullableToStringCall:
-    active: true
+    active: false
+  # Disabled: mostly false positives, e.g. a property used in a function body before its declaration.
   PropertyUsedBeforeDeclaration:
-    active: true
+    active: false
   UnconditionalJumpStatementInLoop:
     active: true
   UnnecessaryNotNullCheck:
+    active: true
+  UnreachableCode:
+    active: true
+  IgnoredReturnValue:
+    active: true
+  MapGetWithNotNullAssertionOperator:
+    active: true
+  DoubleMutabilityForCollection:
+    active: true
+  UnnecessaryNotNullOperator:
+    active: true
+  UnsafeCallOnNullableType:
     active: true
 
 exceptions:
   TooGenericExceptionCaught:
     active: false
   SwallowedException:
-    active: false
+    active: true
   ThrowingExceptionsWithoutMessageOrCause:
     active: true
   TooGenericExceptionThrown:
     active: true
   InstanceOfCheckForException:
     active: true
+  # Disabled: we use objects in sealed exception hierarchies on purpose.
   ObjectExtendsThrowable:
-    active: true
+    active: false
 
 complexity:
   TooManyFunctions:
@@ -186,17 +223,23 @@ naming:
     ignoreAnnotated: [ 'Composable' ]
   LambdaParameterNaming:
     active: true
+  # Disabled: it reports names like `isAppActiveFlow: Flow<Boolean>`.
   NonBooleanPropertyPrefixedWithIs:
-    active: true
+    active: false
   VariableMaxLength:
+    active: true
+  NoNameShadowing:
     active: true
 
 performance:
   SpreadOperator:
     active: false
+  # Disabled: not useful for the small collections we use.
   CouldBeSequence:
-    active: true
+    active: false
   UnnecessaryPartOfBinaryExpression:
+    active: true
+  ArrayPrimitive:
     active: true
 
 # Note: all rules for `comments` are disabled by default, but I put them here to be aware of their existence
@@ -276,6 +319,19 @@ Compose:
   RememberMissing:
     active: true
   UnstableCollections:
+    active: true
+  # Disabled: its suggestion (`SideEffect`) does not take keys and runs on every recomposition.
+  UnnecessaryLaunchedEffect:
+    active: false
+  MissingReadOnlyComposable:
+    active: true
+  UnnecessaryComposable:
+    active: true
+  MissingNonRestartableComposable:
+    active: true
+  VarsWithoutStateBacking:
+    active: true
+  ModifierShouldBeForwardedToEveryBranch:
     active: true
 
 # Custom rules from :tests:detekt-rules. Since detekt 2, a rule only runs if it is listed in the configuration.

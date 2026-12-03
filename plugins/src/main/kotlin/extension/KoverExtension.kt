@@ -17,7 +17,6 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.apply
 import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.configure
-import java.io.File
 
 enum class KoverVariant(val variantName: String) {
     Presenters("presenters"),
@@ -37,6 +36,8 @@ val excludedKoverSubProjects = listOf(
     ":annotations",
     ":codegen",
     ":tests:testutils",
+    // Only used by the screenshot tests
+    ":tests:screenshotutils",
     // Exclude modules which are not Android libraries
     // See https://github.com/Kotlin/kotlinx-kover/issues/312
     ":libraries:core",
@@ -75,6 +76,15 @@ fun Project.setupKover() {
         currentProject {
             instrumentation {
                 disabledForAll.set(!isCoverageNeeded)
+                // By default, the Kover agent instruments every class loaded by the tests except the Android and JDK ones, so
+                // including Compose, AndroidX, Kotlin, Robolectric... which are not part of the coverage report anyway.
+                // Only instrument our own classes, it makes the instrumented tests significantly faster.
+                includedClasses.addAll(
+                    "io.element.*",
+                    // JNI glue classes in :libraries:matrix:impl
+                    "org.matrix.rustsdk.Android*",
+                    "org.rustls.platformverifier.*",
+                )
             }
             // Create custom variants for verification
             for (variant in koverVariants) {
@@ -99,7 +109,7 @@ fun Project.setupKover() {
         // If it's the root project, set up kover for subprojects
         if (project.path == ":") {
             for (project in project.subprojects) {
-                if (project.path !in excludedKoverSubProjects && File(project.projectDir, "build.gradle.kts").exists()) {
+                if (project.path !in excludedKoverSubProjects && project.isolated.projectDirectory.file("build.gradle.kts").asFile.exists()) {
                     kover(project)
                 }
             }
