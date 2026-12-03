@@ -9,7 +9,6 @@
 package io.element.android.libraries.matrix.ui.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -93,7 +92,7 @@ private fun AvatarActionBottomSheetContent(
             items = actions,
         ) { action ->
             ListItem(
-                modifier = Modifier.clickable { onActionClick(action) },
+                onClick = { onActionClick(action) },
                 content = {
                     Text(
                         text = stringResource(action.titleResId),
