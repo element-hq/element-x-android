@@ -26,29 +26,6 @@ import io.element.android.libraries.testtags.testTag
 
 @Composable
 fun RoomAddressField(
-    address: String,
-    homeserverName: String,
-    addressValidity: RoomAddressValidity,
-    onAddressChange: (String) -> Unit,
-    label: String?,
-    supportingText: String,
-    modifier: Modifier = Modifier,
-) {
-    TextField(
-        modifier = modifier.testTag(TestTags.roomAddressField),
-        value = address,
-        label = label,
-        leadingIcon = { RoomAddressPrefix() },
-        trailingIcon = { RoomAddressSuffix(homeserverName) },
-        supportingText = addressValidity.supportingText(supportingText),
-        validity = addressValidity.textFieldValidity(),
-        onValueChange = onAddressChange,
-        singleLine = true,
-    )
-}
-
-@Composable
-fun RoomAddressField(
     state: TextFieldState,
     homeserverName: String,
     addressValidity: RoomAddressValidity,
