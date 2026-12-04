@@ -9,6 +9,9 @@
 package io.element.android.features.createroom.impl.configureroom
 
 import android.net.Uri
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -96,6 +99,34 @@ class ConfigureRoomPresenter(
         val arePublicRoomsDisabled by produceState(false) {
             value = sessionEnterpriseService.arePublicRoomsDisabledByHomeserver()
         }
+        val roomName = rememberTextFieldState(createRoomConfig.roomName.orEmpty())
+        val topic = rememberTextFieldState(createRoomConfig.topic.orEmpty())
+        val storeRoomAddress = createRoomConfig.visibilityState.roomAddress().getOrDefault("")
+        val roomAddress = rememberTextFieldState(storeRoomAddress)
+        // Push the user edits to the store, which is the source of truth for the creation config.
+        // Only push actual changes, so that values updated programmatically by the store are not overwritten.
+        LaunchedEffect(roomName.text) {
+            val newRoomName = roomName.text.toString()
+            if (newRoomName != currentConfig().roomName.orEmpty()) {
+                dataStore.setRoomName(newRoomName)
+            }
+        }
+        LaunchedEffect(topic.text) {
+            val newTopic = topic.text.toString()
+            if (newTopic != currentConfig().topic.orEmpty()) {
+                dataStore.setTopic(newTopic)
+            }
+        }
+        LaunchedEffect(roomAddress.text) {
+            val newRoomAddress = roomAddress.text.toString()
+            if (newRoomAddress != currentConfig().visibilityState.roomAddress().getOrDefault("")) {
+                dataStore.setRoomAddress(newRoomAddress)
+            }
+        }
+        // The store can update the address (derived from the room name, lowercased, etc.): reflect it in the text field.
+        LaunchedEffect(storeRoomAddress) {
+            roomAddress.setTextIfDifferent(storeRoomAddress)
+        }
         val roomAddressValidity = remember {
             mutableStateOf<RoomAddressValidity>(RoomAddressValidity.Unknown)
         }
@@ -136,7 +167,7 @@ class ConfigureRoomPresenter(
         RoomAddressValidityEffect(
             client = matrixClient,
             roomAliasHelper = roomAliasHelper,
-            newRoomAddress = createRoomConfig.visibilityState.roomAddress().getOrDefault(""),
+            newRoomAddress = storeRoomAddress,
             knownRoomAddress = null,
         ) { newRoomAddressValidity ->
             roomAddressValidity.value = newRoomAddressValidity
@@ -196,10 +227,7 @@ class ConfigureRoomPresenter(
 
         fun handleEvent(event: ConfigureRoomEvent) {
             when (event) {
-                is ConfigureRoomEvent.RoomNameChanged -> dataStore.setRoomName(event.name)
-                is ConfigureRoomEvent.TopicChanged -> dataStore.setTopic(event.topic)
                 is ConfigureRoomEvent.JoinRuleChanged -> dataStore.setJoinRule(event.joinRuleItem)
-                is ConfigureRoomEvent.RoomAddressChanged -> dataStore.setRoomAddress(event.roomAddress)
                 is ConfigureRoomEvent.CreateRoom -> createRoom(createRoomConfig)
                 is ConfigureRoomEvent.HandleAvatarAction -> {
                     when (event.action) {
@@ -224,6 +252,9 @@ class ConfigureRoomPresenter(
 
         return ConfigureRoomState(
             config = createRoomConfig,
+            roomName = roomName,
+            topic = topic,
+            roomAddress = roomAddress,
             avatarActions = avatarActions,
             createRoomAction = createRoomAction.value,
             cameraPermissionState = cameraPermissionState,
@@ -234,6 +265,14 @@ class ConfigureRoomPresenter(
             isSpace = isSpace,
             eventSink = ::handleEvent,
         )
+    }
+
+    private fun currentConfig(): CreateRoomConfig = dataStore.getCreateRoomConfigFlow().value
+
+    private fun TextFieldState.setTextIfDifferent(value: String) {
+        if (text.toString() != value) {
+            setTextAndPlaceCursorAtEnd(value)
+        }
     }
 
     private fun CoroutineScope.createRoom(

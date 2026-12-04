@@ -12,11 +12,14 @@ package io.element.android.features.securebackup.impl.check
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import com.google.common.truth.Truth.assertThat
 import io.element.android.features.securebackup.impl.R
+import io.element.android.libraries.testtags.TestTags
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.tests.testutils.EnsureNeverCalled
 import io.element.android.tests.testutils.EventsRecorder
@@ -47,18 +50,27 @@ class SecureBackupCheckKeyViewTest : RobolectricTest() {
     }
 
     @Test
-    fun `entering a char emits the expected event`() = runAndroidComposeUiTest {
-        val recorder = EventsRecorder<SecureBackupCheckKeyEvent>()
-        setSecureBackupCheckKeyView(aSecureBackupCheckKeyState(recoveryKey = "aRecoveryKey", isSubmitEnabled = true, eventSink = recorder))
-        onNodeWithText("aRecoveryKey").performTextInput("X")
-        recorder.assertSingle(SecureBackupCheckKeyEvent.OnRecoveryKeyChange("XaRecoveryKey"))
+    fun `entering a char updates the recovery key`() = runAndroidComposeUiTest {
+        val recorder = EventsRecorder<SecureBackupCheckKeyEvent>(expectEvents = false)
+        val state = aSecureBackupCheckKeyState(recoveryKey = "aRecoveryKey", isSubmitEnabled = true, eventSink = recorder)
+        setSecureBackupCheckKeyView(state)
+        onNodeWithTag(TestTags.recoveryKey.value).performTextInput("X")
+        assertThat(state.recoveryKey.text.toString()).isEqualTo("aRecoveryKeyX")
+    }
+
+    @Test
+    fun `entering a recovery key with spaces in the empty field removes the spaces`() = runAndroidComposeUiTest {
+        val state = aSecureBackupCheckKeyState(eventSink = EventsRecorder(expectEvents = false))
+        setSecureBackupCheckKeyView(state)
+        onNodeWithTag(TestTags.recoveryKey.value).performTextInput(A_FORMATTED_RECOVERY_KEY)
+        assertThat(state.recoveryKey.text.toString()).isEqualTo(A_FORMATTED_RECOVERY_KEY.replace(" ", ""))
     }
 
     @Test
     fun `validating from the keyboard submits the key`() = runAndroidComposeUiTest {
         val recorder = EventsRecorder<SecureBackupCheckKeyEvent>()
         setSecureBackupCheckKeyView(aSecureBackupCheckKeyState(recoveryKey = "aRecoveryKey", isSubmitEnabled = true, eventSink = recorder))
-        onNodeWithText("aRecoveryKey").performImeAction()
+        onNodeWithTag(TestTags.recoveryKey.value).performImeAction()
         recorder.assertSingle(SecureBackupCheckKeyEvent.Submit)
     }
 
@@ -81,6 +93,10 @@ class SecureBackupCheckKeyViewTest : RobolectricTest() {
             pressBackKey()
             clickOn(CommonStrings.action_done)
         }
+    }
+
+    private companion object {
+        const val A_FORMATTED_RECOVERY_KEY = "EsTM njec uHYA yHmh dQdW Nj4o bNRU 9jMN XGMc KUNM UFr5 R8GY"
     }
 
     private fun AndroidComposeUiTest<ComponentActivity>.setSecureBackupCheckKeyView(

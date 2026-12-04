@@ -9,8 +9,8 @@
 package io.element.android.libraries.designsystem.components.dialogs
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -23,8 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.libraries.designsystem.components.list.TextFieldListItem
 import io.element.android.libraries.designsystem.preview.ElementPreview
@@ -53,20 +51,14 @@ fun TextFieldDialog(
     destructiveSubmit: Boolean = false,
 ) {
     val focusRequester = remember { FocusRequester() }
-    var textFieldContents by rememberSaveable(stateSaver = TextFieldValue.Saver) {
-        mutableStateOf(
-            TextFieldValue(
-                value.orEmpty(),
-                selection = TextRange(value.orEmpty().length)
-            )
-        )
-    }
-    var error by rememberSaveable { mutableStateOf(if (!validation(value.orEmpty())) onValidationErrorMessage else null) }
+    // rememberTextFieldState places the cursor at the end of the initial text, and survives configuration changes.
+    val textFieldState = rememberTextFieldState(initialText = value.orEmpty())
     var canRequestFocus by rememberSaveable { mutableStateOf(false) }
-    val canSubmit by remember { derivedStateOf { validation(textFieldContents.text) } }
+    val canSubmit by remember { derivedStateOf { validation(textFieldState.text.toString()) } }
+    val error = if (canSubmit) null else onValidationErrorMessage
     ListDialog(
         title = title,
-        onSubmit = { onSubmit(textFieldContents.text) },
+        onSubmit = { onSubmit(textFieldState.text.toString()) },
         onDismissRequest = onDismissRequest,
         enabled = canSubmit,
         submitText = submitText,
@@ -86,18 +78,14 @@ fun TextFieldDialog(
                 placeholder = placeholder.orEmpty(),
                 label = label,
                 supportingText = supportingText,
-                text = textFieldContents,
-                onTextChange = {
-                    error = if (!validation(it.text)) onValidationErrorMessage else null
-                    textFieldContents = it
-                },
+                state = textFieldState,
                 error = error,
                 keyboardOptions = keyboardOptions,
-                keyboardActions = KeyboardActions(onAny = {
-                    if (validation(textFieldContents.text)) {
-                        onSubmit(textFieldContents.text)
+                onKeyboardAction = {
+                    if (canSubmit) {
+                        onSubmit(textFieldState.text.toString())
                     }
-                }),
+                },
                 minLines = minLines,
                 maxLines = maxLines,
                 modifier = Modifier

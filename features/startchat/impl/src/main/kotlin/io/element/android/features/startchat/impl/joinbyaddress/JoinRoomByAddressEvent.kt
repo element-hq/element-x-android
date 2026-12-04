@@ -11,5 +11,4 @@ package io.element.android.features.startchat.impl.joinbyaddress
 sealed interface JoinRoomByAddressEvent {
     data object Dismiss : JoinRoomByAddressEvent
     data object Continue : JoinRoomByAddressEvent
-    data class UpdateAddress(val address: String) : JoinRoomByAddressEvent
 }

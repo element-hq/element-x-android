@@ -8,6 +8,7 @@
 
 package io.element.android.features.poll.impl.create
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.libraries.matrix.api.poll.PollKind
 import kotlinx.collections.immutable.toImmutableList
@@ -21,8 +22,8 @@ class CreatePollStatePreviewParam : PreviewParameterProvider<CreatePollState> {
                 canAddAnswer = true,
                 question = "",
                 answers = listOf(
-                    Answer("", false),
-                    Answer("", false)
+                    anAnswer("", false),
+                    anAnswer("", false)
                 ),
                 pollKind = PollKind.Disclosed,
                 showBackConfirmation = false,
@@ -34,8 +35,8 @@ class CreatePollStatePreviewParam : PreviewParameterProvider<CreatePollState> {
                 canAddAnswer = true,
                 question = "What type of food should we have?",
                 answers = listOf(
-                    Answer("Italian \uD83C\uDDEE\uD83C\uDDF9", false),
-                    Answer("Chinese \uD83C\uDDE8\uD83C\uDDF3", false),
+                    anAnswer("Italian \uD83C\uDDEE\uD83C\uDDF9", false),
+                    anAnswer("Chinese \uD83C\uDDE8\uD83C\uDDF3", false),
                 ),
                 showBackConfirmation = false,
                 showDeleteConfirmation = false,
@@ -47,8 +48,8 @@ class CreatePollStatePreviewParam : PreviewParameterProvider<CreatePollState> {
                 canAddAnswer = true,
                 question = "What type of food should we have?",
                 answers = listOf(
-                    Answer("Italian \uD83C\uDDEE\uD83C\uDDF9", false),
-                    Answer("Chinese \uD83C\uDDE8\uD83C\uDDF3", false),
+                    anAnswer("Italian \uD83C\uDDEE\uD83C\uDDF9", false),
+                    anAnswer("Chinese \uD83C\uDDE8\uD83C\uDDF3", false),
                 ),
                 showBackConfirmation = true,
                 showDeleteConfirmation = false,
@@ -60,10 +61,10 @@ class CreatePollStatePreviewParam : PreviewParameterProvider<CreatePollState> {
                 canAddAnswer = true,
                 question = "What type of food should we have?",
                 answers = listOf(
-                    Answer("Italian \uD83C\uDDEE\uD83C\uDDF9", true),
-                    Answer("Chinese \uD83C\uDDE8\uD83C\uDDF3", true),
-                    Answer("Brazilian \uD83C\uDDE7\uD83C\uDDF7", true),
-                    Answer("French \uD83C\uDDEB\uD83C\uDDF7", true),
+                    anAnswer("Italian \uD83C\uDDEE\uD83C\uDDF9", true),
+                    anAnswer("Chinese \uD83C\uDDE8\uD83C\uDDF3", true),
+                    anAnswer("Brazilian \uD83C\uDDE7\uD83C\uDDF7", true),
+                    anAnswer("French \uD83C\uDDEB\uD83C\uDDF7", true),
                 ),
                 showBackConfirmation = false,
                 showDeleteConfirmation = false,
@@ -75,26 +76,26 @@ class CreatePollStatePreviewParam : PreviewParameterProvider<CreatePollState> {
                 canAddAnswer = false,
                 question = "Should there be more than 20 answers?",
                 answers = listOf(
-                    Answer("1", true),
-                    Answer("2", true),
-                    Answer("3", true),
-                    Answer("4", true),
-                    Answer("5", true),
-                    Answer("6", true),
-                    Answer("7", true),
-                    Answer("8", true),
-                    Answer("9", true),
-                    Answer("10", true),
-                    Answer("11", true),
-                    Answer("12", true),
-                    Answer("13", true),
-                    Answer("14", true),
-                    Answer("15", true),
-                    Answer("16", true),
-                    Answer("17", true),
-                    Answer("18", true),
-                    Answer("19", true),
-                    Answer("20", true),
+                    anAnswer("1", true),
+                    anAnswer("2", true),
+                    anAnswer("3", true),
+                    anAnswer("4", true),
+                    anAnswer("5", true),
+                    anAnswer("6", true),
+                    anAnswer("7", true),
+                    anAnswer("8", true),
+                    anAnswer("9", true),
+                    anAnswer("10", true),
+                    anAnswer("11", true),
+                    anAnswer("12", true),
+                    anAnswer("13", true),
+                    anAnswer("14", true),
+                    anAnswer("15", true),
+                    anAnswer("16", true),
+                    anAnswer("17", true),
+                    anAnswer("18", true),
+                    anAnswer("19", true),
+                    anAnswer("20", true),
                 ),
                 showBackConfirmation = false,
                 showDeleteConfirmation = false,
@@ -109,12 +110,12 @@ class CreatePollStatePreviewParam : PreviewParameterProvider<CreatePollState> {
                     " in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt" +
                     " in culpa qui officia deserunt mollit anim id est laborum.",
                 answers = listOf(
-                    Answer(
+                    anAnswer(
                         "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua." +
                             " Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis a.",
                         false
                     ),
-                    Answer(
+                    anAnswer(
                         "Laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore" +
                             " eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mol.",
                         false
@@ -130,8 +131,8 @@ class CreatePollStatePreviewParam : PreviewParameterProvider<CreatePollState> {
                 canAddAnswer = true,
                 question = "",
                 answers = listOf(
-                    Answer("", false),
-                    Answer("", false)
+                    anAnswer("", false),
+                    anAnswer("", false)
                 ),
                 pollKind = PollKind.Disclosed,
                 showDeleteConfirmation = false,
@@ -143,8 +144,8 @@ class CreatePollStatePreviewParam : PreviewParameterProvider<CreatePollState> {
                 canAddAnswer = true,
                 question = "",
                 answers = listOf(
-                    Answer("", false),
-                    Answer("", false)
+                    anAnswer("", false),
+                    anAnswer("", false)
                 ),
                 pollKind = PollKind.Disclosed,
                 showDeleteConfirmation = true,
@@ -156,9 +157,9 @@ class CreatePollStatePreviewParam : PreviewParameterProvider<CreatePollState> {
                 canAddAnswer = true,
                 question = "What type of food should we have?",
                 answers = listOf(
-                    Answer("Italian \uD83C\uDDEE\uD83C\uDDF9", false),
-                    Answer("Chinese \uD83C\uDDE8\uD83C\uDDF3", false),
-                    Answer("Brazilian \uD83C\uDDE7\uD83C\uDDF7", true),
+                    anAnswer("Italian \uD83C\uDDEE\uD83C\uDDF9", false),
+                    anAnswer("Chinese \uD83C\uDDE8\uD83C\uDDF3", false),
+                    anAnswer("Brazilian \uD83C\uDDE7\uD83C\uDDF7", true),
                 ),
                 showBackConfirmation = false,
                 showDeleteConfirmation = false,
@@ -183,8 +184,8 @@ private fun aCreatePollState(
         mode = mode,
         canSave = canCreate,
         canAddAnswer = canAddAnswer,
-        question = question,
-        answers = answers.toImmutableList(),
+        question = TextFieldState(question),
+        answers = answers.mapIndexed { index, answer -> answer.copy(id = index) }.toImmutableList(),
         showBackConfirmation = showBackConfirmation,
         showDeleteConfirmation = showDeleteConfirmation,
         pollKind = pollKind,
@@ -193,3 +194,9 @@ private fun aCreatePollState(
         eventSink = {}
     )
 }
+
+private fun anAnswer(text: String, canDelete: Boolean) = Answer(
+    id = 0,
+    text = TextFieldState(text),
+    canDelete = canDelete,
+)
