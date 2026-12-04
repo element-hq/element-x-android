@@ -60,7 +60,7 @@ internal fun AttachmentMarkupView(
     state: AttachmentMarkupState,
     onCancelClick: () -> Unit,
     onDoneClick: () -> Unit,
-    onColorPicked: (Float) -> Unit,
+    onPickColor: (Float) -> Unit,
     modifier: Modifier = Modifier,
     initialColorBarVisible: Boolean = false,
     sharedTransitionScope: SharedTransitionScope? = null,
@@ -94,7 +94,7 @@ internal fun AttachmentMarkupView(
             MarkupBottomBar(
                 selectedBrushIndex = selectedBrushIndex,
                 isDoneEnabled = state.hasChanges,
-                onBrushSelected = { selectedBrushIndex = it },
+                onSelectBrush = { selectedBrushIndex = it },
                 onCancelClick = onCancelClick,
                 onDoneClick = onDoneClick,
                 modifier = Modifier
@@ -123,7 +123,7 @@ internal fun AttachmentMarkupView(
                 MarkupColorBar(
                     fraction = colorFraction,
                     onFractionChange = { colorFraction = it },
-                    onFractionCommit = onColorPicked,
+                    onFractionCommit = onPickColor,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 10.dp, end = ColorBarEndPadding),
@@ -193,7 +193,7 @@ internal fun AttachmentMarkupViewPreview(
         state = state,
         onCancelClick = {},
         onDoneClick = {},
-        onColorPicked = {},
+        onPickColor = {},
         initialColorBarVisible = state.markupState.strokes.isNotEmpty(),
     )
 }

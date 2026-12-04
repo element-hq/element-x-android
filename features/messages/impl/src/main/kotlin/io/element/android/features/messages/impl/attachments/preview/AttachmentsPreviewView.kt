@@ -288,7 +288,7 @@ fun AttachmentsPreviewView(
                         animatedVisibilityScope = this,
                         onCancelClick = ::postCloseMarkup,
                         onDoneClick = ::postApplyMarkup,
-                        onColorPicked = { state.eventSink(AttachmentsPreviewEvent.SetMarkupColor(it)) },
+                        onPickColor = { state.eventSink(AttachmentsPreviewEvent.SetMarkupColor(it)) },
                     )
                 }
             }
