@@ -35,7 +35,7 @@ class DefaultAttachmentImageEditorTest {
 
     @Test
     fun `sendAsFile keeps the exact original resolution`() {
-        assertThat(exportSampleSize(width = 12000, height = 9000, sendAsFile = true)).isEqualTo(1)
+        assertThat(exportSampleSize(width = 12_000, height = 9_000, sendAsFile = true)).isEqualTo(1)
     }
 
     @Test

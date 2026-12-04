@@ -174,7 +174,7 @@ internal val MarkupBrushes = listOf(
 internal fun MarkupBottomBar(
     selectedBrushIndex: Int,
     isDoneEnabled: Boolean,
-    onBrushSelected: (Int) -> Unit,
+    onSelectBrush: (Int) -> Unit,
     onCancelClick: () -> Unit,
     onDoneClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -203,7 +203,7 @@ internal fun MarkupBottomBar(
             MarkupBrushes.forEachIndexed { index, brush ->
                 IconToggleButton(
                     checked = index == selectedBrushIndex,
-                    onCheckedChange = { onBrushSelected(index) },
+                    onCheckedChange = { onSelectBrush(index) },
                     modifier = Modifier.size(BrushButtonSize),
                     colors = IconButtonDefaults.iconToggleButtonColors(
                         contentColor = ElementTheme.colors.iconPrimary,
