@@ -15,6 +15,7 @@ import io.element.android.features.migration.test.FakeAppMigrationRunner
 import io.element.android.features.networkmonitor.test.FakeNetworkMonitor
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.test.A_SESSION_ID
+import io.element.android.libraries.matrix.test.A_SESSION_ID_2
 import io.element.android.libraries.matrix.test.FakeMatrixClient
 import io.element.android.libraries.matrix.test.auth.FakeMatrixAuthenticationService
 import io.element.android.services.analytics.test.FakeAnalyticsService
@@ -132,6 +133,29 @@ class MatrixSessionCacheTest {
         // Restore again
         matrixSessionCache.restoreWithSavedState(savedStateMap)
         assertThat(matrixSessionCache.getOrNull(A_SESSION_ID)).isEqualTo(fakeMatrixClient)
+    }
+
+    @Test
+    fun `restore with saved state restores the missing sessions when another one is already restored`() = runTest {
+        val clientA = FakeMatrixClient(sessionId = A_SESSION_ID, sessionCoroutineScope = backgroundScope, userIdServerNameLambda = { "a" })
+        val clientB = FakeMatrixClient(sessionId = A_SESSION_ID_2, sessionCoroutineScope = backgroundScope, userIdServerNameLambda = { "b" })
+        val clients = mapOf(A_SESSION_ID to clientA, A_SESSION_ID_2 to clientB)
+        val fakeAuthenticationService = FakeMatrixAuthenticationService(
+            matrixClientResult = { sessionId -> Result.success(clients.getValue(sessionId)) },
+        )
+        val matrixSessionCache = createMatrixSessionCache(fakeAuthenticationService)
+        val savedStateMap = MutableSavedStateMapImpl { true }
+        matrixSessionCache.getOrRestore(A_SESSION_ID)
+        matrixSessionCache.getOrRestore(A_SESSION_ID_2)
+        matrixSessionCache.saveIntoSavedState(savedStateMap)
+        matrixSessionCache.removeAll()
+        // A session is restored before the saved state, for instance by a background component.
+        matrixSessionCache.getOrRestore(A_SESSION_ID_2)
+
+        matrixSessionCache.restoreWithSavedState(savedStateMap)
+
+        assertThat(matrixSessionCache.getOrNull(A_SESSION_ID)).isEqualTo(clientA)
+        assertThat(matrixSessionCache.getOrNull(A_SESSION_ID_2)).isEqualTo(clientB)
     }
 
     @Test
