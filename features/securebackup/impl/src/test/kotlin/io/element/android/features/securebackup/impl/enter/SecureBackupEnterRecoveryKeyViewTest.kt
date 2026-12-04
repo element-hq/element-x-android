@@ -100,7 +100,6 @@ class SecureBackupEnterRecoveryKeyViewTest : RobolectricTest() {
     @Test
     fun `validating from keyboard emits the expected event`() = runAndroidComposeUiTest {
         val recorder = EventsRecorder<SecureBackupEnterRecoveryKeyEvent>()
-        val keyValue = A_FORMATTED_RECOVERY_KEY
         setSecureBackupEnterRecoveryKeyView(
             aSecureBackupEnterRecoveryKeyState(isSubmitEnabled = true, eventSink = recorder),
         )

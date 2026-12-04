@@ -12,6 +12,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.element.android.compound.theme.ElementTheme
@@ -64,6 +65,7 @@ private fun RoomAddressSuffix(homeserverName: String) {
 }
 
 @Composable
+@ReadOnlyComposable
 private fun RoomAddressValidity.supportingText(default: String): String = when (this) {
     RoomAddressValidity.InvalidSymbols -> stringResource(R.string.error_room_address_invalid_symbols)
     RoomAddressValidity.NotAvailable -> stringResource(R.string.error_room_address_already_exists)
