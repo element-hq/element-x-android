@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
+import kotlinx.collections.immutable.ImmutableList
 import me.saket.telephoto.zoomable.EnabledZoomGestures
 import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.ZoomableContentLocation
@@ -103,7 +104,7 @@ fun MarkupCanvas(
 @Composable
 fun MarkupImage(
     image: ImageBitmap,
-    strokes: List<MarkupStroke>,
+    strokes: ImmutableList<MarkupStroke>,
     contentDescription: String?,
     modifier: Modifier = Modifier,
 ) {

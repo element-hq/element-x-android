@@ -57,7 +57,7 @@ private fun blurRowsTransposed(src: IntArray, dst: IntArray, width: Int, height:
         }
         for (x in 0 until width) {
             dst[x * height + y] =
-                (a / window shl 24) or (r / window shl 16) or (g / window shl 8) or (b / window)
+                a / window shl 24 or (r / window shl 16) or (g / window shl 8) or b / window
             val leaving = src[row + (x - radius).coerceIn(0, width - 1)]
             val entering = src[row + (x + radius + 1).coerceIn(0, width - 1)]
             a += (entering ushr 24 and 0xFF) - (leaving ushr 24 and 0xFF)

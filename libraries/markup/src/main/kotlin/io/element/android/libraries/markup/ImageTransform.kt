@@ -28,9 +28,9 @@ internal data class ImageTransform(
 
         /** ContentScale.Fit: [image] centred and letterboxed inside [canvas]. */
         fun fit(canvas: Size, image: IntSize): ImageTransform {
-            if (canvas.width <= 0f || canvas.height <= 0f || image.width <= 0 || image.height <= 0) {
-                return Identity
-            }
+            val isCanvasEmpty = canvas.width <= 0f || canvas.height <= 0f
+            val isImageEmpty = image.width <= 0 || image.height <= 0
+            if (isCanvasEmpty || isImageEmpty) return Identity
             val scale = min(canvas.width / image.width, canvas.height / image.height)
             return ImageTransform(
                 scale = scale,
