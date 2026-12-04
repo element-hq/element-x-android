@@ -12,7 +12,6 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,10 +70,11 @@ import io.element.android.features.messages.impl.attachments.preview.animateEdit
 import io.element.android.features.messages.impl.attachments.preview.sharedEditorImage
 import io.element.android.libraries.designsystem.preview.ElementPreviewDark
 import io.element.android.libraries.designsystem.text.toPx
+import io.element.android.libraries.designsystem.theme.components.ButtonSize
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.Scaffold
-import io.element.android.libraries.designsystem.theme.components.Text
+import io.element.android.libraries.designsystem.theme.components.TextButton
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
 import io.element.android.libraries.designsystem.utils.CommonDrawables
 import io.element.android.libraries.markup.MarkupImage
@@ -123,19 +123,14 @@ fun AttachmentImageEditorView(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
+                title = {},
+                navigationIcon = {
+                    TextButton(
                         text = stringResource(CommonStrings.action_reset),
-                        style = ElementTheme.typography.fontBodyLgMedium,
-                        color = if (state.edits.hasTransformChanges) {
-                            ElementTheme.colors.textCriticalPrimary
-                        } else {
-                            ElementTheme.colors.textDisabled
-                        },
-                        modifier = Modifier.clickable(
-                            enabled = state.edits.hasTransformChanges,
-                            onClick = onResetClick,
-                        ),
+                        size = ButtonSize.Medium,
+                        enabled = state.edits.hasTransformChanges,
+                        destructive = state.edits.hasTransformChanges,
+                        onClick = onResetClick,
                     )
                 },
             )
