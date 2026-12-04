@@ -14,12 +14,14 @@ import androidx.core.content.ContextCompat
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import io.element.android.call.api.ElementCallData
+import io.element.android.call.api.rtc.MatrixRtcCallIntent
 import io.element.android.call.api.rtc.id.RoomId
 import io.element.android.call.ui.ElementCallActivity
 import io.element.android.features.call.api.CallData
 import io.element.android.features.callnative.api.NativeCallEntryPoint
 import io.element.android.libraries.di.annotations.AppCoroutineScope
 import io.element.android.libraries.di.annotations.ApplicationContext
+import io.element.android.libraries.matrix.api.MatrixClientProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -41,6 +43,7 @@ class DefaultNativeCallEntryPoint(
     @ApplicationContext private val context: Context,
     private val controllers: ElementCallControllers,
     @AppCoroutineScope private val appCoroutineScope: CoroutineScope,
+    private val matrixClientProvider: MatrixClientProvider,
 ) : NativeCallEntryPoint {
     override fun startCall(callData: CallData) {
         appCoroutineScope.launch {
@@ -48,9 +51,10 @@ class DefaultNativeCallEntryPoint(
             controller.startCall(
                 ElementCallData(
                     roomId = RoomId(callData.roomId.value),
-                    isAudioCall = callData.isAudioCall,
+                    intent = if (callData.isAudioCall) MatrixRtcCallIntent.AUDIO else MatrixRtcCallIntent.VIDEO,
                     // Temporary, to be removed from the library soon: the core already skips the ring when anyone else is in the call.
                     isStartingCall = true,
+                    isDm = isDm(callData),
                 )
             )
             // The call screen asks for the microphone itself, and is where the answer normally comes
@@ -77,4 +81,11 @@ class DefaultNativeCallEntryPoint(
 
     private fun hasMicrophonePermission(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    // A room we cannot read is taken as a group: the lobby then shows, rather than a DM's ring going out unasked.
+    private suspend fun isDm(callData: CallData): Boolean =
+        matrixClientProvider.getOrRestore(callData.sessionId).getOrNull()
+            ?.getRoom(callData.roomId)
+            ?.use { it.roomInfoFlow.value.isDm }
+            ?: false
 }
