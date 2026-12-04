@@ -10,7 +10,6 @@ package io.element.android.features.messages.impl.attachments.preview.markup
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,10 +40,11 @@ import io.element.android.features.messages.impl.R
 import io.element.android.features.messages.impl.attachments.preview.animateEditorChrome
 import io.element.android.features.messages.impl.attachments.preview.sharedEditorImage
 import io.element.android.libraries.designsystem.preview.ElementPreviewDark
+import io.element.android.libraries.designsystem.theme.components.ButtonSize
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.Scaffold
-import io.element.android.libraries.designsystem.theme.components.Text
+import io.element.android.libraries.designsystem.theme.components.TextButton
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
 import io.element.android.libraries.markup.MarkupCanvas
 import io.element.android.libraries.markup.MarkupTool
@@ -144,13 +144,15 @@ private fun MarkupTopBar(
     modifier: Modifier = Modifier,
 ) {
     TopAppBar(
+        title = {},
         modifier = modifier,
-        title = {
-            Text(
+        navigationIcon = {
+            TextButton(
                 text = stringResource(CommonStrings.action_clear),
-                style = ElementTheme.typography.fontBodyLgMedium,
-                color = if (canUndo) ElementTheme.colors.textCriticalPrimary else ElementTheme.colors.textDisabled,
-                modifier = Modifier.clickable(enabled = canUndo, onClick = onClearClick),
+                size = ButtonSize.Medium,
+                enabled = canUndo,
+                destructive = canUndo,
+                onClick = onClearClick,
             )
         },
         actions = {
