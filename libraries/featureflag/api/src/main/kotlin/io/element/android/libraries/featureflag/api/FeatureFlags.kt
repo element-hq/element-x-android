@@ -189,7 +189,8 @@ enum class FeatureFlags(
         title = "Share links using the matrix: scheme",
         description = "Links to users, rooms and messages shared from the app, and mentions in sent messages, " +
             "use the matrix: scheme instead of https://matrix.to links.",
-        defaultValue = { false },
+        // Configured at build time, see BuildTimeConfig.MATRIX_SCHEME_LINKS_ENABLED.
+        defaultValue = { BuildConfig.MATRIX_SCHEME_LINKS_ENABLED },
         isFinished = false,
     ),
 }
