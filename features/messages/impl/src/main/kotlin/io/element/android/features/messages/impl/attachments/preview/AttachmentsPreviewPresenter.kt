@@ -238,13 +238,16 @@ class AttachmentsPreviewPresenter(
         }
 
         fun applyEdits(edits: AttachmentImageEdits) {
-            val originalAttachment = attachments.getOrNull(currentIndex) as? Attachment.Media ?: return
+            // The export is asynchronous; the edits belong to the attachment that was open, not to
+            // whichever one the pager happens to be showing when it lands.
+            val index = currentIndex
+            val originalAttachment = attachments.getOrNull(index) as? Attachment.Media ?: return
             val original = originalAttachment.localMedia
             if (!edits.hasChanges) {
-                editedTempFiles[currentIndex]?.safeDelete()
-                editedTempFiles = editedTempFiles - currentIndex
+                editedTempFiles[index]?.safeDelete()
+                editedTempFiles = editedTempFiles - index
                 attachmentsAndEdits = attachmentsAndEdits.toMutableList().also {
-                    it[currentIndex] = AttachmentAndEdits(originalAttachment, edits)
+                    it[index] = AttachmentAndEdits(originalAttachment, edits)
                 }.toImmutableList()
                 editorSession = null
                 resetPreparedMedia(sendActionState)
@@ -262,10 +265,10 @@ class AttachmentsPreviewPresenter(
                 }
                 result.fold(
                     onSuccess = { editedMedia ->
-                        editedTempFiles[currentIndex]?.safeDelete()
-                        editedTempFiles = editedTempFiles + (currentIndex to editedMedia.file)
+                        editedTempFiles[index]?.safeDelete()
+                        editedTempFiles = editedTempFiles + (index to editedMedia.file)
                         attachmentsAndEdits = attachmentsAndEdits.toMutableList().also {
-                            it[currentIndex] = AttachmentAndEdits(originalAttachment.copy(localMedia = editedMedia.localMedia), edits)
+                            it[index] = AttachmentAndEdits(originalAttachment.copy(localMedia = editedMedia.localMedia), edits)
                         }.toImmutableList()
                         // Hand over only once the preview is showing the edited file: it keeps the
                         // image it decoded before the edit on screen until the new one is ready.
