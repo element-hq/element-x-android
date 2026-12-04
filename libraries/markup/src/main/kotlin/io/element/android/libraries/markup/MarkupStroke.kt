@@ -22,8 +22,10 @@ sealed interface MarkupTool {
 
 /**
  * A freehand stroke, normalized to the image's longest side so one stroke can be drawn on a
- * screen-sized decode and exported at source resolution.
+ * screen-sized decode and exported at source resolution. Its path cache is a private memo, outside
+ * the data class contract: equals, hashCode, copy and toString never see it.
  */
+@Suppress("DataClassShouldBeImmutable")
 @Immutable
 data class MarkupStroke(
     val points: List<Offset>,
@@ -40,7 +42,7 @@ data class MarkupStroke(
         return points.toSmoothedPath(longestSide).also { cache = PathCache(longestSide, it) }
     }
 
-    private class PathCache(val scale: Float, val path: Path)
+    private data class PathCache(val scale: Float, val path: Path)
 }
 
 /** False for a stroke drawn wholly in the letterbox, which no one could see or export. */
