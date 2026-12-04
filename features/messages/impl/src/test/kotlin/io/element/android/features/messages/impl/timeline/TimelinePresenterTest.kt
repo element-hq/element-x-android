@@ -129,6 +129,24 @@ class TimelinePresenterTest {
     }
 
     @Test
+    fun `present - timeline renderer and animations follow the feature flags`() = runTest {
+        val presenter = createTimelinePresenter(
+            featureFlagService = FakeFeatureFlagService(
+                initialState = mapOf(
+                    FeatureFlags.NewTimelineEventRenderer.key to true,
+                    FeatureFlags.TimelineAnimations.key to true,
+                )
+            ),
+        )
+        presenter.test {
+            val state = awaitLastSequentialItem()
+            assertThat(state.useNewTimelineEventRenderer).isTrue()
+            assertThat(state.areTimelineAnimationsEnabled).isTrue()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `present - timeline font scale defaults to the regular app size`() = runTest {
         val presenter = createTimelinePresenter()
         presenter.test {
@@ -1648,7 +1666,7 @@ class TimelinePresenterTest {
     @Test
     fun `present - show and hide send failure dialog`() = runTest {
         val presenter = createTimelinePresenter()
-        val event = aMessageEvent(sendState = LocalEventSendState.Failed.Unknown("An error"))
+        val event = aMessageEvent(sendState = LocalEventSendState.Failed.Unknown("An error", isRecoverable = false))
         presenter.test {
             val initialState = awaitFirstItem()
             assertThat(initialState.sendFailureDialogState).isEqualTo(SendFailureDialogState.Hidden)
@@ -1671,7 +1689,7 @@ class TimelinePresenterTest {
     @Test
     fun `present - show send failure dialog - unknown error with a blank reason`() {
         assertSendFailureType(
-            sendState = LocalEventSendState.Failed.Unknown(error = ""),
+            sendState = LocalEventSendState.Failed.Unknown(error = "", isRecoverable = false),
             expectedSendFailureType = SendFailureDialogState.SendFailureType.Unknown,
         )
     }
@@ -1679,7 +1697,7 @@ class TimelinePresenterTest {
     @Test
     fun `present - show send failure dialog - invalid mime type`() {
         assertSendFailureType(
-            sendState = LocalEventSendState.Failed.InvalidMimeType(mimeType = "invalid/mimeType"),
+            sendState = LocalEventSendState.Failed.InvalidMimeType(mimeType = "invalid/mimeType", isRecoverable = false),
             expectedSendFailureType = SendFailureDialogState.SendFailureType.InvalidMimeType("invalid/mimeType"),
         )
     }
@@ -1687,7 +1705,7 @@ class TimelinePresenterTest {
     @Test
     fun `present - show send failure dialog - missing media content`() {
         assertSendFailureType(
-            sendState = LocalEventSendState.Failed.MissingMediaContent,
+            sendState = LocalEventSendState.Failed.MissingMediaContent(isRecoverable = false),
             expectedSendFailureType = SendFailureDialogState.SendFailureType.MissingMediaContent,
         )
     }
@@ -1695,7 +1713,7 @@ class TimelinePresenterTest {
     @Test
     fun `present - show send failure dialog - sending from unverified device`() {
         assertSendFailureType(
-            sendState = LocalEventSendState.Failed.SendingFromUnverifiedDevice,
+            sendState = LocalEventSendState.Failed.SendingFromUnverifiedDevice(isRecoverable = false),
             expectedSendFailureType = SendFailureDialogState.SendFailureType.SendingFromUnverifiedDevice,
         )
     }
@@ -1725,7 +1743,7 @@ class TimelinePresenterTest {
             },
         )
         val event = aMessageEvent(
-            sendState = LocalEventSendState.Failed.VerifiedUserChangedIdentity(users = listOf(A_USER_ID)),
+            sendState = LocalEventSendState.Failed.VerifiedUserChangedIdentity(users = listOf(A_USER_ID), isRecoverable = false),
         )
         presenter.test {
             val initialState = awaitFirstItem()
@@ -2042,7 +2060,13 @@ class TimelinePresenterTest {
         sendPollResponseAction: SendPollResponseAction = FakeSendPollResponseAction(),
         sessionPreferencesStore: InMemorySessionPreferencesStore = InMemorySessionPreferencesStore(),
         timelineItemIndexer: TimelineItemIndexer = TimelineItemIndexer(),
-        featureFlagService: FakeFeatureFlagService = FakeFeatureFlagService(),
+        // Disable the flags only affecting the timeline rendering, so they don't produce extra state emissions
+        featureFlagService: FakeFeatureFlagService = FakeFeatureFlagService(
+            initialState = mapOf(
+                FeatureFlags.NewTimelineEventRenderer.key to false,
+                FeatureFlags.TimelineAnimations.key to false,
+            )
+        ),
         liveLocationShareManager: FakeActiveLiveLocationShareManager = FakeActiveLiveLocationShareManager(),
         markAsFullyRead: MarkAsFullyRead = FakeMarkAsFullyRead { _, _ -> },
         timelineProtectionPresenter: Presenter<TimelineProtectionState> = { aTimelineProtectionState() },

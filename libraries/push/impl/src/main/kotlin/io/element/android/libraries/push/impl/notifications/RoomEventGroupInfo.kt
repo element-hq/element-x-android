@@ -28,4 +28,6 @@ data class RoomEventGroupInfo(
     val isUpdated: Boolean = false,
     // true if the room is also joined by another account signed in on this device
     val showSessionId: Boolean = false,
+    // true if the current user is allowed to send messages in the room
+    val canSendMessage: Boolean = true,
 )

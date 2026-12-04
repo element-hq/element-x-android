@@ -26,7 +26,6 @@ import extension.locales
 import extension.setupDependencyInjection
 import extension.setupSentryMappingUpload
 import extension.testCommonDependencies
-import org.sonarqube.gradle.SonarResolverTask
 import java.util.Locale
 
 plugins {
@@ -270,11 +269,6 @@ androidComponents {
 
 // Upload the R8 mapping file to Sentry, for GPlay release and nightly builds built on the CI.
 setupSentryMappingUpload()
-
-// Configure the SonarQube plugin to wait for the resource generation tasks to complete before running the analysis.
-tasks.withType<SonarResolverTask>().configureEach {
-    dependsOn("generateGplayDebugResValues")
-}
 
 setupDependencyInjection(generateNodeFactories = false)
 
