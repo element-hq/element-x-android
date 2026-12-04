@@ -45,6 +45,7 @@
     <item quantity="many">"%1$d градусів"</item>
   </plurals>
   <string name="screen_image_edition_title">"Редагувати фото"</string>
+  <string name="screen_media_upload_preview_a11y_draw">"Малювати"</string>
   <string name="screen_media_upload_preview_caption_warning">"Користувачі старих застосунків можуть не бачити підписи."</string>
   <string name="screen_media_upload_preview_change_video_quality_prompt">"Натисніть, щоб змінити якість вивантажуваного відео"</string>
   <string name="screen_media_upload_preview_error_could_not_be_uploaded">"Файл не може бути вивантажено."</string>
@@ -167,6 +168,10 @@
   <string name="screen_timeline_item_menu_send_failure_changed_identity">"Повідомлення не надіслано, оскільки звірена цифрова ідентичність %1$s була скинута."</string>
   <string name="screen_timeline_item_menu_send_failure_unsigned_device">"Повідомлення не надіслано, оскільки %1$s перевірив не всі пристрої."</string>
   <string name="screen_timeline_item_menu_send_failure_you_unsigned_device">"Повідомлення не надіслано, оскільки ви не звірили один або кілька своїх пристроїв."</string>
+  <string name="screen_timeline_sample_answer">"Це тому, що я з\'їв одне 🍪"</string>
+  <string name="screen_timeline_sample_question">"Я спекла дюжину тістечок, але тут їх лише 11 👀"</string>
+  <string name="screen_timeline_sample_recipient">"Марічка"</string>
+  <string name="screen_timeline_sample_sender">"Тарас"</string>
   <string name="timeline_decryption_failure_historical_event_no_key_backup">"Історичні повідомлення недоступні на цьому пристрої"</string>
   <string name="timeline_decryption_failure_historical_event_unverified_device">"Щоб отримати доступ до історії повідомлень, потрібно звірити цей пристрій"</string>
   <string name="timeline_decryption_failure_historical_event_user_not_joined">"Ви не маєте доступу до цього повідомлення"</string>

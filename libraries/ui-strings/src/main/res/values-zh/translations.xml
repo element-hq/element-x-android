@@ -480,6 +480,9 @@
   <string name="screen_room_error_failed_retrieving_user_details">"无法获取用户信息"</string>
   <string name="screen_room_grouped_state_events_expand">"展开"</string>
   <string name="screen_room_grouped_state_events_reduce">"折叠"</string>
+  <string name="screen_room_image_packs_title">"Emoji 与 贴纸"</string>
+  <string name="screen_room_image_packs_usage_emoji">"Emoji"</string>
+  <string name="screen_room_image_packs_usage_stickers">"贴纸"</string>
   <string name="screen_room_live_location_banner">"正在共享实时位置"</string>
   <string name="screen_room_title">"聊天"</string>
   <string name="screen_space_list_parent_space">"空间 %1$s"</string>

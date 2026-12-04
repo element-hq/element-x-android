@@ -31,13 +31,13 @@ import io.element.android.libraries.matrix.api.auth.qrlogin.MatrixQrCodeLoginDat
 import io.element.android.libraries.matrix.api.auth.qrlogin.QrCodeLoginStep
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.matrix.api.core.UserId
+import io.element.android.libraries.matrix.api.network.HttpClient
 import io.element.android.libraries.matrix.api.paths.SessionPaths
 import io.element.android.libraries.matrix.api.paths.UnusedSessionPathsCleaner
 import io.element.android.libraries.matrix.api.verification.SessionVerifiedStatus
 import io.element.android.libraries.matrix.impl.ClientBuilderSlidingSync
 import io.element.android.libraries.matrix.impl.NoOpClientSessionDelegate
 import io.element.android.libraries.matrix.impl.RustMatrixClientFactory
-import io.element.android.libraries.matrix.impl.RustTemporaryMatrixClient
 import io.element.android.libraries.matrix.impl.auth.qrlogin.QrErrorMapper
 import io.element.android.libraries.matrix.impl.auth.qrlogin.SdkQrCodeLoginData
 import io.element.android.libraries.matrix.impl.auth.qrlogin.toStep
@@ -78,6 +78,7 @@ class RustMatrixAuthenticationService(
     private val featureFlagService: FeatureFlagService,
     private val clientEnterpriseHook: ClientEnterpriseHook,
     private val unusedSessionPathsCleaner: UnusedSessionPathsCleaner,
+    private val httpClientFactory: HttpClient.Factory,
 ) : MatrixAuthenticationService {
     // Any existing Element Classic session that we want to try to import secrets from during login.
     private var elementClassicSession: ElementClassicSession? = null
@@ -210,23 +211,23 @@ class RustMatrixAuthenticationService(
                 // Note: the SDK will also do this check
                 it.userId.value == client.userId()
             }
-            ?.let {
-                val secrets = it.secrets
-                val roomKeysVersion = it.roomKeysVersion
+            ?.let { session ->
+                val secrets = session.secrets
+                val roomKeysVersion = session.roomKeysVersion
                 if (secrets == null || roomKeysVersion == null) {
-                    Timber.d("No secrets or roomKeysVersion found for Element Classic session ${it.userId}, skipping import")
+                    Timber.d("No secrets or roomKeysVersion found for Element Classic session ${session.userId}, skipping import")
                 } else {
-                    Timber.d("Trying to import secrets for Element Classic session ${it.userId}")
+                    Timber.d("Trying to import secrets for Element Classic session ${session.userId}")
                     runCatchingExceptions {
                         SecretsBundleWithUserId.fromStr(
-                            userId = it.userId.value,
+                            userId = session.userId.value,
                             bundle = secrets,
                             backupInfo = roomKeysVersion,
                         ).use { secretsBundle ->
-                            client.encryption().importSecretsBundle(secretsBundle)
+                            client.encryption().use { it.importSecretsBundle(secretsBundle) }
                         }
                     }.onFailure { failure ->
-                        Timber.e(failure, "Failed to import secrets for Element Classic session ${it.userId}")
+                        Timber.e(failure, "Failed to import secrets for Element Classic session ${session.userId}")
                     }
                 }
             }
@@ -266,13 +267,13 @@ class RustMatrixAuthenticationService(
                     deviceId = null,
                     additionalScopes = emptyList(),
                 )
-                // Do not let the resolver delete any data: the client is still used for the login flow.
-                val getUrlResolver = RustTemporaryMatrixClient(client, coroutineDispatchers.io)
+                // We may need to tweak the MAS URL in an enterprise implementation.
+                val httpClient = httpClientFactory.create(homeserverUrl = client.homeserver(), serverName = client.server())
                 val url = oAuthAuthorizationData.loginUrl()
                     .let {
                         enterpriseService.tweakMasUrl(
                             url = it,
-                            urlContentFetcher = getUrlResolver,
+                            httpClient = httpClient,
                         )
                     }
                 pendingOAuthAuthorizationData = oAuthAuthorizationData
@@ -413,7 +414,7 @@ class RustMatrixAuthenticationService(
         // This is a workaround for using 2 clients, one for login and another one for session restoration: when we drop the login client,
         // the encryption of the session may not fully initialized yet, and the final client will override the encryption state, causing
         // duplicate one-time keys to be generated.
-        currentClient?.encryption()?.waitForE2eeInitializationTasks()
+        currentClient?.encryption()?.use { it.waitForE2eeInitializationTasks() }
 
         // Close the client which was used to perform the login before creating the final client.
         // Both use the same session paths, so their SQLite stores must never be opened at the same time.

@@ -196,7 +196,7 @@ class TimelineViewTest : RobolectricTest() {
         val eventsRecorder = EventsRecorder<TimelineEvent>()
         val timelineItem = aTimelineItemEvent(
             content = aTimelineItemTextContent(),
-            sendState = LocalEventSendState.Failed.Unknown("Error"),
+            sendState = LocalEventSendState.Failed.Unknown("Error", isRecoverable = false),
         )
         setTimelineView(
             state = aTimelineState(
@@ -216,7 +216,7 @@ class TimelineViewTest : RobolectricTest() {
         val eventsRecorder = EventsRecorder<TimelineEvent>()
         val timelineItem = aTimelineItemEvent(
             content = aTimelineItemTextContent(),
-            sendState = LocalEventSendState.Failed.VerifiedUserChangedIdentity(users = listOf(A_USER_ID)),
+            sendState = LocalEventSendState.Failed.VerifiedUserChangedIdentity(users = listOf(A_USER_ID), isRecoverable = false),
         )
         setTimelineView(
             state = aTimelineState(
@@ -346,8 +346,10 @@ class TimelineViewTest : RobolectricTest() {
                 id = UniqueId("last_forward_indicator_${event.identifier()}"),
                 model = TimelineItemLastForwardIndicatorModel,
             )
-            fun forwardLoadingIndicator(timestamp: Long) = TimelineItem.Virtual(
-                id = UniqueId("ForwardLoadingIndicator"),
+
+            // Identified by the newest event, like `withVirtualItemIdsBasedOnContent` does
+            fun forwardLoadingIndicator(newestEvent: TimelineItem, timestamp: Long) = TimelineItem.Virtual(
+                id = UniqueId("ForwardLoadingIndicator_${newestEvent.identifier()}"),
                 model = TimelineItemLoadingIndicatorModel(Timeline.PaginationDirection.FORWARDS, timestamp),
             )
             fun events(prefix: String) = List(10) {
@@ -358,7 +360,9 @@ class TimelineViewTest : RobolectricTest() {
             val firstPage = events("first")
             var state by mutableStateOf(
                 aTimelineState(
-                    timelineItems = (listOf(lastForwardIndicator(firstPage.first()), forwardLoadingIndicator(timestamp = 1)) + firstPage).toImmutableList(),
+                    timelineItems = (
+                        listOf(lastForwardIndicator(firstPage.first()), forwardLoadingIndicator(firstPage.first(), timestamp = 1)) + firstPage
+                        ).toImmutableList(),
                     isLive = false,
                     focusedEventIndex = -1,
                     areTimelineAnimationsEnabled = true,
@@ -391,7 +395,7 @@ class TimelineViewTest : RobolectricTest() {
             val secondPage = events("second")
             state = state.copy(
                 timelineItems = (
-                    listOf(lastForwardIndicator(secondPage.first()), forwardLoadingIndicator(timestamp = 2)) +
+                    listOf(lastForwardIndicator(secondPage.first()), forwardLoadingIndicator(secondPage.first(), timestamp = 2)) +
                         secondPage +
                         lastForwardIndicator(firstPage.first()) +
                         firstPage
@@ -399,7 +403,8 @@ class TimelineViewTest : RobolectricTest() {
             )
             waitForIdle()
             // The new items are below the ones which were displayed, so the forward loading indicator is out of the screen until the user scrolls
-            assertThat(lazyListState.layoutInfo.visibleItemsInfo.map { it.key }).doesNotContain(UniqueId("ForwardLoadingIndicator"))
+            val newForwardLoadingIndicator = forwardLoadingIndicator(secondPage.first(), timestamp = 2)
+            assertThat(lazyListState.layoutInfo.visibleItemsInfo.map { it.key }).doesNotContain(newForwardLoadingIndicator.id)
             assertThat(forwardPaginations).isEqualTo(1)
         }
 
