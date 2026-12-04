@@ -44,6 +44,8 @@ class FakeBaseRoom(
     override val roomCoroutineScope: CoroutineScope = TestScope(),
     private var roomPermalinkResult: () -> Result<String> = { lambdaError() },
     private var eventPermalinkResult: (EventId) -> Result<String> = { lambdaError() },
+    private val roomMatrixUriResult: () -> Result<String> = { lambdaError() },
+    private val eventMatrixUriResult: (EventId) -> Result<String> = { lambdaError() },
     private val userDisplayNameResult: (UserId) -> Result<String?> = { lambdaError() },
     private val userAvatarUrlResult: () -> Result<String?> = { lambdaError() },
     private val userRoleResult: () -> Result<RoomMember.Role> = { lambdaError() },
@@ -135,6 +137,14 @@ class FakeBaseRoom(
 
     override suspend fun getPermalinkFor(eventId: EventId): Result<String> {
         return eventPermalinkResult(eventId)
+    }
+
+    override suspend fun getMatrixUri(): Result<String> {
+        return roomMatrixUriResult()
+    }
+
+    override suspend fun getMatrixUriFor(eventId: EventId): Result<String> {
+        return eventMatrixUriResult(eventId)
     }
 
     override suspend fun getRoomVisibility(): Result<RoomVisibility> = simulateLongTask {

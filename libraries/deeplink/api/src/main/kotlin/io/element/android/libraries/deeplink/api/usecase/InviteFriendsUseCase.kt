@@ -17,5 +17,5 @@ fun interface InviteFriendsUseCase {
     /**
      * @param activity the activity the share sheet is shown from.
      */
-    fun execute(activity: Activity)
+    suspend fun execute(activity: Activity)
 }

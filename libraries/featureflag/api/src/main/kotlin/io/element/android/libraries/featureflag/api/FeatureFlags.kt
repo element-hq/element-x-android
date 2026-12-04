@@ -183,7 +183,15 @@ enum class FeatureFlags(
         description = "Enable animations in the timeline for a smoother user experience.",
         defaultValue = { true },
         isFinished = false,
-    )
+    ),
+    MatrixSchemeLinks(
+        key = "feature.matrix_scheme_links",
+        title = "Share links using the matrix: scheme",
+        description = "Links to users, rooms and messages shared from the app, and mentions in sent messages, " +
+            "use the matrix: scheme instead of https://matrix.to links.",
+        defaultValue = { false },
+        isFinished = false,
+    ),
 }
 
 /**
