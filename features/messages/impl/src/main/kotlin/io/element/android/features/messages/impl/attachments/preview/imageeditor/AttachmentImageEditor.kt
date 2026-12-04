@@ -251,7 +251,7 @@ internal fun exportedMimeTypeFor(sourceMimeType: String?): String {
 
 /** The crop in pixels of the transformed image, which is also the exported bitmap's size. */
 internal fun exportCropRect(sourceWidth: Int, sourceHeight: Int, edits: AttachmentImageEdits): PixelCropRect {
-    val swapsAxes = (edits.rotationQuarterTurns % 4 + 4) % 4 % 2 == 1
+    val swapsAxes = edits.normalizedRotationQuarterTurns % 2 == 1
     return edits.cropRect.toPixelRect(
         imageWidth = if (swapsAxes) sourceHeight else sourceWidth,
         imageHeight = if (swapsAxes) sourceWidth else sourceHeight,
@@ -260,7 +260,7 @@ internal fun exportCropRect(sourceWidth: Int, sourceHeight: Int, edits: Attachme
 
 /** Flips, rotation and crop collapse into one draw, so only the receiver and the result are ever alive at once. */
 internal fun Bitmap.exportedWith(edits: AttachmentImageEdits): Bitmap {
-    val turns = (edits.rotationQuarterTurns % 4 + 4) % 4
+    val turns = edits.normalizedRotationQuarterTurns
     val swapsAxes = turns % 2 == 1
     val crop = exportCropRect(width, height, edits)
 
@@ -319,7 +319,7 @@ private fun Bitmap.transformedAndCropped(edits: AttachmentImageEdits): Bitmap {
 }
 
 private fun Bitmap.applyEdits(edits: AttachmentImageEdits): Bitmap {
-    val normalizedTurns = (edits.rotationQuarterTurns % 4 + 4) % 4
+    val normalizedTurns = edits.normalizedRotationQuarterTurns
     if (normalizedTurns == 0 && !edits.isFlippedHorizontally && !edits.isFlippedVertically) {
         return this
     }

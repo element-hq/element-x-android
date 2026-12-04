@@ -41,7 +41,7 @@ data class AttachmentImageEdits(
     val strokes: ImmutableList<MarkupStroke> = persistentListOf(),
 ) {
     val normalizedRotationQuarterTurns: Int
-        get() = rotationQuarterTurns % 4
+        get() = (rotationQuarterTurns % 4 + 4) % 4
 
     val rotationDegrees: Int
         get() = normalizedRotationQuarterTurns * 90

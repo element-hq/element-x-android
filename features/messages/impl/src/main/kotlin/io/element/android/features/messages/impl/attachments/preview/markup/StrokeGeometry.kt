@@ -84,7 +84,7 @@ internal class StrokeGeometry private constructor(
         fun of(edits: AttachmentImageEdits, originalSize: IntSize): StrokeGeometry {
             val width = originalSize.width.toFloat()
             val height = originalSize.height.toFloat()
-            val turns = (edits.rotationQuarterTurns % 4 + 4) % 4
+            val turns = edits.normalizedRotationQuarterTurns
             val transformedWidth = if (turns % 2 == 1) height else width
             val transformedHeight = if (turns % 2 == 1) width else height
             val crop = edits.cropRect.toPixelRect(
