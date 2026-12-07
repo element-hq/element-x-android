@@ -23,23 +23,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
-import kotlinx.collections.immutable.ImmutableList
 import me.saket.telephoto.zoomable.EnabledZoomGestures
 import me.saket.telephoto.zoomable.ZoomSpec
 import me.saket.telephoto.zoomable.ZoomableContentLocation
@@ -100,70 +90,6 @@ fun MarkupCanvas(
     }
 }
 
-/** Read-only counterpart of [MarkupCanvas]: the same scene, without the gesture handling. */
-@Composable
-fun MarkupImage(
-    image: ImageBitmap,
-    strokes: ImmutableList<MarkupStroke>,
-    contentDescription: String?,
-    modifier: Modifier = Modifier,
-) {
-    val imageSize = remember(image) { IntSize(image.width, image.height) }
-    val longestSide = remember(imageSize) { max(imageSize.width, imageSize.height).toFloat() }
-    val effects = remember(image) { MarkupEffects(image) }
-
-    Canvas(modifier = modifier.imageSemantics(contentDescription)) {
-        drawMarkupScene(
-            image = image,
-            transform = ImageTransform.fit(size, imageSize),
-            imageSize = imageSize,
-            longestSide = longestSide,
-            strokes = strokes,
-            effects = effects,
-        )
-    }
-}
-
-private fun Modifier.imageSemantics(contentDescription: String?): Modifier =
-    if (contentDescription == null) {
-        this
-    } else {
-        semantics {
-            this.contentDescription = contentDescription
-            role = Role.Image
-        }
-    }
-
-/** One place where image and strokes meet, so a preview can't drift from the canvas or the export. */
-private fun DrawScope.drawMarkupScene(
-    image: ImageBitmap,
-    transform: ImageTransform,
-    imageSize: IntSize,
-    longestSide: Float,
-    strokes: List<MarkupStroke>,
-    effects: MarkupEffects,
-    drawInProgress: (DrawScope.() -> Unit)? = null,
-) {
-    withTransform({
-        translate(transform.offset.x, transform.offset.y)
-        scale(transform.scale, transform.scale, pivot = Offset.Zero)
-    }) {
-        drawImage(image)
-        // Letterbox ink would be dropped by the export bitmap, so stop at the edge.
-        clipRect(
-            left = 0f,
-            top = 0f,
-            right = imageSize.width.toFloat(),
-            bottom = imageSize.height.toFloat(),
-        ) {
-            strokes.forEach {
-                drawStroke(it.pathAt(longestSide), effects.brushFor(it.tool), it.width * longestSide)
-            }
-            drawInProgress?.invoke(this)
-        }
-    }
-}
-
 /**
  * One finger draws. A second means a pinch, so the stroke is dropped and the zoomable above this
  * modifier takes over — which is why nothing here is ever consumed: the main pass runs inner to
@@ -204,18 +130,6 @@ private fun Modifier.strokeInput(
             state.isDrawing = false
         }
     }
-}
-
-private fun DrawScope.drawStroke(
-    path: Path,
-    brush: Brush,
-    width: Float,
-) {
-    drawPath(
-        path = path,
-        brush = brush,
-        style = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round),
-    )
 }
 
 /** Its points are snapshot state, so a new sample repaints without recomposing. */
