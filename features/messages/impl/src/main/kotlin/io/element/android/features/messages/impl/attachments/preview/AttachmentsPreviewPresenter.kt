@@ -434,7 +434,7 @@ class AttachmentsPreviewPresenter(
                     EditorSession.Markup(
                         state = AttachmentMarkupState(
                             image = image,
-                            markupState = MarkupState(initialStrokes = restored),
+                            markupState = MarkupState(initialStrokes = restored, initialIsDrawing = false),
                             initialStrokes = restored,
                             initialColorFraction = markupColorFraction,
                         ),

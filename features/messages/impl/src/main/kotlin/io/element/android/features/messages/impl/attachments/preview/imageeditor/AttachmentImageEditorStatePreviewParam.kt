@@ -7,7 +7,9 @@
 
 package io.element.android.features.messages.impl.attachments.preview.imageeditor
 
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.IntSize
 import androidx.core.net.toUri
 import io.element.android.libraries.mediaviewer.api.anImageMediaInfo
 import io.element.android.libraries.mediaviewer.api.local.LocalMedia
@@ -94,9 +96,13 @@ internal fun anAttachmentImageEditorState(
         info = anImageMediaInfo(),
     ),
     edits: AttachmentImageEdits = AttachmentImageEdits(),
+    imageSize: IntSize? = null,
+    image: ImageBitmap? = null,
     previewDebug: Boolean = false,
 ) = AttachmentImageEditorState(
     localMedia = localMedia,
     edits = edits,
+    imageSize = imageSize,
+    image = image,
     previewDebug = previewDebug,
 )

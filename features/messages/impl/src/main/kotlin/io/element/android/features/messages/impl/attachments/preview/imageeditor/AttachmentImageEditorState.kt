@@ -24,9 +24,9 @@ data class AttachmentImageEditorState(
     val localMedia: LocalMedia,
     val edits: AttachmentImageEdits,
     /** Known up front so the first layout has the right shape instead of a square placeholder. */
-    val imageSize: IntSize? = null,
+    val imageSize: IntSize?,
     /** Set only when there are strokes to draw: resolved before opening, so they never pop in. */
-    val image: ImageBitmap? = null,
+    val image: ImageBitmap?,
     // For preview only
     val previewDebug: Boolean,
 )

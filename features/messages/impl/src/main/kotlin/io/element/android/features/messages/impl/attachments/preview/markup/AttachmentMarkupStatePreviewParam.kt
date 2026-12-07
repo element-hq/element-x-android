@@ -52,7 +52,7 @@ fun anAttachmentMarkupState(
     initialStrokes: List<MarkupStroke> = emptyList(),
 ) = AttachmentMarkupState(
     image = previewMarkupImage(),
-    markupState = MarkupState(initialStrokes = strokes),
+    markupState = MarkupState(initialStrokes = strokes, initialIsDrawing = false),
     initialStrokes = initialStrokes,
     initialColorFraction = 1f,
 )
