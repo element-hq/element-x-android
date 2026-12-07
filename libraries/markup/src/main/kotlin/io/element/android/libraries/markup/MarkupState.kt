@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
 /** The stroke list is the state, not a cache of it, so undo is just a list operation. */
 @Stable
 class MarkupState(
-    initialStrokes: List<MarkupStroke> = emptyList(),
-    initialIsDrawing: Boolean = false,
+    initialStrokes: List<MarkupStroke>,
+    initialIsDrawing: Boolean,
 ) {
     var strokes by mutableStateOf(initialStrokes)
         private set
