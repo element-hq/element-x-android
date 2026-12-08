@@ -161,7 +161,8 @@ object MatrixPatterns {
                             add(MatrixPatternResult(type, permalink.roomIdOrAlias.identifier, match.range.first, match.range.last + 1))
                         }
                     }
-                    else -> Unit
+                    is PermalinkData.FallbackLink,
+                    is PermalinkData.RoomEmailInviteLink -> Unit
                 }
             }
             for (match in atRoomMatches) {

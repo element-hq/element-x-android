@@ -170,7 +170,8 @@ private fun AnnotatedString.findPermalinkMatches(
                     eventId = permalink.eventId,
                 )
             }
-            else -> null
+            is PermalinkData.FallbackLink,
+            is PermalinkData.RoomEmailInviteLink -> null
         }
         mention?.let { PillMatch(start, end, it) }
     }.toList()

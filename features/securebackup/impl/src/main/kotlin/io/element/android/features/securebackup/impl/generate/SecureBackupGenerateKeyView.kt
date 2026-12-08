@@ -97,7 +97,9 @@ fun SecureBackupGenerateKeyView(
             ),
             onSubmit = { state.eventSink(SecureBackupGenerateKeyEvent.DismissError) },
         )
-        else -> Unit
+        AsyncAction.Uninitialized,
+        is AsyncAction.Confirming,
+        is AsyncAction.Success -> Unit
     }
 }
 

@@ -231,7 +231,7 @@ class DefaultVoiceMessageComposerPresenter(
                         recorderState = recorderState,
                         isSending = isSending
                     )
-                else -> VoiceMessageState.Idle
+                VoiceRecorderState.Idle -> VoiceMessageState.Idle
             },
             showPermissionRationaleDialog = permissionState.showDialog,
             showSendFailureDialog = showSendFailureDialog,
