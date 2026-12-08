@@ -8,6 +8,7 @@
 
 package io.element.android.features.invite.impl.declineandblock
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.libraries.architecture.AsyncAction
 
@@ -39,8 +40,9 @@ fun aDeclineAndBlockState(
     eventSink: (DeclineAndBlockEvent) -> Unit = {},
 ) = DeclineAndBlockState(
     reportRoom = reportRoom,
-    reportReason = reportReason,
+    reportReason = TextFieldState(reportReason),
     blockUser = blockUser,
     declineAction = declineAction,
+    canDecline = blockUser || reportRoom && reportReason.isNotEmpty(),
     eventSink = eventSink,
 )

@@ -6,8 +6,6 @@
 # Default rules: https://github.com/detekt/detekt/blob/main/detekt-core/src/main/resources/default-detekt-config.yml
 
 style:
-  AlsoCouldBeApply:
-    active: true
   BracesOnWhenStatements:
     active: false
   CascadingCallWrapping:
@@ -35,7 +33,7 @@ style:
   AbstractClassCanBeInterface:
     active: true
   FunctionOnlyReturningConstant:
-    active: false
+    active: true
   UnusedPrivateFunction:
     active: true
   DestructuringDeclarationWithTooManyEntries:
@@ -44,8 +42,6 @@ style:
   UnusedParameter:
     active: true
   UnnecessaryInnerClass:
-    active: true
-  UnnecessaryLet:
     active: true
   UnnecessaryParentheses:
     active: true
@@ -64,19 +60,12 @@ style:
     active: false
   ProtectedMemberInFinalClass:
     active: true
-  UseCheckOrError:
-    active: true
   OptionalUnit:
     active: true
   RedundantExplicitType:
     active: true
   TrailingWhitespace:
     active: true
-  TrimMultilineRawString:
-    active: true
-    trimmingMethods:
-      - 'trimIndent'
-      - 'trimMargin'
   UnderscoresInNumericLiterals:
     active: true
     acceptableLength: 4
@@ -88,31 +77,33 @@ style:
   UseDataClass:
     active: true
     allowVars: false
-  UseEmptyCounterpart:
-    active: true
-  UseIfEmptyOrIfBlank:
-    active: true
-  UseLet:
-    active: true
-  UseSumOfInsteadOfFlatMapSize:
-    active: true
   UnusedVariable:
     active: true
   VarCouldBeVal:
-    active: true
-  UnnecessaryApply:
-    active: true
-  UseOrEmpty:
     active: true
   ObjectLiteralToLambda:
     active: true
   ForbiddenVoid:
     active: true
+  AvoidDollarLiteralInterpolation:
+    active: true
+  CollapseAnnotationUseSiteTargets:
+    active: true
+  UnnecessaryCompanionObjectAccess:
+    active: true
+  UnnecessaryChainedSafeCall:
+    active: true
+  # Disabled: we often declare small related types in the same file, e.g. a State and its sealed sub-states (300+ files).
+  OneTopLevelClassOrObjectPerFile:
+    active: false
+  StringShouldBeRawString:
+    active: true
+    # Do not count line breaks and tabs: short strings containing them are not more readable as multiline raw strings.
+    ignoredCharacters: [ '\n', '\t' ]
 
 coroutines:
   GlobalCoroutineUsage:
-    # Keep false for now.
-    active: false
+    active: true
   SuspendFunSwallowedCancellation:
     active: true
   SuspendFunWithCoroutineScopeReceiver:
@@ -126,6 +117,10 @@ coroutines:
     active: true
     # Tests can use the dispatchers directly
     excludes: [ '**/test/**', '**/androidTest/**' ]
+  # Disabled: stack trace recovery is only done in debug mode, and implementing the experimental `CopyableThrowable` on
+  # all our exceptions with properties is not worth it.
+  MissingStackTraceRecoverable:
+    active: false
 
 empty-blocks:
   EmptyFunctionBlock:
@@ -143,11 +138,8 @@ potential-bugs:
     active: true
   Deprecation:
     active: true
-  DontDowncastCollectionTypes:
-    active: true
-  # TODO Temporarily disabled since it requires type resolution, it will be enabled again in a follow-up PR (see #8137).
   ElseCaseInsteadOfExhaustiveWhen:
-    active: false
+    active: true
   ExitOutsideMain:
     active: true
   # Disabled: we use expression bodies returning Unit a lot, e.g. `fun FooPreview() = ElementPreview { ... }`.
@@ -173,21 +165,56 @@ potential-bugs:
     active: true
   IgnoredReturnValue:
     active: true
-  MapGetWithNotNullAssertionOperator:
+  UnnecessaryNotNullOperator:
+    active: true
+  UnsafeCallOnNullableType:
+    active: true
+  EqualsWithHashCodeUseSameFields:
+    active: true
+  IgnoredJavaDefaultMethod:
+    active: true
+
+standard-library:
+  AlsoCouldBeApply:
+    active: true
+  ArrayPrimitive:
+    active: true
+  # Disabled: not useful for the small collections we use.
+  CouldBeSequence:
+    active: false
+  DontDowncastCollectionTypes:
     active: true
   DoubleMutabilityForCollection:
     active: true
-  UnnecessaryNotNullOperator:
+  MapGetWithNotNullAssertionOperator:
     active: true
-  # TODO Temporarily disabled since it requires type resolution, it will be enabled again in a follow-up PR (see #8137).
-  UnsafeCallOnNullableType:
-    active: false
+  TrimMultilineRawString:
+    active: true
+    trimmingMethods:
+      - 'trimIndent'
+      - 'trimMargin'
+  UnnecessaryApply:
+    active: true
+  UnnecessaryLet:
+    active: true
+  UseCheckOrError:
+    active: true
+  UseEmptyCounterpart:
+    active: true
+  UseIfEmptyOrIfBlank:
+    active: true
+  UseLet:
+    active: true
+  UseOrEmpty:
+    active: true
+  UseSumOfInsteadOfFlatMapSize:
+    active: true
 
 exceptions:
   TooGenericExceptionCaught:
     active: false
   SwallowedException:
-    active: false
+    active: true
   ThrowingExceptionsWithoutMessageOrCause:
     active: true
   TooGenericExceptionThrown:
@@ -231,19 +258,15 @@ naming:
     active: false
   VariableMaxLength:
     active: true
-  # TODO Temporarily disabled since it requires type resolution, it will be enabled again in a follow-up PR (see #8137).
   NoNameShadowing:
-    active: false
+    active: true
 
 performance:
   SpreadOperator:
     active: false
-  # Disabled: not useful for the small collections we use.
-  CouldBeSequence:
-    active: false
   UnnecessaryPartOfBinaryExpression:
     active: true
-  ArrayPrimitive:
+  UnnecessarySubjectlessWhen:
     active: true
 
 # Note: all rules for `comments` are disabled by default, but I put them here to be aware of their existence

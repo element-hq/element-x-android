@@ -75,7 +75,7 @@ class StickyEventSetTest {
         assertThat(event.eventType).isEqualTo(A_DECLINE_TYPE)
         assertThat(event.stateKey).isNull()
         assertThat(event.originServerTs).isEqualTo(1_000uL)
-        assertThat(event.contentJson).isEqualTo("""{"m.relates_to":{"rel_type":"m.reference","event_id":"${'$'}ring"}}""")
+        assertThat(event.contentJson).isEqualTo($$"""{"m.relates_to":{"rel_type":"m.reference","event_id":"$ring"}}""")
         assertThat(event.encryption.encrypted).isFalse()
     }
 
@@ -92,7 +92,7 @@ class StickyEventSetTest {
         sender: String,
         eventId: String,
         eventJson: String = """{"type":"$A_DECLINE_TYPE","sender":"$sender","event_id":"$eventId","origin_server_ts":1000,""" +
-            """"content":{"m.relates_to":{"rel_type":"m.reference","event_id":"${'$'}ring"}}}""",
+            $$""""content":{"m.relates_to":{"rel_type":"m.reference","event_id":"$ring"}}}""",
         encryption: EventEncryptionInfo? = null,
     ) = StickyEvent(key = aKey(sender), eventId = eventId, expiresAtMs = 3_600_000uL, eventJson = eventJson, encryptionInfo = encryption)
 

@@ -73,7 +73,12 @@ fun PinUnlockView(
     OnLifecycleEvent { _, event ->
         when (event) {
             Lifecycle.Event.ON_RESUME -> state.eventSink.invoke(PinUnlockEvent.OnUseBiometric)
-            else -> Unit
+            Lifecycle.Event.ON_CREATE,
+            Lifecycle.Event.ON_START,
+            Lifecycle.Event.ON_PAUSE,
+            Lifecycle.Event.ON_STOP,
+            Lifecycle.Event.ON_DESTROY,
+            Lifecycle.Event.ON_ANY -> Unit
         }
     }
     Surface(modifier) {
@@ -145,11 +150,9 @@ private fun PinUnlockPage(
                         focusRequester.requestFocus()
                     }
                     PinEntryTextField(
-                        pinEntry = pinEntry,
+                        state = state.pinTextFieldState,
+                        pinSize = pinEntry.size,
                         isSecured = true,
-                        onValueChange = {
-                            state.eventSink(PinUnlockEvent.OnPinEntryChanged(it))
-                        },
                         modifier = Modifier
                             .focusRequester(focusRequester)
                             .fillMaxWidth()

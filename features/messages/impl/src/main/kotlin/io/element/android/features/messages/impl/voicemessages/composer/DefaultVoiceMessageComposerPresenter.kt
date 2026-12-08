@@ -59,7 +59,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @AssistedInject
 class DefaultVoiceMessageComposerPresenter(
     @SessionCoroutineScope private val sessionCoroutineScope: CoroutineScope,
-    @Assisted private val timelineMode: Timeline.Mode,
+    @Assisted timelineMode: Timeline.Mode,
     private val voiceRecorder: VoiceRecorder,
     private val analyticsService: AnalyticsService,
     private val audioFocus: AudioFocus,
@@ -113,7 +113,11 @@ class DefaultVoiceMessageComposerPresenter(
                 Lifecycle.Event.ON_DESTROY -> {
                     sessionCoroutineScope.cancelRecording()
                 }
-                else -> {}
+                Lifecycle.Event.ON_CREATE,
+                Lifecycle.Event.ON_START,
+                Lifecycle.Event.ON_RESUME,
+                Lifecycle.Event.ON_STOP,
+                Lifecycle.Event.ON_ANY -> Unit
             }
         }
 
@@ -227,7 +231,7 @@ class DefaultVoiceMessageComposerPresenter(
                         recorderState = recorderState,
                         isSending = isSending
                     )
-                else -> VoiceMessageState.Idle
+                VoiceRecorderState.Idle -> VoiceMessageState.Idle
             },
             showPermissionRationaleDialog = permissionState.showDialog,
             showSendFailureDialog = showSendFailureDialog,

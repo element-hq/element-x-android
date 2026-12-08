@@ -114,10 +114,9 @@ class DefaultNotifiableEventResolver(
         // TODO this notificationData is not always valid at the moment, sometimes the Rust SDK can't fetch the matching event
         val notificationsResult = client.notificationService.getNotifications(ids)
 
-        if (notificationsResult.isFailure) {
-            val exception = notificationsResult.exceptionOrNull()
+        val notifications = notificationsResult.getOrElse { exception ->
             Timber.tag(loggerTag.value).e(exception, "Failed to get notifications for $ids")
-            return Result.failure(exception ?: NotificationResolverException.UnknownError("Unknown error while fetching notifications"))
+            return Result.failure(exception)
         }
 
         val otherSessionUserIds = sessionStore.getAllSessions()
@@ -125,8 +124,7 @@ class DefaultNotifiableEventResolver(
             .minus(sessionId)
             .toSet()
 
-        // The null check is done above
-        val notificationDataMap = notificationsResult.getOrNull()!!.mapValues { (_, notificationData) ->
+        val notificationDataMap = notifications.mapValues { (_, notificationData) ->
             notificationData.flatMap { data ->
                 data.asNotifiableEvent(client, sessionId, otherSessionUserIds)
             }
@@ -150,7 +148,22 @@ class DefaultNotifiableEventResolver(
         is NotificationContent.MessageLike.CallInvite -> senderId
         is NotificationContent.MessageLike.RtcNotification -> senderId
         is NotificationContent.Invite -> senderId
-        else -> null
+        NotificationContent.MessageLike.CallAnswer,
+        NotificationContent.MessageLike.CallHangup,
+        NotificationContent.MessageLike.CallCandidates,
+        NotificationContent.MessageLike.KeyVerificationReady,
+        NotificationContent.MessageLike.KeyVerificationStart,
+        NotificationContent.MessageLike.KeyVerificationCancel,
+        NotificationContent.MessageLike.KeyVerificationAccept,
+        NotificationContent.MessageLike.KeyVerificationKey,
+        NotificationContent.MessageLike.KeyVerificationMac,
+        NotificationContent.MessageLike.KeyVerificationDone,
+        is NotificationContent.MessageLike.ReactionContent,
+        NotificationContent.MessageLike.RoomEncrypted,
+        is NotificationContent.MessageLike.RoomRedaction,
+        NotificationContent.MessageLike.Sticker,
+        NotificationContent.MessageLike.Beacon,
+        is NotificationContent.StateEvent -> null
     }
 
     private suspend fun NotificationData.asNotifiableEvent(
@@ -201,6 +214,7 @@ class DefaultNotifiableEventResolver(
                     imageMimeType = imageMimeType.takeIf { imageUriString != null },
                     roomName = roomDisplayName,
                     roomIsDm = isDm,
+                    canSendMessage = canSendMessage,
                     roomAvatarPath = roomAvatarUrl,
                     senderAvatarPath = senderAvatarUrl,
                     hasMentionOrReply = hasMention,
@@ -251,6 +265,7 @@ class DefaultNotifiableEventResolver(
                     body = stringProvider.getString(CommonStrings.common_unsupported_call),
                     roomName = roomDisplayName,
                     roomIsDm = isDm,
+                    canSendMessage = canSendMessage,
                     roomAvatarPath = roomAvatarUrl,
                     senderAvatarPath = senderAvatarUrl,
                 )
@@ -283,6 +298,7 @@ class DefaultNotifiableEventResolver(
                     imageUriString = null,
                     roomName = roomDisplayName,
                     roomIsDm = isDm,
+                    canSendMessage = canSendMessage,
                     roomAvatarPath = roomAvatarUrl,
                     senderAvatarPath = senderAvatarUrl,
                 )
@@ -336,6 +352,7 @@ class DefaultNotifiableEventResolver(
                         body = stringProvider.getString(R.string.notification_knock_request_body),
                         roomName = roomDisplayName,
                         roomIsDm = isDm,
+                        canSendMessage = canSendMessage,
                         roomAvatarPath = roomAvatarUrl,
                         senderAvatarPath = senderAvatarUrl,
                     )
@@ -362,6 +379,7 @@ class DefaultNotifiableEventResolver(
                     imageUriString = null,
                     roomName = roomDisplayName,
                     roomIsDm = isDm,
+                    canSendMessage = canSendMessage,
                     roomAvatarPath = roomAvatarUrl,
                     senderAvatarPath = senderAvatarUrl,
                 )
@@ -444,6 +462,8 @@ class DefaultNotifiableEventResolver(
         client: MatrixClient,
         mimeType: String,
     ): Uri? {
+        // MessageType has many subtypes, only images can provide a file to attach to the notification
+        @Suppress("ElseCaseInsteadOfExhaustiveWhen")
         val fileResult = when (val messageType = messageType) {
             is ImageMessageType -> {
                 val isMimeTypeSupported = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -479,6 +499,8 @@ class DefaultNotifiableEventResolver(
             .getOrNull()
     }
 
+    // MessageType has many subtypes, only images can provide a mime type
+    @Suppress("ElseCaseInsteadOfExhaustiveWhen")
     private fun NotificationContent.MessageLike.RoomMessage.getImageMimetype(): String? {
         return when (val messageType = messageType) {
             is ImageMessageType -> messageType.info?.mimetype
@@ -507,6 +529,7 @@ internal fun buildNotifiableMessageEvent(
     threadId: ThreadId? = null,
     roomName: String? = null,
     roomIsDm: Boolean = false,
+    canSendMessage: Boolean = true,
     roomAvatarPath: String? = null,
     senderAvatarPath: String? = null,
     soundName: String? = null,
@@ -533,6 +556,7 @@ internal fun buildNotifiableMessageEvent(
     threadId = threadId,
     roomName = roomName,
     roomIsDm = roomIsDm,
+    canSendMessage = canSendMessage,
     roomAvatarPath = roomAvatarPath,
     senderAvatarPath = senderAvatarPath,
     soundName = soundName,

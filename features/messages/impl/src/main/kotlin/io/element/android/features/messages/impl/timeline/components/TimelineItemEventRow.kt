@@ -85,12 +85,21 @@ import io.element.android.features.messages.impl.timeline.model.TimelineItemSele
 import io.element.android.features.messages.impl.timeline.model.TimelineItemThreadInfo
 import io.element.android.features.messages.impl.timeline.model.bubble.BubbleState
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemAttachmentsContent
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemAudioContent
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemEncryptedContent
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemFileContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemGalleryContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemImageContent
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemLegacyCallInviteContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemLocationContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemPollContent
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemRedactedContent
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemRtcNotificationContent
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemStateContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemStickerContent
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemTextBasedContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemTextContent
+import io.element.android.features.messages.impl.timeline.model.event.TimelineItemUnknownContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemVideoContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemVoiceContent
 import io.element.android.features.messages.impl.timeline.model.event.aTimelineItemImageContent
@@ -674,7 +683,7 @@ private fun TimelineItemEventRowContentLayout(
         fun measure(id: EventRowLayoutId) = measurables.firstOrNull { it.layoutId == id }?.measure(childConstraints)
 
         val senderPlaceable = measure(EventRowLayoutId.Sender)
-        val messagePlaceable = measure(EventRowLayoutId.Message)!!
+        val messagePlaceable = checkNotNull(measure(EventRowLayoutId.Message))
         val pinIconPlaceable = measure(EventRowLayoutId.PinIcon)
         val reactionsPlaceable = measure(EventRowLayoutId.Reactions)
         val selectionIndicatorPlaceable = measure(EventRowLayoutId.SelectionIndicator)
@@ -828,20 +837,19 @@ private fun MessageEventBubbleContent(
     @Composable
     fun WithTimestampLayout(
         timestampPosition: TimestampPosition,
-        eventSink: (TimelineEvent.TimelineItemEvent) -> Unit,
+        timestampEventSink: (TimelineEvent.TimelineItemEvent) -> Unit,
         modifier: Modifier = Modifier,
         canShrinkContent: Boolean = false,
         content: @Composable (onContentLayoutChange: (ContentAvoidingLayoutData) -> Unit) -> Unit,
     ) {
-        @Suppress("NAME_SHADOWING")
-        val content = remember { movableContentOf(content) }
+        val movableContent = remember { movableContentOf(content) }
         when (timestampPosition) {
             TimestampPosition.Overlay ->
                 Box(modifier, contentAlignment = Alignment.Center) {
-                    content {}
+                    movableContent {}
                     TimelineEventTimestampView(
                         event = event,
-                        eventSink = eventSink,
+                        eventSink = timestampEventSink,
                         modifier = Modifier
                             // Outer padding
                             .padding(horizontal = 4.dp, vertical = 4.dp)
@@ -873,13 +881,13 @@ private fun MessageEventBubbleContent(
                         spacing = (-4).dp,
                         overlayOffset = DpOffset(0.dp, -1.dp),
                         shrinkContent = canShrinkContent,
-                        content = { content(this::onContentLayoutChange) },
+                        content = { movableContent(this::onContentLayoutChange) },
                         overlay = {
                             // Use the original layout direction for the timestamp
                             CompositionLocalProvider(LocalLayoutDirection provides originalLayoutDirection) {
                                 TimelineEventTimestampView(
                                     event = event,
-                                    eventSink = eventSink,
+                                    eventSink = timestampEventSink,
                                     isLayoutDirectionMismatched = originalLayoutDirection != contentDirection,
                                     modifier = Modifier
                                         .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -891,16 +899,16 @@ private fun MessageEventBubbleContent(
             }
             TimestampPosition.Below ->
                 Column(modifier) {
-                    content {}
+                    movableContent {}
                     TimelineEventTimestampView(
                         event = event,
-                        eventSink = eventSink,
+                        eventSink = timestampEventSink,
                         modifier = Modifier
                             .align(Alignment.End)
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
-            TimestampPosition.Hidden -> Box(modifier) { content {} }
+            TimestampPosition.Hidden -> Box(modifier) { movableContent {} }
         }
     }
 
@@ -945,7 +953,7 @@ private fun MessageEventBubbleContent(
         val contentWithTimestamp = @Composable {
             WithTimestampLayout(
                 timestampPosition = timestampPosition,
-                eventSink = eventSink,
+                timestampEventSink = eventSink,
                 canShrinkContent = canShrinkContent,
                 modifier = timestampLayoutModifier.semantics(mergeDescendants = false) {
                     isTraversalGroup = true
@@ -1040,7 +1048,16 @@ private fun MessageEventBubbleContent(
                 if (shouldHide) TimestampPosition.Hidden else TimestampPosition.Overlay
             }
             is TimelineItemPollContent -> TimestampPosition.Below
-            else -> TimestampPosition.Default
+            is TimelineItemTextBasedContent,
+            is TimelineItemAudioContent,
+            is TimelineItemFileContent,
+            is TimelineItemVoiceContent,
+            is TimelineItemEncryptedContent,
+            is TimelineItemRtcNotificationContent,
+            is TimelineItemStateContent,
+            TimelineItemLegacyCallInviteContent,
+            TimelineItemRedactedContent,
+            TimelineItemUnknownContent -> TimestampPosition.Default
         }
     }
 
@@ -1054,7 +1071,17 @@ private fun MessageEventBubbleContent(
             is TimelineItemAttachmentsContent -> ContentPadding.CaptionedMedia
             is TimelineItemStickerContent,
             is TimelineItemLocationContent -> ContentPadding.Media
-            else -> ContentPadding.Textual
+            is TimelineItemTextBasedContent,
+            is TimelineItemAudioContent,
+            is TimelineItemFileContent,
+            is TimelineItemVoiceContent,
+            is TimelineItemEncryptedContent,
+            is TimelineItemPollContent,
+            is TimelineItemRtcNotificationContent,
+            is TimelineItemStateContent,
+            TimelineItemLegacyCallInviteContent,
+            TimelineItemRedactedContent,
+            TimelineItemUnknownContent -> ContentPadding.Textual
         }
     }
     CommonLayout(

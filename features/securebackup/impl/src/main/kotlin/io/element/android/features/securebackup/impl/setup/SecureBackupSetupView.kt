@@ -137,7 +137,7 @@ private fun Content(
         modifier = Modifier.padding(top = 52.dp),
         state = state.recoveryKeyViewState,
         onClick = clickLambda,
-        onChange = null,
+        recoveryKey = null,
         onSubmit = null,
         toggleRecoveryKeyVisibility = {},
     )
@@ -171,7 +171,7 @@ private fun ColumnScope.Buttons(
                     context.startSharePlainTextIntent(
                         activityResultLauncher = null,
                         chooserTitle = chooserTitle,
-                        text = state.setupState.recoveryKey()!!,
+                        text = checkNotNull(state.setupState.recoveryKey()),
                     )
                     state.eventSink.invoke(SecureBackupSetupEvent.RecoveryKeyHasBeenSaved)
                 },

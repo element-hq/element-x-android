@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -110,7 +111,7 @@ fun EditUserProfileView(
                 val size = AvatarSize.EditProfileDetails
                 val type = AvatarType.User
                 AvatarPickerState.Selected(
-                    avatarData = AvatarData(id = state.userId.value, name = state.displayName, size = size, url = state.userAvatarUrl),
+                    avatarData = AvatarData(id = state.userId.value, name = state.displayName.text.toString(), size = size, url = state.userAvatarUrl),
                     type = type
                 )
             }
@@ -130,11 +131,10 @@ fun EditUserProfileView(
             Spacer(modifier = Modifier.height(32.dp))
             TextField(
                 label = stringResource(R.string.screen_edit_profile_display_name),
-                value = state.displayName,
+                state = state.displayName,
                 placeholder = stringResource(CommonStrings.common_room_name_placeholder),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 enabled = state.canChangeDisplayName,
-                onValueChange = { state.eventSink(EditUserProfileEvent.UpdateDisplayName(it)) },
             )
         }
 

@@ -131,7 +131,8 @@ private fun AnnotatedString.findMatrixPatternMatches(permalinkParser: PermalinkP
                 }
             }
             MatrixPatternType.AT_ROOM -> MentionNodeContent.Everyone(displayText = match.value)
-            else -> null
+            MatrixPatternType.ROOM_ID,
+            MatrixPatternType.EVENT_ID -> null
         }
         mention?.let { PillMatch(match.start, match.end, it) }
     }
@@ -169,7 +170,8 @@ private fun AnnotatedString.findPermalinkMatches(
                     eventId = permalink.eventId,
                 )
             }
-            else -> null
+            is PermalinkData.FallbackLink,
+            is PermalinkData.RoomEmailInviteLink -> null
         }
         mention?.let { PillMatch(start, end, it) }
     }.toList()

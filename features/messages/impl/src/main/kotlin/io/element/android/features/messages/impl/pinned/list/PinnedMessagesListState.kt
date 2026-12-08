@@ -39,6 +39,8 @@ sealed interface PinnedMessagesListState {
         val customReactionState: CustomReactionState,
         val reactionSummaryState: ReactionSummaryState,
         val displayThreadSummaries: Boolean,
+        val timelineFontScale: Float,
+        val useNewTimelineEventRenderer: Boolean,
         val eventSink: (PinnedMessagesListEvent) -> Unit,
     ) : PinnedMessagesListState {
         val loadedPinnedMessagesCount = timelineItems.count { timelineItem -> timelineItem is TimelineItem.Event }
@@ -51,7 +53,9 @@ sealed interface PinnedMessagesListState {
             is Filled -> {
                 pluralStringResource(id = R.plurals.screen_pinned_timeline_screen_title, loadedPinnedMessagesCount, loadedPinnedMessagesCount)
             }
-            else -> stringResource(id = R.string.screen_pinned_timeline_screen_title_empty)
+            Failed,
+            Loading,
+            Empty -> stringResource(id = R.string.screen_pinned_timeline_screen_title_empty)
         }
     }
 }

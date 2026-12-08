@@ -43,7 +43,13 @@ class ScanQrCodePresenter(
                 is LinkDesktopStep.InvalidQrCode -> {
                     scanAction = AsyncAction.Failure(Exception(step.error))
                 }
-                else -> Unit
+                LinkDesktopStep.Uninitialized,
+                LinkDesktopStep.Starting,
+                is LinkDesktopStep.WaitingForAuth,
+                is LinkDesktopStep.EstablishingSecureChannel,
+                is LinkDesktopStep.Error,
+                LinkDesktopStep.SyncingSecrets,
+                LinkDesktopStep.Done -> Unit
             }
         }
 

@@ -75,7 +75,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -100,6 +99,7 @@ import io.element.android.features.messages.impl.timeline.model.TimelineItemSele
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemEventContent
 import io.element.android.features.messages.impl.timeline.model.event.TimelineItemEventContentPreviewParam
 import io.element.android.features.messages.impl.timeline.model.event.aTimelineItemTextContent
+import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemTypingNotificationModel
 import io.element.android.features.messages.impl.timeline.protection.TimelineProtectionState
 import io.element.android.features.messages.impl.timeline.protection.aTimelineProtectionState
 import io.element.android.libraries.designsystem.atomic.atoms.UnreadIndicatorAtom
@@ -238,27 +238,20 @@ fun TimelineView(
                 onDispose {}
             }
         }
-        // Only the font scales: `dp` values keep the layout as designed.
-        val density = LocalDensity.current
-        val scaledDensity = remember(density, state.timelineFontScale) {
-            Density(density.density, density.fontScale * state.timelineFontScale)
-        }
-        CompositionLocalProvider(
-        LocalTimelineEventRendererConfig provides composeLocalTimelineEventRendererConfig,
-        LocalDensity provides scaledDensity,
-    ) {
+        ProvideTimelineEventRendererConfig(composeLocalTimelineEventRendererConfig) {
         Box(modifier) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(nestedScrollConnection)
-                    .then(if (state.areTimelineAnimationsEnabled) Modifier.extendViewportAbove(timelineItemResizes) else Modifier)
+                    .then(if (state.areTimelineAnimationsEnabled) Modifier.extendViewportAbove(timelineItemResizes).redrawOnJump(lazyListState) else Modifier)
                     .testTag(TestTags.timeline),
                 state = lazyListState,
                 reverseLayout = true,
                 contentPadding = (
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues() +
-                        PaddingValues(top = 64.dp, bottom = TIMELINE_BOTTOM_PADDING)
+                        // When the typing notification is the first item, it includes the bottom padding, see [TimelineItemVirtualRow]
+                        PaddingValues(top = 64.dp, bottom = if (state.hasTypingNotificationItem()) 0.dp else TIMELINE_BOTTOM_PADDING)
                     ).extendedAbove(timelineItemResizes),
             ) {
                 itemsIndexed(
@@ -329,6 +322,12 @@ fun TimelineView(
                 prefetch = ::prefetchMoreItems
             )
 
+            PaginateNearLoadingIndicators(
+                lazyListState = lazyListState,
+                timelineItems = state.timelineItems,
+                onPaginate = { direction -> state.eventSink(TimelineEvent.LoadMore(direction)) },
+            )
+
             TimelineScrollHelper(
                 hasAnyEvent = state.hasAnyEvent,
                 lazyListState = lazyListState,
@@ -362,7 +361,11 @@ fun TimelineView(
     MessageShieldDialog(state)
 }
 
-private val TIMELINE_BOTTOM_PADDING = 8.dp
+internal val TIMELINE_BOTTOM_PADDING = 8.dp
+
+private fun TimelineState.hasTypingNotificationItem(): Boolean {
+    return (timelineItems.firstOrNull() as? TimelineItem.Virtual)?.model is TimelineItemTypingNotificationModel
+}
 
 /**
  * When new items are inserted at the bottom of the timeline while its newest item is displayed, even partially, keep the scroll position by index.
@@ -791,7 +794,7 @@ internal fun TimelineViewPreview(
 @Composable
 internal fun TimelineViewSelectionModePreview() = ElementPreview {
     val timelineItems = aTimelineItemList(aTimelineItemTextContent())
-    val selectedEventId = timelineItems.filterIsInstance<TimelineItem.Event>().first { SelectionAction.Forward.canApplyTo(it) }.eventId!!
+    val selectedEventId = checkNotNull(timelineItems.filterIsInstance<TimelineItem.Event>().first { SelectionAction.Forward.canApplyTo(it) }.eventId)
     CompositionLocalProvider(
         LocalTimelineItemPresenterFactories provides aFakeTimelineItemPresenterFactories(),
     ) {

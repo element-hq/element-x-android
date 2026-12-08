@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +49,7 @@ import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.designsystem.components.avatar.AvatarType
 import io.element.android.libraries.designsystem.components.button.BackButton
+import io.element.android.libraries.designsystem.components.form.LowercaseInputTransformation
 import io.element.android.libraries.designsystem.components.list.ListItemContent
 import io.element.android.libraries.designsystem.modifiers.clearFocusOnTap
 import io.element.android.libraries.designsystem.preview.ElementPreviewDark
@@ -68,7 +71,6 @@ import io.element.android.libraries.matrix.ui.room.address.RoomAddressField
 import io.element.android.libraries.permissions.api.PermissionsView
 import io.element.android.libraries.ui.strings.CommonStrings
 import kotlinx.collections.immutable.ImmutableList
-import kotlin.jvm.optionals.getOrNull
 
 @Composable
 fun ConfigureRoomView(
@@ -111,15 +113,13 @@ fun ConfigureRoomView(
                 isSpace = isSpace,
                 modifier = Modifier.padding(horizontal = 16.dp),
                 avatarUri = state.config.avatarUri,
-                roomName = state.config.roomName.orEmpty(),
+                roomName = state.roomName,
                 onAvatarClick = ::onAvatarClick,
-                onChangeRoomName = { state.eventSink(ConfigureRoomEvent.RoomNameChanged(it)) },
             )
             Spacer(modifier = Modifier.height(16.dp))
             RoomTopic(
                 modifier = Modifier.padding(horizontal = 16.dp),
-                topic = state.config.topic.orEmpty(),
-                onTopicChange = { state.eventSink(ConfigureRoomEvent.TopicChanged(it)) },
+                topic = state.topic,
             )
             Spacer(modifier = Modifier.height(16.dp))
             if (!state.isSpace && state.spaces.isNotEmpty()) {
@@ -142,12 +142,12 @@ fun ConfigureRoomView(
                 ListSectionHeader(title = stringResource(R.string.screen_create_room_room_address_section_title))
                 RoomAddressField(
                     modifier = Modifier.padding(horizontal = 16.dp),
-                    address = state.config.visibilityState.roomAddress().getOrNull().orEmpty(),
+                    state = state.roomAddress,
                     homeserverName = state.homeserverName,
                     addressValidity = state.roomAddressValidity,
-                    onAddressChange = { state.eventSink(ConfigureRoomEvent.RoomAddressChanged(it)) },
                     label = null,
                     supportingText = stringResource(R.string.screen_create_room_room_address_section_footer),
+                    inputTransformation = LowercaseInputTransformation,
                 )
             }
         }
@@ -202,9 +202,8 @@ private fun ConfigureRoomToolbar(
 private fun RoomNameWithAvatar(
     isSpace: Boolean,
     avatarUri: String?,
-    roomName: String,
+    roomName: TextFieldState,
     onAvatarClick: () -> Unit,
-    onChangeRoomName: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -239,26 +238,23 @@ private fun RoomNameWithAvatar(
         TextField(
             modifier = Modifier.padding(bottom = 18.dp),
             label = stringResource(CommonStrings.common_name),
-            value = roomName,
+            state = roomName,
             placeholder = stringResource(R.string.screen_create_room_name_placeholder),
-            singleLine = true,
-            onValueChange = onChangeRoomName,
+            lineLimits = TextFieldLineLimits.SingleLine,
         )
     }
 }
 
 @Composable
 private fun RoomTopic(
-    topic: String,
-    onTopicChange: (String) -> Unit,
+    topic: TextFieldState,
     modifier: Modifier = Modifier,
 ) {
     TextField(
         modifier = modifier,
         label = stringResource(R.string.screen_create_room_topic_label),
-        value = topic,
-        onValueChange = onTopicChange,
-        maxLines = 3,
+        state = topic,
+        lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 3),
         placeholder = stringResource(R.string.screen_create_room_topic_placeholder),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Sentences,
