@@ -27,6 +27,13 @@ class InputTransformationsTest {
         assertThat(DigitsOnlyInputTransformation.apply("abc")).isEqualTo("")
     }
 
+    @Test
+    fun `LowercaseInputTransformation converts the input to lowercase`() {
+        assertThat(LowercaseInputTransformation.apply("My-Room_42")).isEqualTo("my-room_42")
+        assertThat(LowercaseInputTransformation.apply("my-room")).isEqualTo("my-room")
+        assertThat(LowercaseInputTransformation.apply("")).isEqualTo("")
+    }
+
     private fun InputTransformation.apply(text: String): String {
         val state = TextFieldState()
         state.edit {

@@ -49,6 +49,7 @@ import io.element.android.libraries.designsystem.components.avatar.AvatarData
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.designsystem.components.avatar.AvatarType
 import io.element.android.libraries.designsystem.components.button.BackButton
+import io.element.android.libraries.designsystem.components.form.LowercaseInputTransformation
 import io.element.android.libraries.designsystem.components.list.ListItemContent
 import io.element.android.libraries.designsystem.modifiers.clearFocusOnTap
 import io.element.android.libraries.designsystem.preview.ElementPreviewDark
@@ -146,6 +147,7 @@ fun ConfigureRoomView(
                     addressValidity = state.roomAddressValidity,
                     label = null,
                     supportingText = stringResource(R.string.screen_create_room_room_address_section_footer),
+                    inputTransformation = LowercaseInputTransformation,
                 )
             }
         }

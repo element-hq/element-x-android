@@ -8,6 +8,7 @@
 
 package io.element.android.libraries.matrix.ui.room.address
 
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -33,6 +34,7 @@ fun RoomAddressField(
     label: String?,
     supportingText: String,
     modifier: Modifier = Modifier,
+    inputTransformation: InputTransformation? = null,
 ) {
     TextField(
         modifier = modifier.testTag(TestTags.roomAddressField),
@@ -43,6 +45,7 @@ fun RoomAddressField(
         supportingText = addressValidity.supportingText(supportingText),
         validity = addressValidity.textFieldValidity(),
         lineLimits = TextFieldLineLimits.SingleLine,
+        inputTransformation = inputTransformation,
     )
 }
 

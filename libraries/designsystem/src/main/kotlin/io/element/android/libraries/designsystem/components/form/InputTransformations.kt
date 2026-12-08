@@ -29,6 +29,21 @@ object DigitsOnlyInputTransformation : InputTransformation {
 }
 
 /**
+ * Convert the input to lowercase. Each character is replaced in place, iterating backward, so that the cursor position is kept.
+ */
+object LowercaseInputTransformation : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        for (index in length - 1 downTo 0) {
+            val char = charAt(index)
+            val lowercase = char.lowercase()
+            if (lowercase != char.toString()) {
+                replace(index, index + 1, lowercase)
+            }
+        }
+    }
+}
+
+/**
  * Remove all the characters matching [predicate] from the buffer, iterating backward so that indices stay valid.
  */
 fun TextFieldBuffer.removeCharacters(predicate: (Char) -> Boolean) {
