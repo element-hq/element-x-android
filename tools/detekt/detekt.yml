@@ -93,6 +93,9 @@ style:
     active: true
   UnnecessaryChainedSafeCall:
     active: true
+  # Disabled: we often declare small related types in the same file, e.g. a State and its sealed sub-states (300+ files).
+  OneTopLevelClassOrObjectPerFile:
+    active: false
 
 coroutines:
   GlobalCoroutineUsage:
@@ -110,6 +113,10 @@ coroutines:
     active: true
     # Tests can use the dispatchers directly
     excludes: [ '**/test/**', '**/androidTest/**' ]
+  # Disabled: stack trace recovery is only done in debug mode, and implementing the experimental `CopyableThrowable` on
+  # all our exceptions with properties is not worth it.
+  MissingStackTraceRecoverable:
+    active: false
 
 empty-blocks:
   EmptyFunctionBlock:
