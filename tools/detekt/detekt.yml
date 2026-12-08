@@ -253,6 +253,8 @@ performance:
     active: false
   UnnecessaryPartOfBinaryExpression:
     active: true
+  UnnecessarySubjectlessWhen:
+    active: true
 
 # Note: all rules for `comments` are disabled by default, but I put them here to be aware of their existence
 comments:
