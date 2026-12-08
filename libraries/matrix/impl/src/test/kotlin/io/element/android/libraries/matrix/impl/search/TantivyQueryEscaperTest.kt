@@ -80,7 +80,7 @@ class TantivyQueryEscaperTest {
         // MISbalanced quote is a hard failure and the UI never advertised phrase syntax. Since the
         // change to conjunctions this is much closer to a phrase search than it used to be — the
         // words must all be present, only their order and adjacency are lost.
-        assertThat("\"quoted phrase\"".escapeForTantivy()).isEqualTo("+\\\"quoted +phrase\\\"")
+        assertThat("\"quoted phrase\"".escapeForTantivy()).isEqualTo("""+\"quoted +phrase\"""")
     }
 
     @Test
@@ -137,7 +137,7 @@ class TantivyQueryEscaperTest {
     fun `a punctuation-only query behaves exactly as it did before`() {
         // The residual cost, recorded honestly: this no longer errors, but it tokenises to nothing
         // and becomes EmptyQuery — zero results, silently. Better than killing the search, not good.
-        assertThat(":::".escapeForTantivy()).isEqualTo("\\:\\:\\:")
+        assertThat(":::".escapeForTantivy()).isEqualTo("""\:\:\:""")
     }
 
     @Test

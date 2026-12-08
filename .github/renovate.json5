@@ -49,6 +49,14 @@
       ],
     },
     {
+      // The Compose rules for detekt are built against a specific version of detekt, so they have to be upgraded together.
+      "groupName": "detekt",
+      "matchPackageNames": [
+        "/^dev\\.detekt/",
+        "io.nlopez.compose.rules:detekt",
+      ],
+    },
+    {
       "versioning": "semver",
       "matchPackageNames": [
         "/^org.maplibre/",

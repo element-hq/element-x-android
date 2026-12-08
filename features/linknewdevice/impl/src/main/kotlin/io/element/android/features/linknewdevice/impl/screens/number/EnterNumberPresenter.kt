@@ -63,7 +63,15 @@ class EnterNumberPresenter(
                 is LinkMobileStep.QrScanned -> {
                     checkCodeSender = step.checkCodeSender
                 }
-                else -> Unit
+                LinkMobileStep.Uninitialized,
+                LinkMobileStep.CreatingQrCode,
+                LinkMobileStep.Starting,
+                is LinkMobileStep.QrReady,
+                LinkMobileStep.QrRotating,
+                is LinkMobileStep.WaitingForAuth,
+                is LinkMobileStep.Error,
+                LinkMobileStep.SyncingSecrets,
+                LinkMobileStep.Done -> Unit
             }
         }
 

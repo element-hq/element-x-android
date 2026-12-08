@@ -9,7 +9,11 @@ package io.element.android.features.messages.impl.timeline.factories
 
 import io.element.android.features.messages.impl.timeline.model.TimelineItem
 import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemDaySeparatorModel
+import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemLastForwardIndicatorModel
 import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemLoadingIndicatorModel
+import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemReadMarkerModel
+import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemRoomBeginningModel
+import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemTypingNotificationModel
 import io.element.android.libraries.matrix.api.core.UniqueId
 import io.element.android.libraries.matrix.api.timeline.Timeline
 
@@ -44,7 +48,10 @@ internal fun List<TimelineItem>.withVirtualItemIdsBasedOnContent(): List<Timelin
                 Timeline.PaginationDirection.BACKWARDS -> oldestEventId
                 Timeline.PaginationDirection.FORWARDS -> newestEventId
             }?.let { eventId -> UniqueId("${item.id}_$eventId") }
-            else -> null
+            TimelineItemLastForwardIndicatorModel,
+            TimelineItemReadMarkerModel,
+            TimelineItemRoomBeginningModel,
+            TimelineItemTypingNotificationModel -> null
         }
         // Keys must be unique: keep the original id of an item whose new id is already used
         if (newId != null && newIds.add(newId)) item.copy(id = newId) else item

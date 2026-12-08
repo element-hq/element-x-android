@@ -462,6 +462,8 @@ class DefaultNotifiableEventResolver(
         client: MatrixClient,
         mimeType: String,
     ): Uri? {
+        // MessageType has many subtypes, only images can provide a file to attach to the notification
+        @Suppress("ElseCaseInsteadOfExhaustiveWhen")
         val fileResult = when (val messageType = messageType) {
             is ImageMessageType -> {
                 val isMimeTypeSupported = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -497,6 +499,8 @@ class DefaultNotifiableEventResolver(
             .getOrNull()
     }
 
+    // MessageType has many subtypes, only images can provide a mime type
+    @Suppress("ElseCaseInsteadOfExhaustiveWhen")
     private fun NotificationContent.MessageLike.RoomMessage.getImageMimetype(): String? {
         return when (val messageType = messageType) {
             is ImageMessageType -> messageType.info?.mimetype

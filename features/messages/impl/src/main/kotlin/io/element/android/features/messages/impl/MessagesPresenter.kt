@@ -527,7 +527,8 @@ class MessagesPresenter(
             val memberList = when (val memberState = room.membersStateFlow.value) {
                 is RoomMembersState.Ready -> memberState.roomMembers
                 is RoomMembersState.Error -> memberState.prevRoomMembers.orEmpty()
-                else -> emptyList()
+                RoomMembersState.Unknown,
+                is RoomMembersState.Pending -> emptyList()
             }
 
             val member = memberList.first { it.userId != room.sessionId }

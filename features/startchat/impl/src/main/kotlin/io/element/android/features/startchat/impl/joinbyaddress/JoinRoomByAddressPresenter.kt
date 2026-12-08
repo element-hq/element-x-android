@@ -56,7 +56,10 @@ class JoinRoomByAddressPresenter(
                 JoinRoomByAddressEvent.Continue -> {
                     when (val currentState = internalAddressState) {
                         is RoomAddressState.RoomFound -> onRoomFound(currentState)
-                        else -> validateAddress = true
+                        RoomAddressState.Unknown,
+                        RoomAddressState.Invalid,
+                        RoomAddressState.Resolving,
+                        RoomAddressState.RoomNotFound -> validateAddress = true
                     }
                 }
                 JoinRoomByAddressEvent.Dismiss -> navigator.onDismissJoinRoomByAddress()

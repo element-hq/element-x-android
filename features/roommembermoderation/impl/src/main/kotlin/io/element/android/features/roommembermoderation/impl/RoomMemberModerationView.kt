@@ -131,7 +131,7 @@ private fun RoomMemberAsyncActions(
             is AsyncAction.Success -> {
                 LaunchedEffect(action) { asyncIndicatorState.clear() }
             }
-            else -> Unit
+            AsyncAction.Uninitialized -> Unit
         }
 
         when (val action = state.banUserAsyncAction) {
@@ -171,7 +171,7 @@ private fun RoomMemberAsyncActions(
             is AsyncAction.Success -> {
                 LaunchedEffect(action) { asyncIndicatorState.clear() }
             }
-            else -> Unit
+            AsyncAction.Uninitialized -> Unit
         }
         when (val action = state.unbanUserAsyncAction) {
             is AsyncAction.Confirming -> {

@@ -41,20 +41,20 @@ class SingleMediaGalleryDataSourceTest {
 
     @Test
     fun `function start is no op`() = runTest {
-        val sut = SingleMediaGalleryDataSource(aGroupedMediaItems(), contentValidationCache)
+        val sut = SingleMediaGalleryDataSource(aGroupedMediaItems())
         sut.start(backgroundScope)
     }
 
     @Test
     fun `function loadMore is no op`() = runTest {
-        val sut = SingleMediaGalleryDataSource(aGroupedMediaItems(), contentValidationCache)
+        val sut = SingleMediaGalleryDataSource(aGroupedMediaItems())
         sut.loadMore(Timeline.PaginationDirection.BACKWARDS)
         sut.loadMore(Timeline.PaginationDirection.FORWARDS)
     }
 
     @Test
     fun `function deleteItem is no op`() = runTest {
-        val sut = SingleMediaGalleryDataSource(aGroupedMediaItems(), contentValidationCache)
+        val sut = SingleMediaGalleryDataSource(aGroupedMediaItems())
         sut.deleteItem(AN_EVENT_ID)
     }
 
@@ -64,7 +64,7 @@ class SingleMediaGalleryDataSourceTest {
             imageAndVideoItems = listOf(aMediaItemImage()),
             fileItems = listOf(aMediaItemFile()),
         )
-        val sut = SingleMediaGalleryDataSource(data, contentValidationCache)
+        val sut = SingleMediaGalleryDataSource(data)
         assertThat(sut.getLastData()).isEqualTo(AsyncData.Success(data))
     }
 
@@ -74,7 +74,7 @@ class SingleMediaGalleryDataSourceTest {
             imageAndVideoItems = listOf(aMediaItemImage()),
             fileItems = listOf(aMediaItemFile()),
         )
-        val sut = SingleMediaGalleryDataSource(data, contentValidationCache)
+        val sut = SingleMediaGalleryDataSource(data)
         sut.groupedMediaItemsFlow().test {
             assertThat(awaitItem()).isEqualTo(AsyncData.Success(data))
             awaitComplete()

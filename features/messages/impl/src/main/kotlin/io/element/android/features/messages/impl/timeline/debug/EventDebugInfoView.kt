@@ -179,8 +179,8 @@ internal fun EventDebugInfoViewPreview() = ElementPreview {
     EventDebugInfoView(
         eventId = EventId("\$some-event-id"),
         model = "Rust(\n\tModel()\n)",
-        originalJson = "{\"name\": \"original\"}",
-        latestEditedJson = "{\"name\": \"edited\"}",
+        originalJson = """{"name": "original"}""",
+        latestEditedJson = """{"name": "edited"}""",
         onBackClick = { },
         onCopyText = { },
     )
