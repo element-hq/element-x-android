@@ -156,6 +156,8 @@ potential-bugs:
     active: true
   UnsafeCallOnNullableType:
     active: true
+  EqualsWithHashCodeUseSameFields:
+    active: true
 
 standard-library:
   AlsoCouldBeApply:
