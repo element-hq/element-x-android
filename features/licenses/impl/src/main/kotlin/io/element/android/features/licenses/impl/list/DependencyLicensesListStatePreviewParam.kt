@@ -8,6 +8,7 @@
 
 package io.element.android.features.licenses.impl.list
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.features.licenses.impl.model.DependencyLicenseItem
 import io.element.android.features.licenses.impl.model.License
@@ -50,8 +51,7 @@ private fun aDependencyLicensesListState(
 ): DependencyLicensesListState {
     return DependencyLicensesListState(
         licenses = licenses,
-        filter = filter,
-        eventSink = {},
+        filter = TextFieldState(filter),
     )
 }
 

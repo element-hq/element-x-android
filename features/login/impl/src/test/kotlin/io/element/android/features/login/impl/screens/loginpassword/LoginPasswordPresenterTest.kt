@@ -8,6 +8,7 @@
 
 package io.element.android.features.login.impl.screens.loginpassword
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.login.impl.accountprovider.AccountProviderDataSource
 import io.element.android.features.login.impl.accountprovider.SaveAccountProviderToHistory
@@ -40,7 +41,8 @@ class LoginPasswordPresenterTest {
         createLoginPasswordPresenter().test {
             val initialState = awaitItem()
             assertThat(initialState.accountProvider).isEqualTo(matrixOrgAccountProvider)
-            assertThat(initialState.formState).isEqualTo(LoginFormState.Default)
+            assertThat(initialState.login.text.toString()).isEmpty()
+            assertThat(initialState.password.text.toString()).isEmpty()
             assertThat(initialState.loginAction).isEqualTo(AsyncData.Uninitialized)
             assertThat(initialState.submitEnabled).isFalse()
         }
@@ -52,11 +54,10 @@ class LoginPasswordPresenterTest {
             initialLogin = A_USER_NAME,
         ).test {
             val initialState = awaitItem()
-            assertThat(initialState.formState.login).isEqualTo(A_USER_NAME)
+            assertThat(initialState.login.text.toString()).isEqualTo(A_USER_NAME)
             // Login can be changed
-            initialState.eventSink.invoke(LoginPasswordEvent.SetLogin(A_USER_NAME_2))
-            val loginChangedState = awaitItem()
-            assertThat(loginChangedState.formState.login).isEqualTo(A_USER_NAME_2)
+            initialState.login.setTextAndPlaceCursorAtEnd(A_USER_NAME_2)
+            assertThat(initialState.login.text.toString()).isEqualTo(A_USER_NAME_2)
         }
     }
 
@@ -71,14 +72,13 @@ class LoginPasswordPresenterTest {
             authenticationService = authenticationService,
         ).test {
             val initialState = awaitItem()
-            initialState.eventSink.invoke(LoginPasswordEvent.SetLogin(A_USER_NAME))
-            val loginState = awaitItem()
-            assertThat(loginState.formState).isEqualTo(LoginFormState(login = A_USER_NAME, password = ""))
-            assertThat(loginState.submitEnabled).isFalse()
-            initialState.eventSink.invoke(LoginPasswordEvent.SetPassword(A_PASSWORD))
-            val loginAndPasswordState = awaitItem()
-            assertThat(loginAndPasswordState.formState).isEqualTo(LoginFormState(login = A_USER_NAME, password = A_PASSWORD))
-            assertThat(loginAndPasswordState.submitEnabled).isTrue()
+            initialState.login.setTextAndPlaceCursorAtEnd(A_USER_NAME)
+            assertThat(initialState.login.text.toString()).isEqualTo(A_USER_NAME)
+            assertThat(initialState.password.text.toString()).isEmpty()
+            assertThat(initialState.submitEnabled).isFalse()
+            initialState.password.setTextAndPlaceCursorAtEnd(A_PASSWORD)
+            assertThat(initialState.password.text.toString()).isEqualTo(A_PASSWORD)
+            assertThat(initialState.submitEnabled).isTrue()
         }
     }
 
@@ -93,10 +93,9 @@ class LoginPasswordPresenterTest {
             authenticationService = authenticationService,
         ).test {
             val initialState = awaitItem()
-            initialState.eventSink.invoke(LoginPasswordEvent.SetLogin(A_USER_NAME))
-            initialState.eventSink.invoke(LoginPasswordEvent.SetPassword(A_PASSWORD))
-            skipItems(1)
-            val loginAndPasswordState = awaitItem()
+            initialState.login.setTextAndPlaceCursorAtEnd(A_USER_NAME)
+            initialState.password.setTextAndPlaceCursorAtEnd(A_PASSWORD)
+            val loginAndPasswordState = initialState
             loginAndPasswordState.eventSink.invoke(LoginPasswordEvent.Submit)
             val submitState = awaitItem()
             assertThat(submitState.loginAction).isInstanceOf(AsyncData.Loading::class.java)
@@ -118,10 +117,9 @@ class LoginPasswordPresenterTest {
             appPreferencesStore = appPreferencesStore,
         ).test {
             val initialState = awaitItem()
-            initialState.eventSink.invoke(LoginPasswordEvent.SetLogin(A_USER_NAME))
-            initialState.eventSink.invoke(LoginPasswordEvent.SetPassword(A_PASSWORD))
-            skipItems(1)
-            val loginAndPasswordState = awaitItem()
+            initialState.login.setTextAndPlaceCursorAtEnd(A_USER_NAME)
+            initialState.password.setTextAndPlaceCursorAtEnd(A_PASSWORD)
+            val loginAndPasswordState = initialState
             loginAndPasswordState.eventSink.invoke(LoginPasswordEvent.Submit)
             skipItems(1)
             val loggedInState = awaitItem()
@@ -142,10 +140,9 @@ class LoginPasswordPresenterTest {
             authenticationService = authenticationService,
         ).test {
             val initialState = awaitItem()
-            initialState.eventSink.invoke(LoginPasswordEvent.SetLogin(A_USER_NAME))
-            initialState.eventSink.invoke(LoginPasswordEvent.SetPassword(A_PASSWORD))
-            skipItems(1)
-            val loginAndPasswordState = awaitItem()
+            initialState.login.setTextAndPlaceCursorAtEnd(A_USER_NAME)
+            initialState.password.setTextAndPlaceCursorAtEnd(A_PASSWORD)
+            val loginAndPasswordState = initialState
             authenticationService.givenLoginError(AN_EXCEPTION)
             loginAndPasswordState.eventSink.invoke(LoginPasswordEvent.Submit)
             val submitState = awaitItem()
@@ -166,10 +163,9 @@ class LoginPasswordPresenterTest {
             authenticationService = authenticationService,
         ).test {
             val initialState = awaitItem()
-            initialState.eventSink.invoke(LoginPasswordEvent.SetLogin(A_USER_NAME))
-            initialState.eventSink.invoke(LoginPasswordEvent.SetPassword(A_PASSWORD))
-            skipItems(1)
-            val loginAndPasswordState = awaitItem()
+            initialState.login.setTextAndPlaceCursorAtEnd(A_USER_NAME)
+            initialState.password.setTextAndPlaceCursorAtEnd(A_PASSWORD)
+            val loginAndPasswordState = initialState
             authenticationService.givenLoginError(AN_EXCEPTION)
             loginAndPasswordState.eventSink.invoke(LoginPasswordEvent.Submit)
             val submitState = awaitItem()

@@ -22,6 +22,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -37,6 +39,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
+import io.element.android.features.poll.impl.PollConstants
 import io.element.android.features.poll.impl.R
 import io.element.android.libraries.designsystem.components.button.BackButton
 import io.element.android.libraries.designsystem.components.dialogs.ConfirmationDialog
@@ -114,10 +117,7 @@ fun CreatePollView(
                         content = {
                             TextField(
                                 label = stringResource(id = R.string.screen_create_poll_question_desc),
-                                value = state.question,
-                                onValueChange = {
-                                    state.eventSink(CreatePollEvent.SetQuestion(it))
-                                },
+                                state = state.question,
                                 modifier = Modifier
                                     .focusRequester(questionFocusRequester)
                                     .fillMaxWidth(),
@@ -128,15 +128,16 @@ fun CreatePollView(
                     )
                 }
             }
-            itemsIndexed(state.answers) { index, answer ->
+            itemsIndexed(
+                items = state.answers,
+                key = { _, answer -> answer.id },
+            ) { index, answer ->
                 val isLastItem = index == state.answers.size - 1
                 ListItem(
                     content = {
                         TextField(
-                            value = answer.text,
-                            onValueChange = {
-                                state.eventSink(CreatePollEvent.SetAnswer(index, it))
-                            },
+                            state = answer.text,
+                            inputTransformation = InputTransformation.maxLengthTrim(PollConstants.MAX_ANSWER_LENGTH),
                             modifier = Modifier
                                 .then(if (isLastItem) Modifier.focusRequester(answerFocusRequester) else Modifier)
                                 .fillMaxWidth(),
@@ -147,7 +148,7 @@ fun CreatePollView(
                     trailingContent = ListItemContent.Custom {
                         Icon(
                             imageVector = CompoundIcons.Delete(),
-                            contentDescription = stringResource(R.string.screen_create_poll_delete_option_a11y, answer.text),
+                            contentDescription = stringResource(R.string.screen_create_poll_delete_option_a11y, answer.text.text.toString()),
                             modifier = Modifier.clickable(answer.canDelete) {
                                 state.eventSink(CreatePollEvent.RemoveAnswer(index))
                             },

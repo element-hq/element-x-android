@@ -8,6 +8,7 @@
 
 package io.element.android.features.joinroom.impl
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.features.invite.api.InviteData
 import io.element.android.features.invite.api.acceptdecline.AcceptDeclineInviteState
@@ -217,7 +218,7 @@ fun aJoinRoomState(
     cancelKnockAction = cancelKnockAction,
     forgetAction = forgetAction,
     applicationName = "AppName",
-    knockMessage = knockMessage,
+    knockMessage = TextFieldState(knockMessage),
     hideInviteAvatars = hideInviteAvatars,
     canReportRoom = canReportRoom,
     eventSink = eventSink

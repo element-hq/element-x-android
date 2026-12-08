@@ -12,7 +12,6 @@ import io.element.android.features.lockscreen.impl.unlock.keypad.PinKeypadModel
 
 sealed interface PinUnlockEvent {
     data class OnPinKeypadPressed(val pinKeypadModel: PinKeypadModel) : PinUnlockEvent
-    data class OnPinEntryChanged(val entryAsText: String) : PinUnlockEvent
     data object OnForgetPin : PinUnlockEvent
     data object ClearSignOutPrompt : PinUnlockEvent
     data object SignOut : PinUnlockEvent
