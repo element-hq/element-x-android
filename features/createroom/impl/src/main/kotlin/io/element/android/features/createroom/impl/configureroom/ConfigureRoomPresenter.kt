@@ -23,6 +23,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.core.net.toUri
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
@@ -57,7 +58,9 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
@@ -104,28 +107,41 @@ class ConfigureRoomPresenter(
         val storeRoomAddress = createRoomConfig.visibilityState.roomAddress().getOrDefault("")
         val roomAddress = rememberTextFieldState(storeRoomAddress)
         // Push the user edits to the store, which is the source of truth for the creation config.
-        // Only push actual changes, so that values updated programmatically by the store are not overwritten.
-        LaunchedEffect(roomName.text) {
-            val newRoomName = roomName.text.toString()
-            if (newRoomName != currentConfig().roomName.orEmpty()) {
-                dataStore.setRoomName(newRoomName)
+        // snapshotFlow always delivers the latest text, even if several edits happen between two compositions.
+        // Only push actual changes, so that values set programmatically (auto-filled address) are not marked as edited.
+        LaunchedEffect(Unit) {
+            snapshotFlow { roomName.text.toString() }.collect { newRoomName ->
+                if (newRoomName != currentConfig().roomName.orEmpty()) {
+                    dataStore.setRoomName(newRoomName)
+                }
             }
         }
-        LaunchedEffect(topic.text) {
-            val newTopic = topic.text.toString()
-            if (newTopic != currentConfig().topic.orEmpty()) {
-                dataStore.setTopic(newTopic)
+        LaunchedEffect(Unit) {
+            snapshotFlow { topic.text.toString() }.collect { newTopic ->
+                if (newTopic != currentConfig().topic.orEmpty()) {
+                    dataStore.setTopic(newTopic)
+                }
             }
         }
-        LaunchedEffect(roomAddress.text) {
-            val newRoomAddress = roomAddress.text.toString()
-            if (newRoomAddress != currentConfig().visibilityState.roomAddress().getOrDefault("")) {
-                dataStore.setRoomAddress(newRoomAddress)
+        LaunchedEffect(Unit) {
+            snapshotFlow { roomAddress.text.toString() }.collect { newRoomAddress ->
+                if (newRoomAddress != currentConfig().visibilityState.roomAddress().getOrDefault("")) {
+                    dataStore.setRoomAddress(newRoomAddress)
+                }
             }
         }
-        // The store can update the address (derived from the room name, lowercased, etc.): reflect it in the text field.
-        LaunchedEffect(storeRoomAddress) {
-            roomAddress.setTextIfDifferent(storeRoomAddress)
+        // The store derives the address from the room name until the user edits it: reflect the auto-filled value in the text field.
+        // Addresses edited by the user are never written back, so that keystrokes cannot be overwritten. Lowercasing is done
+        // by the text field's InputTransformation.
+        LaunchedEffect(Unit) {
+            dataStore.getCreateRoomConfigFlow()
+                .map { (it.visibilityState as? RoomVisibilityState.Public)?.roomAddress }
+                .distinctUntilChanged()
+                .collect { address ->
+                    if (address is RoomAddress.AutoFilled) {
+                        roomAddress.setTextIfDifferent(address.value)
+                    }
+                }
         }
         val roomAddressValidity = remember {
             mutableStateOf<RoomAddressValidity>(RoomAddressValidity.Unknown)

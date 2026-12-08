@@ -439,9 +439,8 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
             initialState.eventSink(ConfigureRoomEvent.JoinRuleChanged(JoinRuleItem.PublicVisibility.Public))
             skipItems(1)
             initialState.roomAddress.setTextAndPlaceCursorAtEnd("invalid address")
-            skipItems(2)
             advanceUntilIdle()
-            awaitItem().also { state ->
+            consumeItemsUntilPredicate { it.roomAddressValidity == RoomAddressValidity.InvalidSymbols }.last().also { state ->
                 assertThat(state.roomAddressValidity).isEqualTo(RoomAddressValidity.InvalidSymbols)
             }
         }
@@ -459,9 +458,8 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
             initialState.eventSink(ConfigureRoomEvent.JoinRuleChanged(JoinRuleItem.PublicVisibility.Public))
             skipItems(1)
             initialState.roomAddress.setTextAndPlaceCursorAtEnd("address")
-            skipItems(2)
             advanceUntilIdle()
-            awaitItem().also { state ->
+            consumeItemsUntilPredicate { it.roomAddressValidity == RoomAddressValidity.NotAvailable }.last().also { state ->
                 assertThat(state.roomAddressValidity).isEqualTo(RoomAddressValidity.NotAvailable)
             }
         }
@@ -479,9 +477,8 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
             initialState.eventSink(ConfigureRoomEvent.JoinRuleChanged(JoinRuleItem.PublicVisibility.Public))
             skipItems(1)
             initialState.roomAddress.setTextAndPlaceCursorAtEnd("address")
-            skipItems(2)
             advanceUntilIdle()
-            awaitItem().also { state ->
+            consumeItemsUntilPredicate { it.roomAddressValidity == RoomAddressValidity.Valid }.last().also { state ->
                 assertThat(state.roomAddressValidity).isEqualTo(RoomAddressValidity.Valid)
             }
         }
@@ -521,6 +518,36 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
                 assertThat(state.config.visibilityState).isEqualTo(
                     RoomVisibilityState.Public(
                         roomAddress = RoomAddress.Edited("my-address"),
+                        joinRuleItem = JoinRuleItem.PublicVisibility.Public,
+                    )
+                )
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `present - quick successive edits of the room address are not lost`() = runTest {
+        val roomAliasHelper = FakeRoomAliasHelper()
+        val presenter = createConfigureRoomPresenter(
+            dataStore = CreateRoomConfigStore(roomAliasHelper),
+            roomAliasHelper = roomAliasHelper,
+        )
+        presenter.test {
+            val initialState = initialState()
+            initialState.eventSink(ConfigureRoomEvent.JoinRuleChanged(JoinRuleItem.PublicVisibility.Public))
+            initialState.roomName.setTextAndPlaceCursorAtEnd(A_ROOM_NAME)
+            val expectedAddress = roomAliasHelper.roomAliasNameFromRoomDisplayName(A_ROOM_NAME)
+            consumeItemsUntilPredicate { it.config.visibilityState.roomAddress().getOrNull() == expectedAddress }
+            // Several edits without any composition in between
+            initialState.roomAddress.setTextAndPlaceCursorAtEnd("a")
+            initialState.roomAddress.setTextAndPlaceCursorAtEnd("ab")
+            initialState.roomAddress.setTextAndPlaceCursorAtEnd("abc")
+            consumeItemsUntilPredicate { it.config.visibilityState.roomAddress().getOrNull() == "abc" }.last().also { state ->
+                assertThat(state.roomAddress.text.toString()).isEqualTo("abc")
+                assertThat(state.config.visibilityState).isEqualTo(
+                    RoomVisibilityState.Public(
+                        roomAddress = RoomAddress.Edited("abc"),
                         joinRuleItem = JoinRuleItem.PublicVisibility.Public,
                     )
                 )
