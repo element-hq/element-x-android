@@ -91,6 +91,8 @@ style:
     active: true
   UnnecessaryCompanionObjectAccess:
     active: true
+  UnnecessaryChainedSafeCall:
+    active: true
 
 coroutines:
   GlobalCoroutineUsage:
