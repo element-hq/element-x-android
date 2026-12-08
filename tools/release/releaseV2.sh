@@ -12,6 +12,32 @@ printf "\n======================================================================
 printf "|                  Welcome to the release script (V2)!                         |\n"
 printf "================================================================================\n"
 
+# Ensure that the script is started from an up to date develop branch. Running an outdated version of
+# the release scripts is not safe, and the release would be made from an outdated develop branch.
+# Note: pulling develop later would also update this script while it is running, and bash reads the
+# script incrementally, so that must be avoided.
+printf "Checking that the script is up to date...\n"
+if ! git fetch --quiet origin develop main; then
+    printf "Fatal: unable to fetch the branches develop and main from origin.\n"
+    exit 1
+fi
+currentBranch=$(git rev-parse --abbrev-ref HEAD)
+if [[ "${currentBranch}" != "develop" ]]; then
+    printf "Fatal: the release script must be started from the branch develop (current branch: %s). Run 'git checkout develop && git pull', then start the script again.\n" "${currentBranch}"
+    exit 1
+fi
+if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+    printf "Fatal: there are uncommitted changes, they would be included in the release commits. Commit or stash them, then start the script again.\n"
+    git status --short --untracked-files=no
+    exit 1
+fi
+if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/develop)" ]]; then
+    read -r developAhead developBehind <<< "$(git rev-list --left-right --count HEAD...origin/develop)"
+    printf "Fatal: your local branch develop is not up to date with origin/develop (%s commit(s) ahead, %s commit(s) behind). Run 'git pull' and push or drop your local commits, then start the script again.\n" "${developAhead}" "${developBehind}"
+    exit 1
+fi
+printf "The script is up to date.\n\n"
+
 printf "Checking environment...\n"
 envError=0
 
@@ -122,12 +148,12 @@ fi
 printf "OK\n"
 
 printf "\n================================================================================\n"
-printf "Ensuring main and develop branches are up to date...\n"
+printf "Ensuring main branch is up to date...\n"
 
 git checkout main
 git pull
+# develop is not pulled here: it has been checked to be up to date at the beginning of the script.
 git checkout develop
-git pull
 
 printf "\n================================================================================\n"
 # Guessing version to propose a default version
