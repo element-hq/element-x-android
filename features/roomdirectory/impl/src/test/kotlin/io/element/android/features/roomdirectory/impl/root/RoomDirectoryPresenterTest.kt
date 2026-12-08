@@ -8,6 +8,7 @@
 
 package io.element.android.features.roomdirectory.impl.root
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.matrix.api.roomdirectory.RoomDirectoryList
 import io.element.android.libraries.matrix.api.roomdirectory.RoomDirectoryService
@@ -34,7 +35,7 @@ class RoomDirectoryPresenterTest {
         val presenter = createRoomDirectoryPresenter()
         presenter.test {
             val initialState = awaitItem()
-            assertThat(initialState.query).isEmpty()
+            assertThat(initialState.query.text.toString()).isEmpty()
             assertThat(initialState.displayEmptyState).isFalse()
             assertThat(initialState.roomDescriptions).isEmpty()
             assertThat(initialState.displayLoadMoreIndicator).isTrue()
@@ -91,10 +92,10 @@ class RoomDirectoryPresenterTest {
         val presenter = createRoomDirectoryPresenter(roomDirectoryService = roomDirectoryService)
         presenter.test {
             awaitItem().also { state ->
-                state.eventSink(RoomDirectoryEvent.Search("test"))
+                state.query.setTextAndPlaceCursorAtEnd("test")
             }
             awaitItem().also { state ->
-                assertThat(state.query).isEqualTo("test")
+                assertThat(state.query.text.toString()).isEqualTo("test")
             }
             advanceUntilIdle()
             cancelAndIgnoreRemainingEvents()

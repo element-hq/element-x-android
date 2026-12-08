@@ -8,6 +8,9 @@
 
 package io.element.android.features.lockscreen.impl.unlock
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -28,6 +31,7 @@ import io.element.android.features.logout.api.LogoutUseCase
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.architecture.AsyncData
 import io.element.android.libraries.architecture.Presenter
+import io.element.android.libraries.architecture.map
 import io.element.android.libraries.architecture.runCatchingUpdatingState
 import io.element.android.libraries.core.bool.orFalse
 import io.element.android.libraries.di.annotations.AppCoroutineScope
@@ -51,10 +55,14 @@ class PinUnlockPresenter(
 
     @Composable
     override fun present(): PinUnlockState {
-        val pinEntryState = remember {
+        // Empty PinEntry, with the size of the pin code, once known
+        val emptyPinEntryState = remember {
             mutableStateOf<AsyncData<PinEntry>>(AsyncData.Uninitialized)
         }
-        val pinEntry by pinEntryState
+        // Note: do not use rememberTextFieldState, we do not want the PIN to be saved in the instance state.
+        val pinTextFieldState = remember { TextFieldState() }
+        fun currentPinEntry() = emptyPinEntryState.value.map { it.fillWith(pinTextFieldState.text.toString()) }
+        val pinEntry = currentPinEntry()
         var remainingAttempts by remember {
             mutableStateOf<AsyncData<Int>>(AsyncData.Uninitialized)
         }
@@ -84,7 +92,7 @@ class PinUnlockPresenter(
                 } else {
                     PinEntry.createEmpty(pinCodeSize)
                 }
-            }.runCatchingUpdatingState(pinEntryState)
+            }.runCatchingUpdatingState(emptyPinEntryState)
         }
         LaunchedEffect(biometricUnlock) {
             biometricUnlock.setup()
@@ -95,7 +103,7 @@ class PinUnlockPresenter(
             if (pinEntry.isComplete()) {
                 val isVerified = pinCodeManager.verifyPinCode(pinEntry.toText())
                 if (!isVerified) {
-                    pinEntryState.value = pinEntry.clear()
+                    pinTextFieldState.clearText()
                     showWrongPinTitle = true
                 }
             }
@@ -112,7 +120,10 @@ class PinUnlockPresenter(
         fun handleEvent(event: PinUnlockEvent) {
             when (event) {
                 is PinUnlockEvent.OnPinKeypadPressed -> {
-                    pinEntryState.value = pinEntry.process(event.pinKeypadModel)
+                    // Do not use `pinEntry` here, it may be outdated if several events are received before the next recomposition
+                    currentPinEntry().process(event.pinKeypadModel)?.let { newPinEntry ->
+                        pinTextFieldState.setTextAndPlaceCursorAtEnd(newPinEntry.toText())
+                    }
                 }
                 PinUnlockEvent.OnForgetPin -> showSignOutPrompt = true
                 PinUnlockEvent.ClearSignOutPrompt -> showSignOutPrompt = false
@@ -130,13 +141,11 @@ class PinUnlockPresenter(
                 PinUnlockEvent.ClearBiometricError -> {
                     biometricUnlockResult = null
                 }
-                is PinUnlockEvent.OnPinEntryChanged -> {
-                    pinEntryState.value = pinEntry.process(event.entryAsText)
-                }
             }
         }
         return PinUnlockState(
             canNavigateBack = forDeviceUnlock,
+            pinTextFieldState = pinTextFieldState,
             pinEntry = pinEntry,
             showWrongPinTitle = showWrongPinTitle,
             remainingAttempts = remainingAttempts,
@@ -157,40 +166,12 @@ class PinUnlockPresenter(
         return dataOrNull()?.toText().orEmpty()
     }
 
-    private fun AsyncData<PinEntry>.clear(): AsyncData<PinEntry> {
-        return when (this) {
-            is AsyncData.Success -> AsyncData.Success(data.clear())
-            AsyncData.Uninitialized,
-            is AsyncData.Loading,
-            is AsyncData.Failure -> this
-        }
-    }
-
-    private fun AsyncData<PinEntry>.process(pinKeypadModel: PinKeypadModel): AsyncData<PinEntry> {
-        return when (this) {
-            is AsyncData.Success -> {
-                val pinEntry = when (pinKeypadModel) {
-                    PinKeypadModel.Back -> data.deleteLast()
-                    is PinKeypadModel.Number -> data.addDigit(pinKeypadModel.number)
-                    PinKeypadModel.Empty -> data
-                }
-                AsyncData.Success(pinEntry)
-            }
-            AsyncData.Uninitialized,
-            is AsyncData.Loading,
-            is AsyncData.Failure -> this
-        }
-    }
-
-    private fun AsyncData<PinEntry>.process(pinEntryAsText: String): AsyncData<PinEntry> {
-        return when (this) {
-            is AsyncData.Success -> {
-                val pinEntry = data.fillWith(pinEntryAsText)
-                AsyncData.Success(pinEntry)
-            }
-            AsyncData.Uninitialized,
-            is AsyncData.Loading,
-            is AsyncData.Failure -> this
+    private fun AsyncData<PinEntry>.process(pinKeypadModel: PinKeypadModel): PinEntry? {
+        val data = dataOrNull() ?: return null
+        return when (pinKeypadModel) {
+            PinKeypadModel.Back -> data.deleteLast()
+            is PinKeypadModel.Number -> data.addDigit(pinKeypadModel.number)
+            PinKeypadModel.Empty -> data
         }
     }
 

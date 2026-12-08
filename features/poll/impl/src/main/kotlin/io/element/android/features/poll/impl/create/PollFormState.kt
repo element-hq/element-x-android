@@ -43,19 +43,6 @@ data class PollFormState(
         }
 
     /**
-     * Create a copy of the [PollFormState] with a new blank answer added.
-     *
-     * If the maximum number of answers has already been reached an answer is not added.
-     */
-    fun withNewAnswer(): PollFormState {
-        if (!canAddAnswer) {
-            return this
-        }
-
-        return copy(answers = (answers + "").toImmutableList())
-    }
-
-    /**
      * Create a copy of the [PollFormState] with the answer at [index] removed.
      *
      * If the answer doesn't exist or can't be removed, the state is unchanged.
@@ -73,21 +60,6 @@ data class PollFormState(
         val clampedMaxSelections = maxSelections.coerceIn(1, newAnswers.size)
         return copy(answers = newAnswers, maxSelections = clampedMaxSelections)
     }
-
-    /**
-     * Create a copy of the [PollFormState] with the answer at [index] changed.
-     *
-     * If the new answer is longer than [PollConstants.MAX_ANSWER_LENGTH], it will be truncated.
-     *
-     * @param index the index of the answer to change.
-     * @param rawAnswer the new answer as the user typed it.
-     *
-     * @return a new [PollFormState] with the answer at [index] changed.
-     */
-    fun withAnswerChanged(index: Int, rawAnswer: String): PollFormState =
-        copy(answers = answers.toMutableList().apply {
-            this[index] = rawAnswer.take(PollConstants.MAX_ANSWER_LENGTH)
-        }.toImmutableList())
 
     /**
      * Whether a new answer can be added.

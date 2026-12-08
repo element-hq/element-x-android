@@ -8,6 +8,7 @@
 
 package io.element.android.features.startchat.impl.joinbyaddress
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.startchat.impl.FakeStartChatNavigator
 import io.element.android.features.startchat.impl.StartChatNavigator
@@ -29,7 +30,7 @@ class JoinBaseRoomByAddressPresenterTest {
         val presenter = createJoinRoomByAddressPresenter()
         presenter.test {
             with(awaitItem()) {
-                assertThat(address).isEmpty()
+                assertThat(address.text.toString()).isEmpty()
                 assertThat(addressState).isEqualTo(RoomAddressState.Unknown)
             }
         }
@@ -44,16 +45,16 @@ class JoinBaseRoomByAddressPresenterTest {
         )
         presenter.test {
             with(awaitItem()) {
-                eventSink(JoinRoomByAddressEvent.UpdateAddress("invalid_address"))
+                address.setTextAndPlaceCursorAtEnd("invalid_address")
             }
             with(awaitItem()) {
-                assertThat(address).isEqualTo("invalid_address")
+                assertThat(address.text.toString()).isEqualTo("invalid_address")
                 assertThat(addressState).isEqualTo(RoomAddressState.Unknown)
                 eventSink(JoinRoomByAddressEvent.Continue)
             }
             // The address should be marked as invalid only after the user tries to continue
             with(awaitItem()) {
-                assertThat(address).isEqualTo("invalid_address")
+                assertThat(address.text.toString()).isEqualTo("invalid_address")
                 assertThat(addressState).isEqualTo(RoomAddressState.Invalid)
             }
         }
@@ -71,20 +72,20 @@ class JoinBaseRoomByAddressPresenterTest {
         )
         presenter.test {
             with(awaitItem()) {
-                eventSink(JoinRoomByAddressEvent.UpdateAddress("#ö:invalid.org"))
+                address.setTextAndPlaceCursorAtEnd("#ö:invalid.org")
             }
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#ö:invalid.org")
+                assertThat(address.text.toString()).isEqualTo("#ö:invalid.org")
                 assertThat(addressState).isEqualTo(RoomAddressState.Unknown)
                 eventSink(JoinRoomByAddressEvent.Continue)
             }
             // The address should not be marked as valid
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#ö:invalid.org")
+                assertThat(address.text.toString()).isEqualTo("#ö:invalid.org")
                 assertThat(addressState).isEqualTo(RoomAddressState.Resolving)
             }
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#ö:invalid.org")
+                assertThat(address.text.toString()).isEqualTo("#ö:invalid.org")
                 assertThat(addressState).isInstanceOf(RoomAddressState.RoomFound::class.java)
             }
         }
@@ -107,20 +108,20 @@ class JoinBaseRoomByAddressPresenterTest {
         )
         presenter.test {
             with(awaitItem()) {
-                eventSink(JoinRoomByAddressEvent.UpdateAddress("#ö:invalid.org"))
+                address.setTextAndPlaceCursorAtEnd("#ö:invalid.org")
             }
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#ö:invalid.org")
+                assertThat(address.text.toString()).isEqualTo("#ö:invalid.org")
                 assertThat(addressState).isEqualTo(RoomAddressState.Unknown)
                 eventSink(JoinRoomByAddressEvent.Continue)
             }
             // The address should not be marked as valid
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#ö:invalid.org")
+                assertThat(address.text.toString()).isEqualTo("#ö:invalid.org")
                 assertThat(addressState).isEqualTo(RoomAddressState.Resolving)
             }
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#ö:invalid.org")
+                assertThat(address.text.toString()).isEqualTo("#ö:invalid.org")
                 assertThat(addressState).isEqualTo(RoomAddressState.Invalid)
             }
         }
@@ -141,20 +142,20 @@ class JoinBaseRoomByAddressPresenterTest {
         )
         presenter.test {
             with(awaitItem()) {
-                eventSink(JoinRoomByAddressEvent.UpdateAddress("#ö:invalid.org"))
+                address.setTextAndPlaceCursorAtEnd("#ö:invalid.org")
             }
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#ö:invalid.org")
+                assertThat(address.text.toString()).isEqualTo("#ö:invalid.org")
                 assertThat(addressState).isEqualTo(RoomAddressState.Unknown)
                 eventSink(JoinRoomByAddressEvent.Continue)
             }
             // The address should not be marked as valid
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#ö:invalid.org")
+                assertThat(address.text.toString()).isEqualTo("#ö:invalid.org")
                 assertThat(addressState).isEqualTo(RoomAddressState.Resolving)
             }
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#ö:invalid.org")
+                assertThat(address.text.toString()).isEqualTo("#ö:invalid.org")
                 assertThat(addressState).isEqualTo(RoomAddressState.Invalid)
             }
         }
@@ -171,14 +172,14 @@ class JoinBaseRoomByAddressPresenterTest {
         val presenter = createJoinRoomByAddressPresenter(navigator = navigator)
         presenter.test {
             with(awaitItem()) {
-                eventSink(JoinRoomByAddressEvent.UpdateAddress("#room_found:matrix.org"))
+                address.setTextAndPlaceCursorAtEnd("#room_found:matrix.org")
             }
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#room_found:matrix.org")
+                assertThat(address.text.toString()).isEqualTo("#room_found:matrix.org")
                 assertThat(addressState).isEqualTo(RoomAddressState.Unknown)
             }
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#room_found:matrix.org")
+                assertThat(address.text.toString()).isEqualTo("#room_found:matrix.org")
                 assertThat(addressState).isInstanceOf(RoomAddressState.RoomFound::class.java)
                 eventSink(JoinRoomByAddressEvent.Continue)
             }
@@ -196,19 +197,19 @@ class JoinBaseRoomByAddressPresenterTest {
         )
         presenter.test {
             with(awaitItem()) {
-                eventSink(JoinRoomByAddressEvent.UpdateAddress("#room_not_found:matrix.org"))
+                address.setTextAndPlaceCursorAtEnd("#room_not_found:matrix.org")
             }
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#room_not_found:matrix.org")
+                assertThat(address.text.toString()).isEqualTo("#room_not_found:matrix.org")
                 assertThat(addressState).isEqualTo(RoomAddressState.Unknown)
                 eventSink(JoinRoomByAddressEvent.Continue)
             }
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#room_not_found:matrix.org")
+                assertThat(address.text.toString()).isEqualTo("#room_not_found:matrix.org")
                 assertThat(addressState).isEqualTo(RoomAddressState.Resolving)
             }
             with(awaitItem()) {
-                assertThat(address).isEqualTo("#room_not_found:matrix.org")
+                assertThat(address.text.toString()).isEqualTo("#room_not_found:matrix.org")
                 assertThat(addressState).isEqualTo(RoomAddressState.RoomNotFound)
             }
         }

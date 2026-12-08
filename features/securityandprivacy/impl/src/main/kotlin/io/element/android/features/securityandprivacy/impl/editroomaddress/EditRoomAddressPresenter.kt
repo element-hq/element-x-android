@@ -8,6 +8,7 @@
 
 package io.element.android.features.securityandprivacy.impl.editroomaddress
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -16,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -57,22 +57,17 @@ class EditRoomAddressPresenter(
         }
         val savedRoomAddress by remember { derivedStateOf { roomInfo.firstAliasMatching(homeserverName)?.addressName() } }
         val saveAction = remember { mutableStateOf<AsyncAction<Unit>>(AsyncAction.Uninitialized) }
-        var newRoomAddress by remember {
-            mutableStateOf(
-                savedRoomAddress ?: roomAliasHelper.roomAliasNameFromRoomDisplayName(roomInfo.name.orEmpty())
-            )
-        }
+        val newRoomAddress = rememberTextFieldState(
+            savedRoomAddress ?: roomAliasHelper.roomAliasNameFromRoomDisplayName(roomInfo.name.orEmpty())
+        )
 
         fun handleEvent(event: EditRoomAddressEvent) {
             when (event) {
                 EditRoomAddressEvent.Save -> coroutineScope.save(
                     saveAction = saveAction,
                     serverName = homeserverName,
-                    newRoomAddress = newRoomAddress
+                    newRoomAddress = newRoomAddress.text.toString(),
                 )
-                is EditRoomAddressEvent.RoomAddressChanged -> {
-                    newRoomAddress = event.roomAddress
-                }
                 EditRoomAddressEvent.DismissError -> {
                     saveAction.value = AsyncAction.Uninitialized
                 }
@@ -82,7 +77,7 @@ class EditRoomAddressPresenter(
         RoomAddressValidityEffect(
             client = client,
             roomAliasHelper = roomAliasHelper,
-            newRoomAddress = newRoomAddress,
+            newRoomAddress = newRoomAddress.text.toString(),
             knownRoomAddress = savedRoomAddress
         ) { newRoomAddressValidity ->
             roomAddressValidity.value = newRoomAddressValidity

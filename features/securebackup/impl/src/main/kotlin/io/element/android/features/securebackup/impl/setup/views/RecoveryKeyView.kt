@@ -18,10 +18,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -29,27 +36,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.securebackup.impl.R
-import io.element.android.features.securebackup.impl.tools.RecoveryKeyVisualTransformation
+import io.element.android.features.securebackup.impl.tools.RecoveryKeyOutputTransformation
 import io.element.android.libraries.designsystem.modifiers.clickableIfNotNull
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.CircularProgressIndicator
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.PasswordVisibilityToggle
+import io.element.android.libraries.designsystem.theme.components.SecureTextField
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.theme.components.TextField
 import io.element.android.libraries.designsystem.theme.components.TextFieldValidity
@@ -61,10 +70,11 @@ import io.element.android.libraries.ui.strings.CommonStrings
 internal fun RecoveryKeyView(
     state: RecoveryKeyViewState,
     onClick: (() -> Unit)?,
-    onChange: ((String) -> Unit)?,
+    recoveryKey: TextFieldState?,
     onSubmit: (() -> Unit)?,
     toggleRecoveryKeyVisibility: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    recoveryKeyInputTransformation: InputTransformation? = null,
     label: String = stringResource(id = CommonStrings.common_recovery_key),
     footerText: String? = null,
     errorText: String? = null,
@@ -79,7 +89,15 @@ internal fun RecoveryKeyView(
             style = ElementTheme.typography.fontBodyMdRegular,
             color = if (errorText != null) ElementTheme.colors.textCriticalPrimary else ElementTheme.colors.textPrimary,
         )
-        RecoveryKeyContent(state, onClick, onChange, onSubmit, toggleRecoveryKeyVisibility, isInvalid = errorText != null)
+        RecoveryKeyContent(
+            state = state,
+            onClick = onClick,
+            recoveryKey = recoveryKey,
+            recoveryKeyInputTransformation = recoveryKeyInputTransformation,
+            onSubmit = onSubmit,
+            toggleRecoveryKeyVisibility = toggleRecoveryKeyVisibility,
+            isInvalid = errorText != null,
+        )
         when {
             errorText != null -> Text(
                 text = errorText,
@@ -100,7 +118,8 @@ internal fun RecoveryKeyView(
 private fun RecoveryKeyContent(
     state: RecoveryKeyViewState,
     onClick: (() -> Unit)?,
-    onChange: ((String) -> Unit)?,
+    recoveryKey: TextFieldState?,
+    recoveryKeyInputTransformation: InputTransformation?,
     onSubmit: (() -> Unit)?,
     toggleRecoveryKeyVisibility: (Boolean) -> Unit,
     isInvalid: Boolean,
@@ -111,7 +130,8 @@ private fun RecoveryKeyContent(
         RecoveryKeyUserStory.Enter -> RecoveryKeyFormContent(
             state = state,
             toggleRecoveryKeyVisibility = toggleRecoveryKeyVisibility,
-            onChange = onChange,
+            recoveryKey = recoveryKey,
+            recoveryKeyInputTransformation = recoveryKeyInputTransformation,
             onSubmit = onSubmit,
             isInvalid = isInvalid,
         )
@@ -204,53 +224,83 @@ private fun RecoveryKeyWithCopy(
 private fun RecoveryKeyFormContent(
     state: RecoveryKeyViewState,
     toggleRecoveryKeyVisibility: (Boolean) -> Unit,
-    onChange: ((String) -> Unit)?,
+    recoveryKey: TextFieldState?,
+    recoveryKeyInputTransformation: InputTransformation?,
     onSubmit: (() -> Unit)?,
     isInvalid: Boolean,
 ) {
-    onChange ?: error("onChange should not be null")
+    recoveryKey ?: error("recoveryKey should not be null")
     onSubmit ?: error("onSubmit should not be null")
     if (state.inProgress) {
         // Ensure recovery key is hidden when user submits the form
         toggleRecoveryKeyVisibility(false)
     }
-    val keyHasSpace = state.formattedRecoveryKey.orEmpty().contains(" ")
-    val recoveryKeyVisualTransformation = remember(keyHasSpace, state.displayTextFieldContents) {
-        if (state.displayTextFieldContents) {
-            // Do not apply a visual transformation if the key has spaces, to let user enter passphrase
-            if (keyHasSpace) VisualTransformation.None else RecoveryKeyVisualTransformation()
-        } else {
-            PasswordVisualTransformation()
+    // A different text field is used when the visibility is toggled, so restore the focus if the field had it.
+    val focusRequester = remember { FocusRequester() }
+    var isFocused by remember { mutableStateOf(false) }
+    var restoreFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(state.displayTextFieldContents) {
+        if (restoreFocus) {
+            restoreFocus = false
+            focusRequester.requestFocus()
         }
     }
-    TextField(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(TestTags.recoveryKey)
-            .semantics {
-                contentType = ContentType.Password
-            },
-        minLines = 2,
-        value = state.formattedRecoveryKey.orEmpty(),
-        onValueChange = onChange,
-        enabled = state.inProgress.not(),
-        validity = if (isInvalid) TextFieldValidity.Invalid else TextFieldValidity.None,
-        visualTransformation = recoveryKeyVisualTransformation,
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Password,
-            imeAction = ImeAction.Done,
-        ),
-        keyboardActions = KeyboardActions(
-            onDone = { onSubmit() }
-        ),
-        placeholder = stringResource(id = R.string.screen_recovery_key_confirm_key_placeholder),
-        trailingIcon = {
-            PasswordVisibilityToggle(
-                visible = state.displayTextFieldContents,
-                onToggle = { toggleRecoveryKeyVisibility(!state.displayTextFieldContents) },
-            )
-        },
+    val modifier = Modifier
+        .fillMaxWidth()
+        .focusRequester(focusRequester)
+        .onFocusChanged { isFocused = it.isFocused }
+        .testTag(TestTags.recoveryKey)
+        .semantics {
+            contentType = ContentType.Password
+        }
+    val enabled = state.inProgress.not()
+    val validity = if (isInvalid) TextFieldValidity.Invalid else TextFieldValidity.None
+    val keyboardOptions = KeyboardOptions(
+        keyboardType = KeyboardType.Password,
+        imeAction = ImeAction.Done,
     )
+    val onKeyboardAction = KeyboardActionHandler { onSubmit() }
+    val placeholder = stringResource(id = R.string.screen_recovery_key_confirm_key_placeholder)
+    val trailingIcon: @Composable () -> Unit = {
+        PasswordVisibilityToggle(
+            visible = state.displayTextFieldContents,
+            onToggle = {
+                restoreFocus = isFocused
+                toggleRecoveryKeyVisibility(!state.displayTextFieldContents)
+            },
+        )
+    }
+    if (state.displayTextFieldContents) {
+        // Do not format the text if it contains spaces, to let user enter a passphrase
+        val keyHasSpace by remember(recoveryKey) { derivedStateOf { recoveryKey.text.contains(' ') } }
+        TextField(
+            state = recoveryKey,
+            modifier = modifier,
+            lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 2),
+            enabled = enabled,
+            validity = validity,
+            inputTransformation = recoveryKeyInputTransformation,
+            outputTransformation = if (keyHasSpace) null else RecoveryKeyOutputTransformation,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            placeholder = placeholder,
+            trailingIcon = trailingIcon,
+        )
+    } else {
+        // Note: a secure text field is always single line.
+        SecureTextField(
+            state = recoveryKey,
+            modifier = modifier,
+            enabled = enabled,
+            validity = validity,
+            inputTransformation = recoveryKeyInputTransformation,
+            textObfuscationMode = TextObfuscationMode.Hidden,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            placeholder = placeholder,
+            trailingIcon = trailingIcon,
+        )
+    }
 }
 
 @Composable
@@ -296,7 +346,7 @@ internal fun RecoveryKeyViewPreview(
     RecoveryKeyView(
         state = state,
         onClick = {},
-        onChange = {},
+        recoveryKey = remember { TextFieldState(state.formattedRecoveryKey.orEmpty()) },
         onSubmit = {},
         toggleRecoveryKeyVisibility = {},
     )

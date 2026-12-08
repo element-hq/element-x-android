@@ -9,7 +9,6 @@
 package io.element.android.features.messages.impl.report
 
 sealed interface ReportMessageEvent {
-    data class UpdateReason(val reason: String) : ReportMessageEvent
     data object ToggleBlockUser : ReportMessageEvent
     data object Report : ReportMessageEvent
     data object ClearError : ReportMessageEvent

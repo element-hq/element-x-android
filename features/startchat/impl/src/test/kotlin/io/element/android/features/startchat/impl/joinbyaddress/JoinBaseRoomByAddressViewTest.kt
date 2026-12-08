@@ -16,6 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import com.google.common.truth.Truth.assertThat
 import io.element.android.features.startchat.impl.R
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.tests.testutils.EventsRecorder
@@ -26,16 +27,15 @@ import org.junit.Test
 
 class JoinBaseRoomByAddressViewTest : RobolectricTest() {
     @Test
-    fun `entering text emits the expected event`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<JoinRoomByAddressEvent>()
-        setJoinRoomByAddressView(
-            aJoinRoomByAddressState(
-                eventSink = eventsRecorder,
-            )
+    fun `entering text updates the state`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<JoinRoomByAddressEvent>(expectEvents = false)
+        val state = aJoinRoomByAddressState(
+            eventSink = eventsRecorder,
         )
+        setJoinRoomByAddressView(state)
         val text = activity!!.getString(R.string.screen_start_chat_join_room_by_address_action)
-        onNodeWithText(text).performTextInput("#address:matrix.org")
-        eventsRecorder.assertSingle(JoinRoomByAddressEvent.UpdateAddress("#address:matrix.org"))
+        onNodeWithText(text).performTextInput(" #address:matrix.org ")
+        assertThat(state.address.text.toString()).isEqualTo("#address:matrix.org")
     }
 
     @Test

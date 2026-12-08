@@ -8,6 +8,7 @@
 
 package io.element.android.features.invite.impl.declineandblock
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.invite.api.InviteData
 import io.element.android.features.invite.impl.DeclineInvite
@@ -37,7 +38,7 @@ class DeclineAndBlockPresenterTest {
             awaitItem().also { state ->
                 assertThat(state.blockUser).isTrue()
                 assertThat(state.reportRoom).isFalse()
-                assertThat(state.reportReason).isEmpty()
+                assertThat(state.reportReason.text.toString()).isEmpty()
                 assertThat(state.declineAction).isInstanceOf(AsyncAction.Uninitialized::class.java)
                 assertThat(state.canDecline).isTrue()
             }
@@ -51,28 +52,28 @@ class DeclineAndBlockPresenterTest {
             awaitItem().also { state ->
                 assertThat(state.reportRoom).isFalse()
                 assertThat(state.blockUser).isTrue()
-                assertThat(state.reportReason).isEmpty()
+                assertThat(state.reportReason.text.toString()).isEmpty()
                 assertThat(state.canDecline).isTrue()
                 state.eventSink(DeclineAndBlockEvent.ToggleBlockUser)
             }
             awaitItem().also { state ->
                 assertThat(state.reportRoom).isFalse()
                 assertThat(state.blockUser).isFalse()
-                assertThat(state.reportReason).isEmpty()
+                assertThat(state.reportReason.text.toString()).isEmpty()
                 assertThat(state.canDecline).isFalse()
                 state.eventSink(DeclineAndBlockEvent.ToggleReportRoom)
             }
             awaitItem().also { state ->
                 assertThat(state.reportRoom).isTrue()
                 assertThat(state.blockUser).isFalse()
-                assertThat(state.reportReason).isEmpty()
+                assertThat(state.reportReason.text.toString()).isEmpty()
                 assertThat(state.canDecline).isFalse()
-                state.eventSink(DeclineAndBlockEvent.UpdateReportReason("Spam"))
+                state.reportReason.setTextAndPlaceCursorAtEnd("Spam")
             }
             awaitItem().also { state ->
                 assertThat(state.reportRoom).isTrue()
                 assertThat(state.blockUser).isFalse()
-                assertThat(state.reportReason).isEqualTo("Spam")
+                assertThat(state.reportReason.text.toString()).isEqualTo("Spam")
                 assertThat(state.canDecline).isTrue()
             }
             cancelAndConsumeRemainingEvents()

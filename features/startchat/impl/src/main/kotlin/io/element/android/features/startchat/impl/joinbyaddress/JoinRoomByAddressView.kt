@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
@@ -71,9 +74,6 @@ fun JoinRoomByAddressView(
                 address = state.address,
                 addressState = state.addressState,
                 requestFocus = sheetState.isVisible,
-                onAddressChange = {
-                    state.eventSink(JoinRoomByAddressEvent.UpdateAddress(it))
-                },
                 onContinue = {
                     state.eventSink(JoinRoomByAddressEvent.Continue)
                 },
@@ -93,10 +93,9 @@ fun JoinRoomByAddressView(
 
 @Composable
 private fun RoomAddressField(
-    address: String,
+    address: TextFieldState,
     addressState: RoomAddressState,
     requestFocus: Boolean,
-    onAddressChange: (String) -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -106,7 +105,7 @@ private fun RoomAddressField(
     }
     TextField(
         modifier = modifier.focusRequester(focusRequester),
-        value = address,
+        state = address,
         label = stringResource(R.string.screen_start_chat_join_room_by_address_action),
         placeholder = stringResource(R.string.screen_start_chat_join_room_by_address_placeholder),
         supportingText = when (addressState) {
@@ -120,18 +119,28 @@ private fun RoomAddressField(
             RoomAddressState.Invalid, RoomAddressState.RoomNotFound -> TextFieldValidity.Invalid
             is RoomAddressState.RoomFound -> TextFieldValidity.Valid
         },
-        onValueChange = onAddressChange,
-        singleLine = true,
+        inputTransformation = TrimInputTransformation,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,
             keyboardType = KeyboardType.Uri,
             imeAction = ImeAction.Go
         ),
-        keyboardActions = KeyboardActions(
-            onGo = { onContinue() }
-        )
+        onKeyboardAction = { onContinue() },
     )
+}
+
+/**
+ * Remove leading and trailing whitespaces from the input.
+ */
+private object TrimInputTransformation : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        val trimmed = asCharSequence().trim()
+        if (trimmed.length != length) {
+            replace(0, length, trimmed)
+        }
+    }
 }
 
 @PreviewsDayNight

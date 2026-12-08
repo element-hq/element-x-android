@@ -8,6 +8,7 @@
 
 package io.element.android.features.deactivation.impl
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import app.cash.molecule.RecompositionMode
 import app.cash.molecule.moleculeFlow
 import app.cash.turbine.test
@@ -35,7 +36,8 @@ class AccountDeactivationPresenterTest {
         }.test {
             val initialState = awaitItem()
             assertThat(initialState.accountDeactivationAction).isEqualTo(AsyncAction.Uninitialized)
-            assertThat(initialState.deactivateFormState).isEqualTo(DeactivateFormState.Default)
+            assertThat(initialState.deactivateFormState.eraseData).isFalse()
+            assertThat(initialState.deactivateFormState.password.text.toString()).isEmpty()
         }
     }
 
@@ -46,15 +48,16 @@ class AccountDeactivationPresenterTest {
             presenter.present()
         }.test {
             val initialState = awaitItem()
-            assertThat(initialState.deactivateFormState).isEqualTo(DeactivateFormState.Default)
+            assertThat(initialState.deactivateFormState.eraseData).isFalse()
+            assertThat(initialState.deactivateFormState.password.text.toString()).isEmpty()
             initialState.eventSink(AccountDeactivationEvent.SetEraseData(true))
             val updatedState = awaitItem()
-            assertThat(updatedState.deactivateFormState).isEqualTo(DeactivateFormState.Default.copy(eraseData = true))
+            assertThat(updatedState.deactivateFormState.eraseData).isTrue()
             assertThat(updatedState.submitEnabled).isFalse()
-            updatedState.eventSink(AccountDeactivationEvent.SetPassword("password"))
-            val updatedState2 = awaitItem()
-            assertThat(updatedState2.deactivateFormState).isEqualTo(DeactivateFormState(password = "password", eraseData = true))
-            assertThat(updatedState2.submitEnabled).isTrue()
+            updatedState.deactivateFormState.password.setTextAndPlaceCursorAtEnd("password")
+            assertThat(updatedState.deactivateFormState.password.text.toString()).isEqualTo("password")
+            assertThat(updatedState.deactivateFormState.eraseData).isTrue()
+            assertThat(updatedState.submitEnabled).isTrue()
         }
     }
 
@@ -71,8 +74,7 @@ class AccountDeactivationPresenterTest {
             presenter.present()
         }.test {
             val initialState = awaitItem()
-            initialState.eventSink(AccountDeactivationEvent.SetPassword("password"))
-            skipItems(1)
+            initialState.deactivateFormState.password.setTextAndPlaceCursorAtEnd("password")
             initialState.eventSink(AccountDeactivationEvent.DeactivateAccount(isRetry = false))
             val updatedState = awaitItem()
             assertThat(updatedState.accountDeactivationAction).isEqualTo(AsyncAction.ConfirmingNoParams)
@@ -98,9 +100,9 @@ class AccountDeactivationPresenterTest {
             presenter.present()
         }.test {
             val initialState = awaitItem()
-            initialState.eventSink(AccountDeactivationEvent.SetPassword("password"))
+            initialState.deactivateFormState.password.setTextAndPlaceCursorAtEnd("password")
             initialState.eventSink(AccountDeactivationEvent.SetEraseData(true))
-            skipItems(2)
+            skipItems(1)
             initialState.eventSink(AccountDeactivationEvent.DeactivateAccount(isRetry = false))
             val updatedState = awaitItem()
             assertThat(updatedState.accountDeactivationAction).isEqualTo(AsyncAction.ConfirmingNoParams)
@@ -131,9 +133,9 @@ class AccountDeactivationPresenterTest {
             presenter.present()
         }.test {
             val initialState = awaitItem()
-            initialState.eventSink(AccountDeactivationEvent.SetPassword("password"))
+            initialState.deactivateFormState.password.setTextAndPlaceCursorAtEnd("password")
             initialState.eventSink(AccountDeactivationEvent.SetEraseData(true))
-            skipItems(2)
+            skipItems(1)
             initialState.eventSink(AccountDeactivationEvent.DeactivateAccount(isRetry = false))
             val updatedState = awaitItem()
             assertThat(updatedState.accountDeactivationAction).isEqualTo(AsyncAction.ConfirmingNoParams)

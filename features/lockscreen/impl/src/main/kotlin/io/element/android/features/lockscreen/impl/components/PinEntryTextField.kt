@@ -19,6 +19,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.features.lockscreen.impl.pin.model.PinDigit
 import io.element.android.features.lockscreen.impl.pin.model.PinEntry
+import io.element.android.libraries.designsystem.components.form.DigitsOnlyInputTransformation
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.pinDigitBg
@@ -45,13 +51,17 @@ import io.element.android.libraries.ui.strings.CommonStrings
 
 @Composable
 fun PinEntryTextField(
-    pinEntry: PinEntry,
+    state: TextFieldState,
+    pinSize: Int,
     isSecured: Boolean,
-    onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
     initialIsFocus: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(initialIsFocus) }
+    val pinEntry = PinEntry.createEmpty(pinSize).fillWith(state.text.toString())
+    val inputTransformation = remember(pinSize) {
+        DigitsOnlyInputTransformation.then(InputTransformation.maxLengthTrim(pinSize))
+    }
     val filledCount = pinEntry.digits.count { it is PinDigit.Filled }
     val pinFieldLabel = stringResource(CommonStrings.a11y_pin_field)
     val digitsEnteredLabel = pluralStringResource(CommonPlurals.a11y_digits_entered, filledCount, filledCount)
@@ -61,12 +71,10 @@ fun PinEntryTextField(
             .clearAndSetSemantics {
                 contentDescription = "$pinFieldLabel, $digitsEnteredLabel"
             },
-        value = pinEntry.toText(),
-        onValueChange = {
-            onValueChange(it)
-        },
+        state = state,
+        inputTransformation = inputTransformation,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-        decorationBox = {
+        decorator = TextFieldDecorator {
             PinEntryRow(pinEntry = pinEntry, isSecured = isSecured, isFocused = isFocused)
         }
     )
@@ -137,17 +145,16 @@ private fun PinDigitView(
 @Composable
 internal fun PinEntryTextFieldPreview() {
     ElementPreview {
-        val pinEntry = PinEntry.createEmpty(4).fillWith("12")
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             listOf(true, false).forEach { isSecured ->
                 listOf(true, false).forEach { initialIsFocus ->
                     PinEntryTextField(
-                        pinEntry = pinEntry,
+                        state = remember { TextFieldState("12") },
+                        pinSize = 4,
                         isSecured = isSecured,
                         initialIsFocus = initialIsFocus,
-                        onValueChange = {},
                     )
                 }
             }

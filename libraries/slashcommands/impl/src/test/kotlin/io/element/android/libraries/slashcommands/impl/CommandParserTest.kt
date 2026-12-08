@@ -79,6 +79,38 @@ class CommandParserTest {
     }
 
     @Test
+    fun parseSlashCommandRemoveMarkdownMatrixScheme() = runTest {
+        test(
+            "/remove [@user:domain.org](matrix:u/user:domain.org)",
+            SlashCommand.RemoveUser(UserId("@user:domain.org"), null)
+        )
+        test(
+            "/remove [@user:domain.org](matrix:u/user:domain.org?action=chat) reason",
+            SlashCommand.RemoveUser(UserId("@user:domain.org"), "reason")
+        )
+    }
+
+    @Test
+    fun parseSlashCommandIgnoreRichText() = runTest {
+        test(
+            "/ignore <a href=\"https://matrix.to/#/@user:domain.org\">@user:domain.org</a>",
+            SlashCommand.IgnoreUser(UserId("@user:domain.org"))
+        )
+        test(
+            "/ignore <a href=\"matrix:u/user:domain.org\">@user:domain.org</a>",
+            SlashCommand.IgnoreUser(UserId("@user:domain.org"))
+        )
+    }
+
+    @Test
+    fun parseSlashCommandRemoveLinkToAnotherUser() = runTest {
+        test(
+            "/remove [@user:domain.org](matrix:u/other:domain.org)",
+            SlashCommand.ErrorSyntax("A string/remove, /remove <user-id> [reason]")
+        )
+    }
+
+    @Test
     fun parseSlashCommandPlain() = runTest {
         test("/plain hello", SlashCommand.SendPlainText("hello"))
         test("/plain", SlashCommand.ErrorSyntax("A string/plain, /plain <message>"))
