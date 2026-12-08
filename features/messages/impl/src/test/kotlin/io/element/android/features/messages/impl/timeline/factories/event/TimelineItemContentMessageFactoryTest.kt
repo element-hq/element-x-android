@@ -245,7 +245,7 @@ class TimelineItemContentMessageFactoryTest : RobolectricTest() {
             content = createMessageContent(
                 type = TextMessageType(
                     body = "\uD83D\uDE1C",
-                    formatted = FormattedBody(MessageFormat.HTML, "<img src=\"mxc://matrix.org/anImage\" alt=\"\uD83D\uDE1C\" />")
+                    formatted = FormattedBody(MessageFormat.HTML, """<img src="mxc://matrix.org/anImage" alt="😜" />""")
                 )
             ),
             senderId = A_USER_ID,

@@ -359,7 +359,7 @@ class CommandParser(
                 // Rich text editor mode
                 messageParts.getOrNull(2)?.let { html ->
                     // html must match "href="https://matrix.to/#/@user:domain.org">@user:domain.org</a>"
-                    val regex = "href=\"https://matrix.to/#/([^\"]+)\">([^<]+)</a>".toRegex()
+                    val regex = """href="https://matrix.to/#/([^"]+)">([^<]+)</a>""".toRegex()
                     val matchResult = regex.find(html)
                     val userId = matchResult?.groupValues?.getOrNull(1)
                     userId?.takeIf {
@@ -369,7 +369,7 @@ class CommandParser(
             }
             else -> {
                 // Can be markdown format like "[@user:domain.org](https://matrix.to/#/@user:domain.org)"
-                val regex = "\\[([^\\]]+)]\\(https://matrix.to/#/([^\\]]+)\\)".toRegex()
+                val regex = """\[([^\]]+)]\(https://matrix.to/#/([^\]]+)\)""".toRegex()
                 val matchResult = regex.find(str)
                 val userId = matchResult?.groupValues?.getOrNull(1)
                 userId?.takeIf {
