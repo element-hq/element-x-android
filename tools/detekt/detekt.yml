@@ -87,6 +87,8 @@ style:
     active: true
   AvoidDollarLiteralInterpolation:
     active: true
+  CollapseAnnotationUseSiteTargets:
+    active: true
 
 coroutines:
   GlobalCoroutineUsage:
