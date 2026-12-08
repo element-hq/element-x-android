@@ -30,6 +30,8 @@ class DefaultInviteFriendsUseCase(
     private val permalinkBuilder: PermalinkBuilder,
 ) : InviteFriendsUseCase {
     override fun execute(activity: Activity) {
+        // Always use a matrix.to link here, even when the MatrixSchemeLinks feature flag is enabled:
+        // the recipients may not have a Matrix client installed yet, so a matrix: URI would not open anything for them.
         val permalinkResult = permalinkBuilder.permalinkForUser(matrixClient.sessionId)
         permalinkResult.fold(
             onSuccess = { permalink ->
