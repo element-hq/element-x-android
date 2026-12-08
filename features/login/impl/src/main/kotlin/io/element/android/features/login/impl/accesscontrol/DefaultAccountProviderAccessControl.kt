@@ -34,20 +34,29 @@ class DefaultAccountProviderAccessControl(
     suspend fun assertIsAllowedToConnectToAccountProvider(
         accountProvider: AccountProvider,
     ) {
-        if (isEnterpriseBuild().not()) {
-            // Ensure that Element Pro is not required for this account provider
-            if (enterpriseService.isElementProEnforced(accountProvider.serverNameOrBaseUrl())) {
-                throw AccountProviderAccessException.NeedElementProException(
-                    unauthorisedAccountProviderTitle = accountProvider.friendlyServerName(),
-                    applicationId = ELEMENT_PRO_APPLICATION_ID,
-                )
-            }
-        }
+        assertElementProIsNotRequired(accountProvider)
         if (enterpriseService.isAllowedToConnectToAccountProvider(accountProvider).not()) {
             throw AccountProviderAccessException.UnauthorizedAccountProviderException(
                 unauthorisedAccountProviderTitle = accountProvider.friendlyServerName(),
                 authorisedAccountProviderTitles = enterpriseService.accountProviderAllowList()
                     .map { it.friendlyServerName() },
+            )
+        }
+    }
+
+    /**
+     * Ensure that the account provider does not enforce the use of Element Pro, when running a non-enterprise build.
+     * Contrary to [assertIsAllowedToConnectToAccountProvider], the account provider allow list is not checked.
+     */
+    @Throws(AccountProviderAccessException.NeedElementProException::class)
+    suspend fun assertElementProIsNotRequired(
+        accountProvider: AccountProvider,
+    ) {
+        if (isEnterpriseBuild()) return
+        if (enterpriseService.isElementProEnforced(accountProvider.serverNameOrBaseUrl())) {
+            throw AccountProviderAccessException.NeedElementProException(
+                unauthorisedAccountProviderTitle = accountProvider.friendlyServerName(),
+                applicationId = ELEMENT_PRO_APPLICATION_ID,
             )
         }
     }

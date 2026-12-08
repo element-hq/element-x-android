@@ -17,11 +17,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Inject
+import io.element.android.features.login.impl.accesscontrol.DefaultAccountProviderAccessControl
 import io.element.android.features.login.impl.qrcode.QrCodeLoginManager
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.architecture.Presenter
 import io.element.android.libraries.architecture.runCatchingUpdatingState
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
+import io.element.android.libraries.matrix.api.accountprovider.AccountProvider
 import io.element.android.libraries.matrix.api.auth.qrlogin.MatrixQrCodeLoginData
 import io.element.android.libraries.matrix.api.auth.qrlogin.MatrixQrCodeLoginDataFactory
 import io.element.android.libraries.matrix.api.auth.qrlogin.QrCodeLoginStep
@@ -38,6 +40,7 @@ class QrCodeScanPresenter(
     private val qrCodeLoginDataFactory: MatrixQrCodeLoginDataFactory,
     private val qrCodeLoginManager: QrCodeLoginManager,
     private val coroutineDispatchers: CoroutineDispatchers,
+    private val accountProviderAccessControl: DefaultAccountProviderAccessControl,
 ) : Presenter<QrCodeScanState> {
     private var isScanning by mutableStateOf(true)
 
@@ -95,6 +98,14 @@ class QrCodeScanPresenter(
                 val data = qrCodeLoginDataFactory.parseQrCodeData(code).onFailure {
                     Timber.e(it, "Error parsing QR code data")
                 }.getOrThrow()
+                // Only the 2024 version of MSC4108 provides a server name. The 2025 version only provides a base url,
+                // which cannot be resolved to a server name before login, so the Element Pro check cannot be done in that case.
+                // Note: the account provider allow list is intentionally not checked here.
+                data.serverName()?.let { serverName ->
+                    accountProviderAccessControl.assertElementProIsNotRequired(
+                        accountProvider = AccountProvider.Generic(serverName = serverName),
+                    )
+                }
                 data
             }.runCatchingUpdatingState(codeScannedAction)
         }.invokeOnCompletion {
