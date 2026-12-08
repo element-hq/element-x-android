@@ -158,6 +158,8 @@ potential-bugs:
     active: true
   EqualsWithHashCodeUseSameFields:
     active: true
+  IgnoredJavaDefaultMethod:
+    active: true
 
 standard-library:
   AlsoCouldBeApply:
