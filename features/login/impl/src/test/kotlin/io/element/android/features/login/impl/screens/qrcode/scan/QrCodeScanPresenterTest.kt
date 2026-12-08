@@ -166,7 +166,6 @@ class QrCodeScanPresenterTest {
         qrCodeLoginDataFactory: FakeMatrixQrCodeLoginDataFactory = FakeMatrixQrCodeLoginDataFactory(),
         coroutineDispatchers: CoroutineDispatchers = testCoroutineDispatchers(),
         qrCodeLoginManager: FakeQrCodeLoginManager = FakeQrCodeLoginManager(),
-        isEnterpriseBuild: Boolean = false,
         enterpriseService: FakeEnterpriseService = FakeEnterpriseService(
             isElementProEnforcedResult = { false },
         ),
@@ -175,7 +174,6 @@ class QrCodeScanPresenterTest {
         qrCodeLoginManager = qrCodeLoginManager,
         coroutineDispatchers = coroutineDispatchers,
         accountProviderAccessControl = DefaultAccountProviderAccessControl(
-            isEnterpriseBuild = { isEnterpriseBuild },
             enterpriseService = enterpriseService,
         ),
     )

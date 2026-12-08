@@ -598,7 +598,6 @@ class ConfirmAccountProviderPresenterTest {
                     isAllowedToConnectToAccountProviderResult = { true },
                     isElementProEnforcedResult = { false },
                 ),
-                isEnterpriseBuild = { false },
             ),
             localNetworkPermissionGate = LocalNetworkPermissionGate(
                 advisor = FakeLocalNetworkPermissionAdvisor(),
