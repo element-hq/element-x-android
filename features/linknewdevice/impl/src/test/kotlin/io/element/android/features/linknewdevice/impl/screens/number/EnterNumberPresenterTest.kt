@@ -9,6 +9,7 @@
 
 package io.element.android.features.linknewdevice.impl.screens.number
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.linknewdevice.impl.LinkNewMobileHandler
 import io.element.android.libraries.matrix.api.linknewdevice.LinkMobileStep
@@ -17,6 +18,7 @@ import io.element.android.libraries.matrix.test.FakeMatrixClient
 import io.element.android.libraries.matrix.test.linknewdevice.FakeCheckCodeSender
 import io.element.android.libraries.matrix.test.linknewdevice.FakeLinkMobileHandler
 import io.element.android.tests.testutils.WarmUpRule
+import io.element.android.tests.testutils.awaitLastSequentialItem
 import io.element.android.tests.testutils.lambda.lambdaRecorder
 import io.element.android.tests.testutils.lambda.value
 import io.element.android.tests.testutils.test
@@ -35,7 +37,7 @@ class EnterNumberPresenterTest {
     fun `present - initial state`() = runTest {
         createPresenter().test {
             val initialState = awaitItem()
-            assertThat(initialState.number).isEmpty()
+            assertThat(initialState.number.text.toString()).isEmpty()
             assertThat(initialState.sendingCode.isUninitialized()).isTrue()
         }
     }
@@ -44,14 +46,25 @@ class EnterNumberPresenterTest {
     fun `present - enter numbers`() = runTest {
         createPresenter().test {
             val initialState = awaitItem()
-            assertThat(initialState.number).isEmpty()
-            initialState.eventSink(EnterNumberEvent.UpdateNumber("12"))
+            assertThat(initialState.number.text.toString()).isEmpty()
+            initialState.number.setTextAndPlaceCursorAtEnd("12")
             val state2 = awaitItem()
-            assertThat(state2.number).isEqualTo("12")
-            // Non numeric characters are ignored
-            state2.eventSink(EnterNumberEvent.UpdateNumber("1a"))
-            val state3 = awaitItem()
-            assertThat(state3.number).isEqualTo("1")
+            assertThat(state2.number.text.toString()).isEqualTo("12")
+            assertThat(state2.isContinueButtonEnabled).isTrue()
+        }
+    }
+
+    @Test
+    fun `present - changing the number resets the error`() = runTest {
+        createPresenter().test {
+            val initialState = awaitItem()
+            initialState.eventSink(EnterNumberEvent.Continue)
+            val state2 = awaitItem()
+            assertThat(state2.sendingCode.isFailure()).isTrue()
+            state2.number.setTextAndPlaceCursorAtEnd("1")
+            val state3 = awaitLastSequentialItem()
+            assertThat(state3.number.text.toString()).isEqualTo("1")
+            assertThat(state3.sendingCode.isUninitialized()).isTrue()
         }
     }
 
@@ -94,7 +107,7 @@ class EnterNumberPresenterTest {
                 LinkMobileStep.QrScanned(checkCodeSender)
             )
             runCurrent()
-            initialState.eventSink(EnterNumberEvent.UpdateNumber("88"))
+            initialState.number.setTextAndPlaceCursorAtEnd("88")
             skipItems(1)
             initialState.eventSink(EnterNumberEvent.Continue)
             skipItems(2)
@@ -132,7 +145,7 @@ class EnterNumberPresenterTest {
             )
             runCurrent()
             skipItems(1)
-            initialState.eventSink(EnterNumberEvent.UpdateNumber("88"))
+            initialState.number.setTextAndPlaceCursorAtEnd("88")
             skipItems(1)
             initialState.eventSink(EnterNumberEvent.Continue)
             skipItems(1)
@@ -171,7 +184,7 @@ class EnterNumberPresenterTest {
                 LinkMobileStep.QrScanned(checkCodeSender)
             )
             runCurrent()
-            initialState.eventSink(EnterNumberEvent.UpdateNumber("88"))
+            initialState.number.setTextAndPlaceCursorAtEnd("88")
             skipItems(1)
             initialState.eventSink(EnterNumberEvent.Continue)
             skipItems(2)

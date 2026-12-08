@@ -59,7 +59,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @AssistedInject
 class DefaultVoiceMessageComposerPresenter(
     @SessionCoroutineScope private val sessionCoroutineScope: CoroutineScope,
-    @Assisted private val timelineMode: Timeline.Mode,
+    @Assisted timelineMode: Timeline.Mode,
     private val voiceRecorder: VoiceRecorder,
     private val analyticsService: AnalyticsService,
     private val audioFocus: AudioFocus,
@@ -231,7 +231,7 @@ class DefaultVoiceMessageComposerPresenter(
                         recorderState = recorderState,
                         isSending = isSending
                     )
-                else -> VoiceMessageState.Idle
+                VoiceRecorderState.Idle -> VoiceMessageState.Idle
             },
             showPermissionRationaleDialog = permissionState.showDialog,
             showSendFailureDialog = showSendFailureDialog,

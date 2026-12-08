@@ -187,6 +187,18 @@ interface BaseRoom : Closeable {
     suspend fun getPermalinkFor(eventId: EventId): Result<String>
 
     /**
+     * Get the link for the room, using the `matrix:` scheme.
+     */
+    suspend fun getMatrixUri(): Result<String>
+
+    /**
+     * Get the link for the provided [eventId], using the `matrix:` scheme.
+     * @param eventId The event id to get the link for.
+     * @return The link, or a failure.
+     */
+    suspend fun getMatrixUriFor(eventId: EventId): Result<String>
+
+    /**
      * Returns the visibility for this room in the room directory.
      * If the room is not published, the result will be [RoomVisibility.Private].
      */

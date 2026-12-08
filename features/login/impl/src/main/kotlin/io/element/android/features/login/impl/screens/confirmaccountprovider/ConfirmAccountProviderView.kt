@@ -12,8 +12,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,15 +34,9 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
@@ -52,7 +50,6 @@ import io.element.android.libraries.designsystem.atomic.molecules.IconTitleSubti
 import io.element.android.libraries.designsystem.atomic.pages.HeaderFooterPage
 import io.element.android.libraries.designsystem.components.BigIcon
 import io.element.android.libraries.designsystem.components.button.BackButton
-import io.element.android.libraries.designsystem.components.form.textFieldState
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.Button
@@ -85,7 +82,7 @@ fun ConfirmAccountProviderView(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    var input by textFieldState(stateValue = state.accountProviderInput)
+    val input = state.accountProviderInput.text.toString()
 
     // Inline autocomplete: the un-typed remainder of the suggested account provider (rendered in grey and
     // accepted on Continue / Enter). Only valid while the suggestion still starts with the current input.
@@ -158,14 +155,10 @@ fun ConfirmAccountProviderView(
     ) {
         val ghostColor = ElementTheme.colors.textSecondary
         val ghostTransformation = remember(suggestionSuffix, ghostColor) {
-            GhostSuffixVisualTransformation(suggestionSuffix, ghostColor)
+            GhostSuffixOutputTransformation(suggestionSuffix, ghostColor)
         }
         TextField(
-            value = input,
-            onValueChange = {
-                input = it
-                eventSink(ConfirmAccountProviderEvent.UserInputChanged(it))
-            },
+            state = state.accountProviderInput,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 40.dp)
@@ -180,28 +173,24 @@ fun ConfirmAccountProviderView(
                     R.string.screen_change_server_textfield_footer_login
                 }
             ),
-            visualTransformation = ghostTransformation,
+            outputTransformation = ghostTransformation,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Uri,
                 imeAction = ImeAction.Done,
             ),
-            keyboardActions = KeyboardActions(
-                onDone = {
-                    if (suggestionSuffix.isNotEmpty()) {
-                        // A completion is showing: accept it into the field and drop focus, dismissing the
-                        // keyboard. This shows the completed server (with no stray mid-text cursor, since the
-                        // field is no longer focused) ready to sign in with Continue. When no completion is
-                        // showing, Done submits directly.
-                        val accepted = input + suggestionSuffix
-                        input = accepted
-                        eventSink(ConfirmAccountProviderEvent.UserInputChanged(accepted))
-                        focusManager.clearFocus(force = true)
-                    } else {
-                        submit()
-                    }
+            onKeyboardAction = {
+                if (suggestionSuffix.isNotEmpty()) {
+                    // A completion is showing: accept it into the field and drop focus, dismissing the
+                    // keyboard. This shows the completed server (with no stray mid-text cursor, since the
+                    // field is no longer focused) ready to sign in with Continue. When no completion is
+                    // showing, Done submits directly.
+                    state.accountProviderInput.setTextAndPlaceCursorAtEnd(input + suggestionSuffix)
+                    focusManager.clearFocus(force = true)
+                } else {
+                    submit()
                 }
-            ),
-            singleLine = true,
+            },
+            lineLimits = TextFieldLineLimits.SingleLine,
             trailingIcon = if (input.isNotEmpty()) {
                 {
                     Box(
@@ -209,8 +198,7 @@ fun ConfirmAccountProviderView(
                             onClickLabel = stringResource(CommonStrings.action_clear),
                             role = Role.Button,
                         ) {
-                            input = ""
-                            eventSink(ConfirmAccountProviderEvent.UserInputChanged(""))
+                            state.accountProviderInput.clearText()
                         }
                     ) {
                         Icon(
@@ -254,24 +242,18 @@ fun ConfirmAccountProviderView(
 
 /**
  * Appends [suffix] (in [color]) after the user's text as a non-editable inline autocomplete hint.
- * The underlying field value stays limited to what the user actually typed, so the cursor can never
- * enter the suggested region.
+ * The underlying field text stays limited to what the user actually typed, and the cursor can never
+ * enter the suggested region: positions inside the appended suffix are mapped to the end of the user's text.
  */
-private class GhostSuffixVisualTransformation(
+private class GhostSuffixOutputTransformation(
     private val suffix: String,
     private val color: Color,
-) : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        if (suffix.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
-        val transformed = buildAnnotatedString {
-            append(text)
-            withStyle(SpanStyle(color = color)) { append(suffix) }
-        }
-        val offsetMapping = object : OffsetMapping {
-            override fun originalToTransformed(offset: Int) = offset
-            override fun transformedToOriginal(offset: Int) = offset.coerceAtMost(text.length)
-        }
-        return TransformedText(transformed, offsetMapping)
+) : OutputTransformation {
+    override fun TextFieldBuffer.transformOutput() {
+        if (suffix.isEmpty()) return
+        val start = length
+        append(suffix)
+        addStyle(SpanStyle(color = color), start, length)
     }
 }
 

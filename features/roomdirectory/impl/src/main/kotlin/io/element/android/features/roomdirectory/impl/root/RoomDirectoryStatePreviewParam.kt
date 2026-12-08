@@ -8,6 +8,7 @@
 
 package io.element.android.features.roomdirectory.impl.root
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.features.roomdirectory.api.RoomDescription
 import io.element.android.libraries.matrix.api.core.RoomAlias
@@ -37,7 +38,7 @@ fun aRoomDirectoryState(
     roomDescriptions: ImmutableList<RoomDescription> = persistentListOf(),
     eventSink: (RoomDirectoryEvent) -> Unit = {},
 ) = RoomDirectoryState(
-    query = query,
+    query = TextFieldState(query),
     roomDescriptions = roomDescriptions,
     displayLoadMoreIndicator = displayLoadMoreIndicator,
     eventSink = eventSink,

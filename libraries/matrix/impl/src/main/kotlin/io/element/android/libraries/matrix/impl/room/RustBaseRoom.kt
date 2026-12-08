@@ -227,6 +227,18 @@ class RustBaseRoom(
         }
     }
 
+    override suspend fun getMatrixUri(): Result<String> = withContext(roomDispatcher) {
+        runCatchingExceptions {
+            innerRoom.matrixPermalink(join = false)
+        }
+    }
+
+    override suspend fun getMatrixUriFor(eventId: EventId): Result<String> = withContext(roomDispatcher) {
+        runCatchingExceptions {
+            innerRoom.matrixEventPermalink(eventId.value)
+        }
+    }
+
     override suspend fun getRoomVisibility(): Result<RoomVisibility> = withContext(roomDispatcher) {
         runCatchingExceptions {
             innerRoom.getRoomVisibility().map()

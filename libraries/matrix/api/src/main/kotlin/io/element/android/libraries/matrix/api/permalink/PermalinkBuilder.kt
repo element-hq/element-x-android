@@ -12,22 +12,37 @@ import io.element.android.libraries.matrix.api.core.RoomAlias
 import io.element.android.libraries.matrix.api.core.UserId
 
 /**
- * Builds `matrix.to` permalinks, which are the shareable links to a user or a room; see [PermalinkParser] for the other direction.
+ * Builds permalinks, which are the links to a user or a room; see [PermalinkParser] for the other direction.
+ * To build links to share outside of the application, use [ShareableLinkBuilder].
  */
 interface PermalinkBuilder {
     /**
-     * Builds a permalink to a user, failing with [PermalinkBuilderError.InvalidData] when the id is malformed.
+     * Builds a `matrix.to` permalink to a user, failing with [PermalinkBuilderError.InvalidData] when the id is malformed.
      *
      * @param userId the user to link to.
      */
     fun permalinkForUser(userId: UserId): Result<String>
 
     /**
-     * Builds a permalink to a room from its alias, failing with [PermalinkBuilderError.InvalidData] when the alias is malformed.
+     * Builds a `matrix.to` permalink to a room from its alias, failing with [PermalinkBuilderError.InvalidData] when the alias is malformed.
      *
      * @param roomAlias the room alias to link to.
      */
     fun permalinkForRoomAlias(roomAlias: RoomAlias): Result<String>
+
+    /**
+     * Builds a link to a user using the `matrix:` scheme, failing with [PermalinkBuilderError.InvalidData] when the id is malformed.
+     *
+     * @param userId the user to link to.
+     */
+    fun matrixUriForUser(userId: UserId): Result<String>
+
+    /**
+     * Builds a link to a room from its alias using the `matrix:` scheme, failing with [PermalinkBuilderError.InvalidData] when the alias is malformed.
+     *
+     * @param roomAlias the room alias to link to.
+     */
+    fun matrixUriForRoomAlias(roomAlias: RoomAlias): Result<String>
 }
 
 sealed class PermalinkBuilderError : Throwable() {

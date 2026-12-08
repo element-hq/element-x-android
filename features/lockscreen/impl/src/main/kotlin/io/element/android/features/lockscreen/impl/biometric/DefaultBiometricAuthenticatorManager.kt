@@ -44,7 +44,7 @@ private const val SECRET_KEY_ALIAS = "elementx.SECRET_KEY_ALIAS_BIOMETRIC"
 @ContributesBinding(AppScope::class)
 @SingleIn(AppScope::class)
 class DefaultBiometricAuthenticatorManager(
-    @ApplicationContext private val context: Context,
+    @ApplicationContext context: Context,
     private val lockScreenStore: LockScreenStore,
     private val lockScreenConfig: LockScreenConfig,
     private val encryptionDecryptionService: EncryptionDecryptionService,

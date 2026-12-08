@@ -41,9 +41,12 @@ import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import io.element.android.compound.theme.ElementTheme
-import io.element.android.features.messages.impl.typing.TypingNotificationView
+import io.element.android.features.messages.impl.timeline.components.TimelineItemVirtualRow
+import io.element.android.features.messages.impl.timeline.model.TimelineItem
+import io.element.android.features.messages.impl.timeline.model.virtual.TimelineItemTypingNotificationModel
 import io.element.android.features.messages.impl.typing.aTypingNotificationState
 import io.element.android.features.messages.impl.typing.aTypingRoomMember
+import io.element.android.libraries.matrix.api.core.UniqueId
 import io.element.android.tests.testutils.robolectric.RobolectricTest
 import org.junit.Test
 import org.robolectric.annotation.GraphicsMode
@@ -100,7 +103,7 @@ class AnimateTimelineItemDrawingTest : RobolectricTest() {
     }
 
     @Test
-    fun `when an item slides in above a visible typing notification, it is not drawn over it`() = runAndroidComposeUiTest<ComponentActivity> {
+    fun `when an item slides in above a visible typing notification, it is not drawn over it nor below it`() = runAndroidComposeUiTest<ComponentActivity> {
         setContent {
             ElementTheme {
                 val currentKeys = keys
@@ -120,10 +123,15 @@ class AnimateTimelineItemDrawingTest : RobolectricTest() {
                             .fillMaxWidth()
                             .testTag(key)
                         when (key) {
-                            // Like in the timeline, the typing notification is nested in the item
-                            TYPING -> Box(modifier) {
-                                TypingNotificationView(state = aTypingNotificationState(typingMembers = listOf(aTypingRoomMember())))
-                            }
+                            // Like in the timeline, where the typing notification also includes the bottom padding of the timeline
+                            TYPING -> TimelineItemVirtualRow(
+                                virtual = TimelineItem.Virtual(UniqueId(TYPING), TimelineItemTypingNotificationModel),
+                                timelineRoomInfo = aTimelineRoomInfo(
+                                    typingNotificationState = aTypingNotificationState(typingMembers = listOf(aTypingRoomMember())),
+                                ),
+                                eventSink = {},
+                                modifier = modifier,
+                            )
                             NEW -> Box(modifier.height(100.dp).background(EXPANDING_COLOR))
                             else -> Box(modifier.height(100.dp).background(Color.Green))
                         }
@@ -139,7 +147,9 @@ class AnimateTimelineItemDrawingTest : RobolectricTest() {
             mainClock.advanceTimeByFrame()
             if (onAllNodesWithTag(NEW).fetchSemanticsNodes().isNotEmpty()) {
                 displayedFrames++
-                assertWithMessage("Frame $frame").that(expandingColorRowsIn(TYPING)).isEqualTo(0)
+                // Nothing is drawn between the top of the typing notification and the bottom of the list
+                val typingTop = onNodeWithTag(TYPING).getUnclippedBoundsInRoot().top
+                assertWithMessage("Frame $frame").that(expandingColorRowsBetween(typingTop, LIST_HEIGHT)).isEqualTo(0)
             }
         }
         assertThat(displayedFrames).isGreaterThan(0)

@@ -8,13 +8,19 @@
 
 package io.element.android.features.poll.impl.create
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Assisted
@@ -43,7 +49,7 @@ class CreatePollPresenter(
     private val messageComposerContext: MessageComposerContext,
     @Assisted private val navigateUp: () -> Unit,
     @Assisted private val mode: CreatePollMode,
-    @Assisted private val timelineMode: Timeline.Mode,
+    @Assisted timelineMode: Timeline.Mode,
 ) : Presenter<CreatePollState> {
     @AssistedFactory
     fun interface Factory {
@@ -63,8 +69,21 @@ class CreatePollPresenter(
             mutableStateOf(PollFormState.Empty)
         }
         // The current state of the form.
-        var poll: PollFormState by rememberSaveable(stateSaver = pollFormStateSaver) {
-            mutableStateOf(initialPoll)
+        val questionState = rememberTextFieldState(initialPoll.question)
+        var answerFields: ImmutableList<AnswerField> by rememberSaveable(stateSaver = answerFieldsSaver) {
+            mutableStateOf(initialPoll.answers.toAnswerFields())
+        }
+        var isDisclosed: Boolean by rememberSaveable { mutableStateOf(initialPoll.isDisclosed) }
+        var maxSelections: Int by rememberSaveable { mutableIntStateOf(initialPoll.maxSelections) }
+        val poll: PollFormState by remember {
+            derivedStateOf {
+                PollFormState(
+                    question = questionState.text.toString(),
+                    answers = answerFields.map { it.textFieldState.text.toString() }.toImmutableList(),
+                    isDisclosed = isDisclosed,
+                    maxSelections = maxSelections,
+                )
+            }
         }
 
         // Whether the form has been changed from the initial state
@@ -83,7 +102,10 @@ class CreatePollPresenter(
                         maxSelections = it.maxSelections.toInt(),
                     )
                     initialPoll = loadedPoll
-                    poll = loadedPoll
+                    questionState.setTextAndPlaceCursorAtEnd(loadedPoll.question)
+                    answerFields = loadedPoll.answers.toAnswerFields()
+                    isDisclosed = loadedPoll.isDisclosed
+                    maxSelections = loadedPoll.maxSelections
                 }.onFailure {
                     analyticsService.trackGetPollFailed(it)
                     navigateUp()
@@ -93,7 +115,18 @@ class CreatePollPresenter(
 
         val canSave: Boolean by remember { derivedStateOf { poll.isValid } }
         val canAddAnswer: Boolean by remember { derivedStateOf { poll.canAddAnswer } }
-        val immutableAnswers: ImmutableList<Answer> by remember { derivedStateOf { poll.toUiAnswers() } }
+        val immutableAnswers: ImmutableList<Answer> by remember {
+            derivedStateOf {
+                val canDeleteAnswer = poll.canDeleteAnswer
+                answerFields.map { answerField ->
+                    Answer(
+                        id = answerField.id,
+                        text = answerField.textFieldState,
+                        canDelete = canDeleteAnswer,
+                    )
+                }.toImmutableList()
+            }
+        }
 
         val scope = rememberCoroutineScope()
 
@@ -140,22 +173,24 @@ class CreatePollPresenter(
                     }
                 }
                 is CreatePollEvent.AddAnswer -> {
-                    poll = poll.withNewAnswer()
+                    if (poll.canAddAnswer) {
+                        val newId = (answerFields.maxOfOrNull { it.id } ?: -1) + 1
+                        answerFields = (answerFields + AnswerField(newId, TextFieldState())).toImmutableList()
+                    }
                 }
                 is CreatePollEvent.RemoveAnswer -> {
-                    poll = poll.withAnswerRemoved(event.index)
-                }
-                is CreatePollEvent.SetAnswer -> {
-                    poll = poll.withAnswerChanged(event.index, event.text)
+                    val currentPoll = poll
+                    val newPoll = currentPoll.withAnswerRemoved(event.index)
+                    if (newPoll.answers.size != currentPoll.answers.size) {
+                        answerFields = answerFields.filterIndexed { i, _ -> i != event.index }.toImmutableList()
+                        maxSelections = newPoll.maxSelections
+                    }
                 }
                 is CreatePollEvent.SetPollKind -> {
-                    poll = poll.copy(isDisclosed = event.pollKind.isDisclosed)
+                    isDisclosed = event.pollKind.isDisclosed
                 }
                 is CreatePollEvent.SetMaxSelections -> {
-                    poll = poll.copy(maxSelections = event.maxSelections)
-                }
-                is CreatePollEvent.SetQuestion -> {
-                    poll = poll.copy(question = event.question)
+                    maxSelections = event.maxSelections
                 }
                 is CreatePollEvent.NavBack -> {
                     navigateUp()
@@ -182,7 +217,7 @@ class CreatePollPresenter(
             },
             canSave = canSave,
             canAddAnswer = canAddAnswer,
-            question = poll.question,
+            question = questionState,
             answers = immutableAnswers,
             pollKind = poll.pollKind,
             maxSelections = poll.maxSelections,
@@ -239,11 +274,19 @@ private fun AnalyticsService.trackSavePollFailed(cause: Throwable, mode: CreateP
     trackError(exception)
 }
 
-fun PollFormState.toUiAnswers(): ImmutableList<Answer> {
-    return answers.map { answer ->
-        Answer(
-            text = answer,
-            canDelete = canDeleteAnswer,
-        )
-    }.toImmutableList()
+/**
+ * Holds the [TextFieldState] of an answer, with a stable [id] to identify it in the list.
+ */
+internal data class AnswerField(
+    val id: Int,
+    val textFieldState: TextFieldState,
+)
+
+private fun List<String>.toAnswerFields(): ImmutableList<AnswerField> {
+    return mapIndexed { index, text -> AnswerField(id = index, textFieldState = TextFieldState(text)) }.toImmutableList()
 }
+
+private val answerFieldsSaver: Saver<ImmutableList<AnswerField>, Any> = listSaver(
+    save = { answerFields -> answerFields.map { it.textFieldState.text.toString() } },
+    restore = { texts -> texts.toAnswerFields() },
+)

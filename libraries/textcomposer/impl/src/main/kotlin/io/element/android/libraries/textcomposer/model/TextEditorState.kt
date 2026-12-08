@@ -9,7 +9,7 @@
 package io.element.android.libraries.textcomposer.model
 
 import androidx.compose.runtime.Immutable
-import io.element.android.libraries.matrix.api.permalink.PermalinkBuilder
+import io.element.android.libraries.matrix.api.permalink.MentionLinkBuilder
 import io.element.android.wysiwyg.compose.RichTextEditorState
 
 @Immutable
@@ -31,8 +31,8 @@ sealed interface TextEditorState {
         is Rich -> richTextEditorState.messageHtml
     }
 
-    fun messageMarkdown(permalinkBuilder: PermalinkBuilder): String = when (this) {
-        is Markdown -> state.getMessageMarkdown(permalinkBuilder)
+    fun messageMarkdown(mentionLinkBuilder: MentionLinkBuilder): String = when (this) {
+        is Markdown -> state.getMessageMarkdown(mentionLinkBuilder)
         is Rich -> richTextEditorState.messageMarkdown
     }
 

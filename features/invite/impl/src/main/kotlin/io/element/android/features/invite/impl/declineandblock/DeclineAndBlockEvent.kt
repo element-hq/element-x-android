@@ -9,7 +9,6 @@
 package io.element.android.features.invite.impl.declineandblock
 
 sealed interface DeclineAndBlockEvent {
-    data class UpdateReportReason(val reason: String) : DeclineAndBlockEvent
     data object ToggleReportRoom : DeclineAndBlockEvent
     data object ToggleBlockUser : DeclineAndBlockEvent
     data object Decline : DeclineAndBlockEvent

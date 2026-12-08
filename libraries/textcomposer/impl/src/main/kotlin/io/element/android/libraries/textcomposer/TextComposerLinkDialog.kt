@@ -8,12 +8,11 @@
 
 package io.element.android.libraries.textcomposer
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.element.android.compound.theme.ElementTheme
@@ -76,13 +75,13 @@ private fun CreateLinkWithTextDialog(
     onCreateLinkRequest: (url: String, text: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var linkText by remember { mutableStateOf("") }
-    var linkUrl by remember { mutableStateOf("") }
+    val linkText = rememberTextFieldState()
+    val linkUrl = rememberTextFieldState()
 
     val titleText = stringResource(R.string.rich_text_editor_create_link)
 
     fun onSubmit() {
-        onCreateLinkRequest(linkUrl, linkText)
+        onCreateLinkRequest(linkUrl.text.toString(), linkText.text.toString())
         onDismissRequest()
     }
 
@@ -95,15 +94,13 @@ private fun CreateLinkWithTextDialog(
         item {
             TextFieldListItem(
                 placeholder = stringResource(id = CommonStrings.common_text),
-                text = linkText,
-                onTextChange = { linkText = it },
+                state = linkText,
             )
         }
         item {
             TextFieldListItem(
                 placeholder = stringResource(id = R.string.rich_text_editor_url_placeholder),
-                text = linkUrl,
-                onTextChange = { linkUrl = it },
+                state = linkUrl,
             )
         }
     }
@@ -115,12 +112,12 @@ private fun CreateLinkWithoutTextDialog(
     onSaveLinkRequest: (url: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var linkUrl by remember { mutableStateOf("") }
+    val linkUrl = rememberTextFieldState()
 
     val titleText = stringResource(R.string.rich_text_editor_create_link)
 
     fun onSubmit() {
-        onSaveLinkRequest(linkUrl)
+        onSaveLinkRequest(linkUrl.text.toString())
         onDismissRequest()
     }
 
@@ -133,8 +130,7 @@ private fun CreateLinkWithoutTextDialog(
         item {
             TextFieldListItem(
                 placeholder = stringResource(id = R.string.rich_text_editor_url_placeholder),
-                text = linkUrl,
-                onTextChange = { linkUrl = it },
+                state = linkUrl,
             )
         }
     }
@@ -150,12 +146,12 @@ private fun EditLinkDialog(
     onRemoveLinkRequest: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var linkUrl by remember { mutableStateOf(currentUrl) }
+    val linkUrl = rememberTextFieldState(currentUrl)
 
     val titleText = stringResource(R.string.rich_text_editor_edit_link)
 
     fun onSubmit() {
-        onSaveLinkRequest(linkUrl)
+        onSaveLinkRequest(linkUrl.text.toString())
         onDismissRequest()
     }
 
@@ -173,8 +169,7 @@ private fun EditLinkDialog(
         item {
             TextFieldListItem(
                 placeholder = stringResource(id = R.string.rich_text_editor_url_placeholder),
-                text = linkUrl,
-                onTextChange = { linkUrl = it },
+                state = linkUrl,
             )
         }
         item {
