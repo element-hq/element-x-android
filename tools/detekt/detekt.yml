@@ -89,6 +89,8 @@ style:
     active: true
   CollapseAnnotationUseSiteTargets:
     active: true
+  UnnecessaryCompanionObjectAccess:
+    active: true
 
 coroutines:
   GlobalCoroutineUsage:
