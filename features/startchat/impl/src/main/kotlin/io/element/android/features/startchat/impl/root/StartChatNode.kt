@@ -12,7 +12,6 @@ import android.app.Activity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.lifecycleScope
 import com.bumble.appyx.core.lifecycle.subscribe
 import com.bumble.appyx.core.modality.BuildContext
 import com.bumble.appyx.core.node.Node
@@ -27,7 +26,6 @@ import io.element.android.libraries.deeplink.api.usecase.InviteFriendsUseCase
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.matrix.api.core.toRoomIdOrAlias
 import io.element.android.services.analytics.api.AnalyticsService
-import kotlinx.coroutines.launch
 
 @ContributesNode(SessionScope::class)
 @AssistedInject
@@ -65,8 +63,6 @@ class StartChatNode(
     }
 
     private fun invitePeople(activity: Activity) {
-        lifecycleScope.launch {
-            inviteFriendsUseCase.execute(activity)
-        }
+        inviteFriendsUseCase.execute(activity)
     }
 }
