@@ -85,6 +85,8 @@ style:
     active: true
   ForbiddenVoid:
     active: true
+  AvoidDollarLiteralInterpolation:
+    active: true
 
 coroutines:
   GlobalCoroutineUsage:
