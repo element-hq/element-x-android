@@ -41,6 +41,10 @@ internal class RoomMemberListFetcher(
         SERVER,
     }
     private val updatedRoomMemberMutex = Mutex()
+
+    // Tracks the kind of fetch holding the mutex, so a cache reload never makes a server fetch skip.
+    @Volatile
+    private var isFetchingFromServer = false
     private val roomId = room.id()
 
     private val _membersFlow = MutableStateFlow<RoomMembersState>(RoomMembersState.Unknown)
@@ -52,39 +56,48 @@ internal class RoomMemberListFetcher(
      * @param source Where we should load the members from. Defaults to [Source.CACHE_AND_SERVER].
      */
     suspend fun fetchRoomMembers(source: Source = Source.CACHE_AND_SERVER) {
-        if (updatedRoomMemberMutex.isLocked) {
+        val fetchesFromServer = source != Source.CACHE
+        // A cache reload is cheap and must not miss a change, so only a server fetch is skipped when one is already running.
+        if (fetchesFromServer && isFetchingFromServer) {
             Timber.i("Room members are already being updated for room $roomId")
             return
         }
         updatedRoomMemberMutex.withLock {
-            withContext(dispatcher) {
-                _membersFlow.run {
-                    when (source) {
-                        Source.CACHE -> {
-                            fetchCachedRoomMembers(asPendingState = false)
-                        }
-                        Source.CACHE_AND_SERVER -> {
-                            fetchCachedRoomMembers(asPendingState = true)
-                            fetchRemoteRoomMembers()
-                        }
-                        Source.SERVER -> {
-                            fetchRemoteRoomMembers()
+            isFetchingFromServer = fetchesFromServer
+            try {
+                withContext(dispatcher) {
+                    _membersFlow.run {
+                        when (source) {
+                            Source.CACHE -> {
+                                fetchCachedRoomMembers(emitPendingStates = false)
+                            }
+                            Source.CACHE_AND_SERVER -> {
+                                fetchCachedRoomMembers(emitPendingStates = true)
+                                fetchRemoteRoomMembers()
+                            }
+                            Source.SERVER -> {
+                                fetchRemoteRoomMembers()
+                            }
                         }
                     }
                 }
+            } finally {
+                isFetchingFromServer = false
             }
         }
     }
 
     // The CancellationException is rethrown, just after being logged.
     @Suppress("SuspendFunSwallowedCancellation")
-    private suspend fun MutableStateFlow<RoomMembersState>.fetchCachedRoomMembers(asPendingState: Boolean = true) {
+    private suspend fun MutableStateFlow<RoomMembersState>.fetchCachedRoomMembers(emitPendingStates: Boolean = true) {
         Timber.i("Loading cached members for room $roomId")
         try {
-            // Send current member list with pending state to notify the UI that we are loading new members
-            value = pendingWithCurrentMembers()
+            if (emitPendingStates) {
+                // Send current member list with pending state to notify the UI that we are loading new members
+                value = pendingWithCurrentMembers()
+            }
             val members = parseAndEmitMembers(room.membersNoSync())
-            val newState = if (asPendingState) {
+            val newState = if (emitPendingStates) {
                 RoomMembersState.Pending(prevRoomMembers = members)
             } else {
                 RoomMembersState.Ready(members)

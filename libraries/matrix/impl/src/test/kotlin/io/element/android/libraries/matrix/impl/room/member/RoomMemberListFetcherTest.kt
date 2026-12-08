@@ -45,9 +45,6 @@ class RoomMemberListFetcherTest {
 
             fetcher.fetchRoomMembers(source = CACHE)
 
-            // Loading state
-            assertThat(awaitItem()).isInstanceOf(RoomMembersState.Pending::class.java)
-
             val cachedItemsState = awaitItem()
             assertThat(cachedItemsState).isInstanceOf(RoomMembersState.Ready::class.java)
             assertThat((cachedItemsState as? RoomMembersState.Ready)?.roomMembers).hasSize(3)
@@ -64,7 +61,6 @@ class RoomMemberListFetcherTest {
         fetcher.membersFlow.test {
             fetcher.fetchRoomMembers(source = CACHE)
             assertThat(awaitItem()).isInstanceOf(RoomMembersState.Unknown::class.java)
-            assertThat(awaitItem()).isInstanceOf(RoomMembersState.Pending::class.java)
             assertThat((awaitItem() as? RoomMembersState.Ready)?.roomMembers).isEmpty()
         }
     }
@@ -79,7 +75,6 @@ class RoomMemberListFetcherTest {
         fetcher.membersFlow.test {
             fetcher.fetchRoomMembers(source = CACHE)
             assertThat(awaitItem()).isInstanceOf(RoomMembersState.Unknown::class.java)
-            assertThat(awaitItem()).isInstanceOf(RoomMembersState.Pending::class.java)
             assertThat(awaitItem()).isInstanceOf(RoomMembersState.Error::class.java)
         }
     }
@@ -102,11 +97,27 @@ class RoomMemberListFetcherTest {
 
             // Initial state
             assertThat(awaitItem()).isInstanceOf(RoomMembersState.Unknown::class.java)
-            // Started loading cached members
-            assertThat(awaitItem()).isInstanceOf(RoomMembersState.Pending::class.java)
             // Finished loading cached members
             assertThat((awaitItem() as? RoomMembersState.Ready)?.roomMembers).hasSize(3)
 
+            ensureAllEventsConsumed()
+        }
+    }
+
+    @Test
+    fun `fetchRoomMembers with CACHE source - does not emit again when the members did not change`() = runTest {
+        val room = FakeFfiRoom(getMembersNoSync = {
+            FakeFfiRoomMembersIterator(listOf(aRustRoomMember(A_USER_ID)))
+        })
+
+        val fetcher = RoomMemberListFetcher(room, Dispatchers.Default)
+        fetcher.membersFlow.test {
+            assertThat(awaitItem()).isInstanceOf(RoomMembersState.Unknown::class.java)
+
+            fetcher.fetchRoomMembers(source = CACHE)
+            assertThat((awaitItem() as? RoomMembersState.Ready)?.roomMembers).hasSize(1)
+
+            fetcher.fetchRoomMembers(source = CACHE)
             ensureAllEventsConsumed()
         }
     }
