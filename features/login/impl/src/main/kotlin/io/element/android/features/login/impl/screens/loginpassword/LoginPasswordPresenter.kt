@@ -50,7 +50,8 @@ class LoginPasswordPresenter(
         }
 
         val login = rememberTextFieldState(initialLogin)
-        val password = rememberTextFieldState()
+        // Note: not using rememberTextFieldState() to avoid saving the password in the saved instance state
+        val password = remember { TextFieldState() }
         val accountProvider by accountProviderDataSource.flow.collectAsState()
 
         fun handleEvent(event: LoginPasswordEvent) {

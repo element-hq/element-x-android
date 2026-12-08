@@ -7,7 +7,7 @@
 
 package io.element.android.features.securebackup.impl.check
 
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -40,7 +40,8 @@ class SecureBackupCheckKeyPresenter(
     override fun present(): SecureBackupCheckKeyState {
         val coroutineScope = rememberCoroutineScope()
         var displayRecoveryKeyFieldContents by rememberSaveable { mutableStateOf(false) }
-        val recoveryKey = rememberTextFieldState()
+        // Note: not using rememberTextFieldState() to avoid saving the recovery key in the saved instance state
+        val recoveryKey = remember { TextFieldState() }
         val submitAction: MutableState<AsyncAction<Unit>> = remember { mutableStateOf(AsyncAction.Uninitialized) }
         val recoveryKeyInputTransformation = remember { RecoveryKeyInputTransformation(recoveryKeyTools) }
         LaunchedEffect(recoveryKey) {

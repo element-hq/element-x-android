@@ -8,7 +8,7 @@
 
 package io.element.android.features.securebackup.impl.enter
 
-import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -40,7 +40,8 @@ class SecureBackupEnterRecoveryKeyPresenter(
         var displayRecoveryKeyFieldContents by rememberSaveable {
             mutableStateOf(false)
         }
-        val recoveryKey = rememberTextFieldState()
+        // Note: not using rememberTextFieldState() to avoid saving the recovery key in the saved instance state
+        val recoveryKey = remember { TextFieldState() }
         val recoveryKeyInputTransformation = remember { RecoveryKeyInputTransformation(recoveryKeyTools) }
         val submitAction: MutableState<AsyncAction<Unit>> = remember {
             mutableStateOf(AsyncAction.Uninitialized)
