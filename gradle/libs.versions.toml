@@ -55,7 +55,7 @@ metro = "1.6.0"
 autoservice = "1.1.1"
 
 # quality
-detekt = "2.0.0-alpha.6"
+detekt = "2.0.0-alpha.7"
 # Each version of the compose rules targets a specific version of detekt. See https://mrmans0n.github.io/compose-rules/detekt/#supported-versions-matrix
 detekt_compose_rules = "0.6.8"
 # See https://github.com/pinterest/ktlint/releases/
