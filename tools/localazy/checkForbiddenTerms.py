@@ -47,15 +47,16 @@ forbiddenTerms = {
 #   %s %d %f ...    -> simple conversion
 #   %1$s %2$d ...   -> positional
 #   %.2f %1$.2f     -> optional precision
-# It also contains a trailing dot to catch cases like "%s." which are valid placeholders but will be flagged as invalid by the regex.
 _VALID_PLACEHOLDER = re.compile(
-    r'%(?:\d+\$)?(?:\.\d+)?[a-zA-Z]\.*'
+    r'%(?:\d+\$)?(?:\.\d+)?[a-zA-Z]'
 )
 
 # Grab each candidate token: a '%' plus the run of chars that could belong to a
-# specifier (digits, '$', '.', and letters). This makes '%sd' and '%1d' surface
-# as single tokens instead of being partially swallowed.
-_PLACEHOLDER_MATCHES = re.compile(r'%%|%[0-9$.A-Za-z]*')
+# specifier (digits, '$' and '.'), followed by at most one conversion letter.
+# This makes '%1d' and '%1$' surface as invalid tokens.
+# The token stops after the conversion letter: text glued to a placeholder is valid, since some languages
+# append a suffix to the inserted value (e.g. "%1$snek" in Hungarian, "%1$ss" for the Danish genitive).
+_PLACEHOLDER_MATCHES = re.compile(r'%%|%[0-9$.]*[A-Za-z]?')
 
 def find_invalid_placeholders(value):
     """Return the list of malformed placeholder tokens found in `value`."""
