@@ -93,38 +93,42 @@ class DefaultAttachmentImageEditor(
             return@withContext true
         }
 
-        val decodedMimeType = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
-            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeStream(input, null, options)
-            options.outMimeType
-        }
+        val decodedMimeType = runCatchingExceptions {
+            context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeStream(input, null, options)
+                options.outMimeType
+            }
+        }.getOrNull()
 
         decodedMimeType.isEditableStillImageMimeType()
     }
 
     override suspend fun normalizedSize(localMedia: LocalMedia): IntSize? = withContext(dispatchers.io) {
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        // decodeStream returns null in bounds mode by contract, so the sizes are the only signal.
-        context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
-            BitmapFactory.decodeStream(input, null, options)
-        }
-        if (options.outWidth <= 0 || options.outHeight <= 0) return@withContext null
+        runCatchingExceptions {
+            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            // decodeStream returns null in bounds mode by contract, so the sizes are the only signal.
+            context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
+                BitmapFactory.decodeStream(input, null, options)
+            }
+            if (options.outWidth <= 0 || options.outHeight <= 0) return@runCatchingExceptions null
 
-        val exifOrientation = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
-            ExifInterface(input).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
-        } ?: ExifInterface.ORIENTATION_UNDEFINED
+            val exifOrientation = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
+                ExifInterface(input).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
+            } ?: ExifInterface.ORIENTATION_UNDEFINED
 
-        val swapsAxes = exifOrientation in setOf(
-            ExifInterface.ORIENTATION_ROTATE_90,
-            ExifInterface.ORIENTATION_ROTATE_270,
-            ExifInterface.ORIENTATION_TRANSPOSE,
-            ExifInterface.ORIENTATION_TRANSVERSE,
-        )
-        if (swapsAxes) {
-            IntSize(width = options.outHeight, height = options.outWidth)
-        } else {
-            IntSize(width = options.outWidth, height = options.outHeight)
-        }
+            val swapsAxes = exifOrientation in setOf(
+                ExifInterface.ORIENTATION_ROTATE_90,
+                ExifInterface.ORIENTATION_ROTATE_270,
+                ExifInterface.ORIENTATION_TRANSPOSE,
+                ExifInterface.ORIENTATION_TRANSVERSE,
+            )
+            if (swapsAxes) {
+                IntSize(width = options.outHeight, height = options.outWidth)
+            } else {
+                IntSize(width = options.outWidth, height = options.outHeight)
+            }
+        }.getOrNull()
     }
 
     override suspend fun renderForMarkup(
