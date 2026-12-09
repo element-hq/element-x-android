@@ -48,8 +48,10 @@ forbiddenTerms = {
 #   %s %d %f ...    -> simple conversion
 #   %1$s %2$d ...   -> positional
 #   %.2f %1$.2f     -> optional precision
+# Only the conversion letters supported by java.util.Formatter are accepted, any other letter makes it throw at runtime.
+# Date/time conversions (%t, %T) are not accepted since they need a second letter and are not used in the strings.
 _VALID_PLACEHOLDER = re.compile(
-    r'%(?:\d+\$)?(?:\.\d+)?[a-zA-Z]'
+    r'%(?:\d+\$)?(?:\.\d+)?[bBhHsScCdoxXeEfgGaAn]'
 )
 
 # Grab each candidate token: a '%' plus the run of chars that could belong to a
@@ -93,6 +95,14 @@ def find_invalid_placeholders(value):
     return invalid
 
 
+def get_text(node):
+    """Return the text of `node`, including the text inside its child elements."""
+    return ''.join(
+        child.data if child.nodeType in (child.TEXT_NODE, child.CDATA_SECTION_NODE) else get_text(child)
+        for child in node.childNodes
+    )
+
+
 def check_file(file):
     """Return the errors found in the resources file at `file`."""
     content = minidom.parse(file)
@@ -101,13 +111,12 @@ def check_file(file):
 
     ### Strings
     for elem in content.getElementsByTagName('string'):
-        name = elem.attributes['name'].value
+        name = elem.getAttribute('name')
+        value = get_text(elem)
         # Continue if value is empty
-        child = elem.firstChild
-        if child is None:
+        if not value:
             # Should not happen
             continue
-        value = child.nodeValue
         # If value contains a forbidden term, add the error to errors
         for (term, exceptions) in forbiddenTerms.items():
             matches = re.search(term, value)
@@ -120,16 +129,15 @@ def check_file(file):
 
     ### Plurals
     for elem in content.getElementsByTagName('plurals'):
-        name = elem.attributes['name'].value
+        name = elem.getAttribute('name')
         for it in elem.childNodes:
             if it.nodeType != it.ELEMENT_NODE:
                 continue
+            value = get_text(it)
             # Continue if value is empty
-            child = it.firstChild
-            if child is None:
+            if not value:
                 # Should not happen
                 continue
-            value = child.nodeValue
             # If value contains a forbidden term, add the error to errors
             for (term, exceptions) in forbiddenTerms.items():
                 matches = re.search(term, value)
@@ -145,7 +153,8 @@ def check_file(file):
 
 parser = argparse.ArgumentParser(description='Check resources files for forbidden terms and invalid placeholders.')
 parser.add_argument('-v', '--verbose', action='store_true', help='print the name of each file before checking it')
-parser.add_argument('files', nargs='*', help='the resources files to check')
+# At least one file is required, so that an empty file list is not reported as a success.
+parser.add_argument('files', nargs='+', help='the resources files to check')
 args = parser.parse_args()
 
 # Check every file, even after one fails, so a single run reports all the errors.
@@ -157,6 +166,9 @@ for file in args.files:
         errors = check_file(file)
     except (OSError, ExpatError) as error:
         errors = ['Could not read the file: ' + str(error)]
+    except Exception as error:
+        # Report the file and keep checking the other files.
+        errors = ['Could not check the file: ' + repr(error)]
     # If errors is not empty print the report
     if errors:
         print('Error(s) in file ' + file + ":", file=sys.stderr)

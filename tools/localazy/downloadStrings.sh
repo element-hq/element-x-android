@@ -107,7 +107,7 @@ fi
 echo "Checking forbidden terms..."
 # translationXmlFiles is empty unless --all is set. The checker reports every file before exiting with an error.
 if ! ./tools/localazy/checkForbiddenTerms.py $checkerOptions $localazyXmlFiles $translationXmlFiles; then
-  echo "Error: Forbidden terms found in the resources files. Please check the output above."
+  echo "Error: Forbidden terms, invalid placeholders or unreadable files found in the resources files. Please check the output above."
   exit 1
 fi
 
