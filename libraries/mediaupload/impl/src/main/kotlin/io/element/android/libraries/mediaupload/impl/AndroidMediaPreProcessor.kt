@@ -81,6 +81,7 @@ class AndroidMediaPreProcessor(
         mimeType: String,
         deleteOriginal: Boolean,
         mediaOptimizationConfig: MediaOptimizationConfig,
+        keepOriginal: Boolean,
     ): Result<MediaUploadInfo> = withContext(coroutineDispatchers.computation) {
         runCatchingExceptions {
             val resolvedMimeType = mimeType.ensureDefaultSubtype()
@@ -95,13 +96,14 @@ class AndroidMediaPreProcessor(
                 resolvedMimeType.isMimeTypeAudio() -> processAudio(uri, resolvedMimeType)
                 else -> processFile(uri, resolvedMimeType)
             }
-            if (deleteOriginal) {
-                tryOrNull {
+            when {
+                // The caller still needs to read the source, and owns deleting it.
+                keepOriginal -> Unit
+                deleteOriginal -> tryOrNull {
                     Timber.w("Deleting original uri $uri")
                     contentResolver.delete(uri, null, null)
                 }
-            } else {
-                temporaryUriDeleter.delete(uri)
+                else -> temporaryUriDeleter.delete(uri)
             }
             result.postProcess(uri)
         }

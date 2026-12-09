@@ -22,6 +22,8 @@ interface MediaPreProcessor {
      * @param mimeType the MIME type of that media.
      * @param deleteOriginal whether to delete the source file once processing is done.
      * @param mediaOptimizationConfig how aggressively the media should be compressed.
+     * @param keepOriginal leaves the source alone, even a temporary one, for a caller that still
+     * needs to read it afterwards and deletes it itself. Overrides [deleteOriginal].
      * @return a [Result] with the [MediaUploadInfo] containing all the info needed to begin the upload.
      */
     suspend fun process(
@@ -29,6 +31,7 @@ interface MediaPreProcessor {
         mimeType: String,
         deleteOriginal: Boolean,
         mediaOptimizationConfig: MediaOptimizationConfig,
+        keepOriginal: Boolean = false,
     ): Result<MediaUploadInfo>
 
     /**

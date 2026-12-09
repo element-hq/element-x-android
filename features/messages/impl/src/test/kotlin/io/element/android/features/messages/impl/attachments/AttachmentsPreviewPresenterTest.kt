@@ -279,6 +279,51 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
     }
 
     @Test
+    fun `present - pre-processing is asked to keep the source, which the preview still reads`() = runTest {
+        val onProcess = lambdaRecorder<Boolean, Unit> { }
+        val presenter = createAttachmentsPreviewPresenter(
+            mediaPreProcessor = FakeMediaPreProcessor(onProcess = onProcess),
+        )
+        presenter.test {
+            skipItems(1)
+            awaitItem()
+            advanceUntilIdle()
+            onProcess.assertions().isCalledOnce().with(value(true))
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `present - the source is deleted once it is sent`() = runTest {
+        val deleteCallback = lambdaRecorder<Uri?, Unit> {}
+        val mediaPreProcessor = FakeMediaPreProcessor().apply { givenImageResult() }
+        val room = FakeJoinedRoom(
+            liveTimeline = FakeTimeline().apply {
+                sendImageLambda = { _: File, _: File?, _: ImageInfo, _: String?, _: String?, _: EventId? ->
+                    Result.success(FakeMediaUploadHandler())
+                }
+            },
+        )
+        val presenter = createAttachmentsPreviewPresenter(
+            room = room,
+            mediaPreProcessor = mediaPreProcessor,
+            temporaryUriDeleter = FakeTemporaryUriDeleter(deleteCallback),
+            onDoneListener = { },
+        )
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+            initialState.eventSink(AttachmentsPreviewEvent.SendAttachment)
+            assertThat(awaitItem().sendActionState).isEqualTo(SendActionState.Sending.Processing(displayProgress = false))
+            assertThat(awaitItem().sendActionState).isInstanceOf(SendActionState.Sending.ReadyToUpload::class.java)
+            assertThat(awaitItem().sendActionState).isInstanceOf(SendActionState.Sending.Uploading::class.java)
+            assertThat(awaitItem().sendActionState).isEqualTo(SendActionState.Done)
+            advanceUntilIdle()
+            deleteCallback.assertions().isCalledOnce()
+        }
+    }
+
+    @Test
     fun `present - send image with caption success scenario`() = runTest {
         val sendImageResult =
             lambdaRecorder { _: File, _: File?, _: ImageInfo, _: String?, _: String?, _: EventId? ->
@@ -944,7 +989,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         timelineMode: Timeline.Mode = Timeline.Mode.Live,
         mentionLinkBuilder: MentionLinkBuilder = FakeMentionLinkBuilder(),
         mediaPreProcessor: MediaPreProcessor = FakeMediaPreProcessor(),
-        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter(),
+        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter {},
         onDoneListener: OnDoneListener = OnDoneListener { lambdaError() },
         displayMediaQualitySelectorViews: Boolean = false,
         mediaOptimizationSelectorPresenterFactory: FakeMediaOptimizationSelectorPresenterFactory = FakeMediaOptimizationSelectorPresenterFactory(

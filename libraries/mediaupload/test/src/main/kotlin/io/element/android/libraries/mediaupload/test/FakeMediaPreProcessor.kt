@@ -24,6 +24,7 @@ import kotlin.time.Duration.Companion.seconds
 
 class FakeMediaPreProcessor(
     private val processLatch: CompletableDeferred<Unit>? = null,
+    private val onProcess: (keepOriginal: Boolean) -> Unit = {},
 ) : MediaPreProcessor {
     var processCallCount = 0
         private set
@@ -52,10 +53,12 @@ class FakeMediaPreProcessor(
         mimeType: String,
         deleteOriginal: Boolean,
         mediaOptimizationConfig: MediaOptimizationConfig,
+        keepOriginal: Boolean,
     ): Result<MediaUploadInfo> = simulateLongTask {
         processLatch?.await()
         processCallCount++
         lastMediaOptimizationConfig = mediaOptimizationConfig
+        onProcess(keepOriginal)
         result
     }
 

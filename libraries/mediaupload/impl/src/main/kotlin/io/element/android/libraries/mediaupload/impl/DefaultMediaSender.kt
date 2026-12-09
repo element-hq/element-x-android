@@ -93,6 +93,8 @@ class DefaultMediaSender(
                 mimeType = mimeType,
                 deleteOriginal = false,
                 mediaOptimizationConfig = mediaOptimizationConfig,
+                // The preview still shows and edits the source after this; it deletes it itself.
+                keepOriginal = true,
             )
     }
 

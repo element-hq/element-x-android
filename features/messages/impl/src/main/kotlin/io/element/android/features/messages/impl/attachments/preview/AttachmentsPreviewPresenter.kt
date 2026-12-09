@@ -262,6 +262,8 @@ class AttachmentsPreviewPresenter(
 
                         val editedTempFilesToDelete = editedTempFiles
                         editedTempFiles = emptyMap()
+                        // Pre-processing leaves the sources alone now, so they are ours to delete.
+                        val originalUris = attachments.filterIsInstance<Attachment.Media>().map { it.localMedia.uri }
 
                         // Send the media using the session coroutine scope so it doesn't matter if this screen or the chat one are closed
                         sessionCoroutineScope.launch(dispatchers.io) {
@@ -275,6 +277,10 @@ class AttachmentsPreviewPresenter(
                             // Clean up the pre-processed media after it's been sent
                             mediaSender.cleanUp()
                             editedTempFilesToDelete.values.forEach { it.safeDelete() }
+                            // Only once it is sent: a failed send still has Retry to serve.
+                            if (sendActionState.value is SendActionState.Done) {
+                                originalUris.forEach { temporaryUriDeleter.delete(it) }
+                            }
                         }
                     }
                 }
@@ -292,7 +298,7 @@ class AttachmentsPreviewPresenter(
 
                     // Dismiss the screen
                     dismiss(
-                        attachments = editedAttachments,
+                        attachments = attachments,
                         sendActionState = sendActionState,
                         editedTempFiles = editedTempFiles,
                     )
