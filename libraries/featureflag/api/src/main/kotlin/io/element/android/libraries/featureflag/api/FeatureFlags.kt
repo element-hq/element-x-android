@@ -63,6 +63,16 @@ enum class FeatureFlags(
         // False so it's displayed in the developer options screen
         isFinished = false,
     ),
+
+    // First in Labs, which lists its features in this order.
+    NativeCall(
+        key = "feature.native_call",
+        title = "Native calls (experimental)",
+        description = "Place calls with the native MatrixRTC stack instead of the Element Call WebView.",
+        defaultValue = { false },
+        isFinished = false,
+        isInLabs = true,
+    ),
     Threads(
         key = "feature.thread_timeline",
         title = "Threads",
@@ -161,13 +171,6 @@ enum class FeatureFlags(
         defaultValue = { true },
         isFinished = false,
         isInLabs = false,
-    ),
-    NativeCall(
-        key = "feature.native_call",
-        title = "Native calls (experimental)",
-        description = "Place calls with the native MatrixRTC stack instead of the Element Call WebView.",
-        defaultValue = { false },
-        isFinished = false,
     ),
     ReceiveNotificationsFromOtherSignedInAccounts(
         key = "feature.receive_notifications_from_other_signed_in_accounts",

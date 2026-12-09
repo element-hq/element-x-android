@@ -26,6 +26,7 @@ forbiddenTerms = {
         # Contains "Element Call"
         "screen_incoming_call_subtitle_android",
         "call_invalid_audio_device_bluetooth_devices_disabled",
+        "screen_labs_enable_native_calls",
         # Contains "Element X"
         "screen_room_timeline_legacy_call",
         # We explicitly want to mention Element Pro in these 2:
