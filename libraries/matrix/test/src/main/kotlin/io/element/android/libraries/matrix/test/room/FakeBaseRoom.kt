@@ -44,6 +44,8 @@ class FakeBaseRoom(
     override val roomCoroutineScope: CoroutineScope = TestScope(),
     private var roomPermalinkResult: () -> Result<String> = { lambdaError() },
     private var eventPermalinkResult: (EventId) -> Result<String> = { lambdaError() },
+    private val roomMatrixUriResult: () -> Result<String> = { lambdaError() },
+    private val eventMatrixUriResult: (EventId) -> Result<String> = { lambdaError() },
     private val userDisplayNameResult: (UserId) -> Result<String?> = { lambdaError() },
     private val userAvatarUrlResult: () -> Result<String?> = { lambdaError() },
     private val userRoleResult: () -> Result<RoomMember.Role> = { lambdaError() },
@@ -137,6 +139,14 @@ class FakeBaseRoom(
         return eventPermalinkResult(eventId)
     }
 
+    override suspend fun getMatrixUri(): Result<String> {
+        return roomMatrixUriResult()
+    }
+
+    override suspend fun getMatrixUriFor(eventId: EventId): Result<String> {
+        return eventMatrixUriResult(eventId)
+    }
+
     override suspend fun getRoomVisibility(): Result<RoomVisibility> = simulateLongTask {
         getRoomVisibilityResult()
     }
@@ -161,8 +171,7 @@ class FakeBaseRoom(
         return markAsReadResult(receiptType)
     }
 
-    var setUnreadFlagCalls = mutableListOf<Boolean>()
-        private set
+    val setUnreadFlagCalls = mutableListOf<Boolean>()
 
     override suspend fun setUnreadFlag(isUnread: Boolean): Result<Unit> {
         setUnreadFlagCalls.add(isUnread)
@@ -192,7 +201,7 @@ class FakeBaseRoom(
         return Result.success(Unit)
     }
 
-    override suspend fun subscribeToCallDecline(notificationEventId: EventId): Flow<UserId> {
+    override fun subscribeToCallDecline(notificationEventId: EventId): Flow<UserId> {
         val flow = declineCallFlowMap.getOrPut(notificationEventId, { MutableSharedFlow() })
         return flow
     }

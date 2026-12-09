@@ -9,16 +9,20 @@
 package io.element.android.features.rageshake.impl.bugreport
 
 import android.os.Parcelable
+import androidx.compose.foundation.text.input.TextFieldState
 import io.element.android.libraries.architecture.AsyncAction
 import kotlinx.parcelize.Parcelize
 
 data class BugReportState(
+    val description: TextFieldState,
+    val ghIssueNumber: TextFieldState,
     val formState: BugReportFormState,
     val hasCrashLogs: Boolean,
+    val canIncludeLogs: Boolean,
     val screenshotUri: String?,
     val sendingProgress: Float,
     val sending: AsyncAction<Unit>,
-    val eventSink: (BugReportEvents) -> Unit
+    val eventSink: (BugReportEvent) -> Unit
 ) {
     val submitEnabled = sending !is AsyncAction.Loading
     val isDescriptionInError = sending is AsyncAction.Failure &&
@@ -27,21 +31,26 @@ data class BugReportState(
 
 @Parcelize
 data class BugReportFormState(
-    val description: String,
     val sendLogs: Boolean,
     val canContact: Boolean,
     val sendScreenshot: Boolean,
     val sendPushRules: Boolean,
-    val ghIssueNumber: Int?,
 ) : Parcelable {
     companion object {
         val Default = BugReportFormState(
-            description = "",
             sendLogs = true,
             canContact = false,
             sendScreenshot = false,
             sendPushRules = false,
-            ghIssueNumber = null,
         )
     }
+}
+
+private val GH_ISSUE_NUMBER_RANGE = 1..99_999
+
+/**
+ * Parse the GitHub issue number, return null if the text is not a valid issue number.
+ */
+internal fun CharSequence.toGhIssueNumber(): Int? {
+    return toString().toIntOrNull()?.takeIf { it in GH_ISSUE_NUMBER_RANGE }
 }

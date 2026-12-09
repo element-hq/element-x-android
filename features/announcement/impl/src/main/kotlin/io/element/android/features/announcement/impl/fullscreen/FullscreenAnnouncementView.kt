@@ -33,7 +33,7 @@ import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.announcement.api.Announcement
 import io.element.android.features.announcement.impl.AnnouncementEvent
 import io.element.android.features.announcement.impl.AnnouncementState
-import io.element.android.features.announcement.impl.AnnouncementStateProvider
+import io.element.android.features.announcement.impl.AnnouncementStatePreviewParam
 import io.element.android.libraries.designsystem.atomic.molecules.ButtonColumnMolecule
 import io.element.android.libraries.designsystem.atomic.molecules.IconTitleSubtitleMolecule
 import io.element.android.libraries.designsystem.atomic.pages.HeaderFooterPage
@@ -121,7 +121,6 @@ private fun FullscreenAnnouncementHeader(
         subTitle = announcement.subtitle(),
         iconStyle = BigIcon.Style.Default(
             vectorIcon = announcement.icon(),
-            usePrimaryTint = true,
         ),
     )
 }
@@ -168,12 +167,10 @@ private fun FullscreenAnnouncementFooter(
     }
 }
 
-@Composable
 private fun Announcement.Fullscreen.title() = when (this) {
     Announcement.Fullscreen.Space -> "Introducing Spaces"
 }
 
-@Composable
 private fun Announcement.Fullscreen.subtitle() = when (this) {
     Announcement.Fullscreen.Space -> "Welcome to the beta version of Spaces! With this first version you can:"
 }
@@ -209,14 +206,13 @@ private fun Announcement.Fullscreen.items(): ImmutableList<VisualListItemData> =
     )
 }
 
-@Composable
 private fun Announcement.Fullscreen.notice(): String? = when (this) {
     Announcement.Fullscreen.Space -> "Filtering, creating and managing spaces is coming soon."
 }
 
 @PreviewsDayNight
 @Composable
-internal fun FullscreenAnnouncementViewPreview(@PreviewParameter(AnnouncementStateProvider::class) state: AnnouncementState) = ElementPreview {
+internal fun FullscreenAnnouncementViewPreview(@PreviewParameter(AnnouncementStatePreviewParam::class) state: AnnouncementState) = ElementPreview {
     FullscreenAnnouncementView(
         state = state,
     )

@@ -59,7 +59,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @AssistedInject
 class DefaultVoiceMessageComposerPresenter(
     @SessionCoroutineScope private val sessionCoroutineScope: CoroutineScope,
-    @Assisted private val timelineMode: Timeline.Mode,
+    @Assisted timelineMode: Timeline.Mode,
     private val voiceRecorder: VoiceRecorder,
     private val analyticsService: AnalyticsService,
     private val audioFocus: AudioFocus,
@@ -96,7 +96,8 @@ class DefaultVoiceMessageComposerPresenter(
 
         LaunchedEffect(permissionState.permissionGranted) {
             if (permissionState.permissionGranted) {
-                pendingEvent?.let {
+                val event = pendingEvent
+                if (event != null) {
                     localCoroutineScope.startRecording()
                     pendingEvent = null
                 }
@@ -112,7 +113,11 @@ class DefaultVoiceMessageComposerPresenter(
                 Lifecycle.Event.ON_DESTROY -> {
                     sessionCoroutineScope.cancelRecording()
                 }
-                else -> {}
+                Lifecycle.Event.ON_CREATE,
+                Lifecycle.Event.ON_START,
+                Lifecycle.Event.ON_RESUME,
+                Lifecycle.Event.ON_STOP,
+                Lifecycle.Event.ON_ANY -> Unit
             }
         }
 
@@ -226,7 +231,7 @@ class DefaultVoiceMessageComposerPresenter(
                         recorderState = recorderState,
                         isSending = isSending
                     )
-                else -> VoiceMessageState.Idle
+                VoiceRecorderState.Idle -> VoiceMessageState.Idle
             },
             showPermissionRationaleDialog = permissionState.showDialog,
             showSendFailureDialog = showSendFailureDialog,
@@ -245,17 +250,23 @@ class DefaultVoiceMessageComposerPresenter(
         val playerTime by remember(playerState, recorderState) { derivedStateOf { displayTime(playerState, recorderState) } }
         val waveform by remember(recorderState) { derivedStateOf { recorderState.finishedWaveform() } }
 
+        val recorderDuration = (recorderState as VoiceRecorderState.Finished).duration
+        val duration = playerState.durationMs?.milliseconds ?: recorderDuration
+
         return VoiceMessageState.Preview(
             isSending = isSending,
             isPlaying = playerState.isPlaying,
             showCursor = showCursor,
             playbackProgress = playerState.progress,
             time = playerTime,
+            duration = duration,
             waveform = waveform,
         )
     }
 
     private fun CoroutineScope.startRecording() = launch {
+        // Stop any voice message being played, otherwise it would be captured by the recording.
+        player.pauseAnyPlayback()
         try {
             audioFocus.requestAudioFocus(AudioFocusRequester.RecordVoiceMessage) {
                 // something else grabbed focus (phone call, etc) - finish gracefully

@@ -73,7 +73,12 @@ fun PinUnlockView(
     OnLifecycleEvent { _, event ->
         when (event) {
             Lifecycle.Event.ON_RESUME -> state.eventSink.invoke(PinUnlockEvent.OnUseBiometric)
-            else -> Unit
+            Lifecycle.Event.ON_CREATE,
+            Lifecycle.Event.ON_START,
+            Lifecycle.Event.ON_PAUSE,
+            Lifecycle.Event.ON_STOP,
+            Lifecycle.Event.ON_DESTROY,
+            Lifecycle.Event.ON_ANY -> Unit
         }
     }
     Surface(modifier) {
@@ -97,7 +102,7 @@ fun PinUnlockView(
 
         if (state.showBiometricUnlockError) {
             ErrorDialog(
-                content = state.biometricUnlockErrorMessage ?: "",
+                content = state.biometricUnlockErrorMessage.orEmpty(),
                 onSubmit = { state.eventSink(PinUnlockEvent.ClearBiometricError) }
             )
         }
@@ -145,11 +150,9 @@ private fun PinUnlockPage(
                         focusRequester.requestFocus()
                     }
                     PinEntryTextField(
-                        pinEntry = pinEntry,
+                        state = state.pinTextFieldState,
+                        pinSize = pinEntry.size,
                         isSecured = true,
-                        onValueChange = {
-                            state.eventSink(PinUnlockEvent.OnPinEntryChanged(it))
-                        },
                         modifier = Modifier
                             .focusRequester(focusRequester)
                             .fillMaxWidth()
@@ -381,7 +384,7 @@ private fun PinUnlockFooter(
 
 @Composable
 @PreviewsDayNight
-internal fun PinUnlockViewInAppPreview(@PreviewParameter(PinUnlockStateProvider::class) state: PinUnlockState) {
+internal fun PinUnlockViewInAppPreview(@PreviewParameter(PinUnlockStatePreviewParam::class) state: PinUnlockState) {
     ElementPreview {
         PinUnlockView(
             state = state,
@@ -393,7 +396,7 @@ internal fun PinUnlockViewInAppPreview(@PreviewParameter(PinUnlockStateProvider:
 
 @Composable
 @PreviewsDayNight
-internal fun PinUnlockViewPreview(@PreviewParameter(PinUnlockStateProvider::class) state: PinUnlockState) {
+internal fun PinUnlockViewPreview(@PreviewParameter(PinUnlockStatePreviewParam::class) state: PinUnlockState) {
     ElementPreview {
         PinUnlockView(
             state = state,
@@ -405,7 +408,7 @@ internal fun PinUnlockViewPreview(@PreviewParameter(PinUnlockStateProvider::clas
 
 @Composable
 @Preview(heightDp = 480, widthDp = 800)
-internal fun PinUnlockViewCompactPreview(@PreviewParameter(PinUnlockStateCompactProvider::class) state: PinUnlockState) {
+internal fun PinUnlockViewCompactPreview(@PreviewParameter(PinUnlockStateCompactPreviewParam::class) state: PinUnlockState) {
     ElementPreview {
         PinUnlockView(
             state = state,

@@ -19,7 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -34,7 +34,7 @@ import kotlin.time.Instant
 @Preview
 @Composable
 internal fun DateFormatterModeViewPreview(
-    @PreviewParameter(DateFormatterModeProvider::class) dateFormatterMode: DateFormatterMode,
+    @PreviewParameter(DateFormatterModePreviewParam::class) dateFormatterMode: DateFormatterMode,
 ) = ElementPreview {
     DateFormatterModeView(dateFormatterMode)
 }
@@ -44,7 +44,7 @@ private fun DateFormatterModeView(
     mode: DateFormatterMode,
 ) {
     val context = LocalContext.current
-    val composeLocale = Locale.current
+    val composeLocale = LocalLocale.current
     val dateFormatter = remember {
         createFormatter(
             context = context,

@@ -54,7 +54,7 @@ class VerifiedUserSendFailureResolver(
             is LocalEventSendState.Failed.VerifiedUserChangedIdentity -> {
                 room.withdrawVerificationAndResend(failure.users, sendHandle)
             }
-            else -> {
+            null -> {
                 Result.failure(IllegalStateException("Unknown send failure type"))
             }
         }.onSuccess {

@@ -14,6 +14,7 @@ import org.gradle.accessors.dm.LibrariesForLibs
 
 val libs = the<LibrariesForLibs>()
 plugins {
+    id("io.element.android-common")
     id("org.jetbrains.kotlin.jvm")
     id("com.autonomousapps.dependency-analysis")
     id("com.android.lint")

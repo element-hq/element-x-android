@@ -8,6 +8,7 @@
 
 package io.element.android.features.reportroom.impl
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -38,28 +39,26 @@ class ReportRoomPresenter(
 
     @Composable
     override fun present(): ReportRoomState {
-        var reason by rememberSaveable { mutableStateOf("") }
+        val reason = rememberTextFieldState()
         var leaveRoom by rememberSaveable { mutableStateOf(false) }
-        var reportAction: MutableState<AsyncAction<Unit>> = remember { mutableStateOf(AsyncAction.Uninitialized) }
+        val reportAction: MutableState<AsyncAction<Unit>> = remember { mutableStateOf(AsyncAction.Uninitialized) }
 
         val coroutineScope = rememberCoroutineScope()
 
-        fun handleEvent(event: ReportRoomEvents) {
+        fun handleEvent(event: ReportRoomEvent) {
             when (event) {
-                ReportRoomEvents.Report -> coroutineScope.reportRoom(reason, leaveRoom, reportAction)
-                ReportRoomEvents.ToggleLeaveRoom -> {
+                ReportRoomEvent.Report -> coroutineScope.reportRoom(reason.text.toString(), leaveRoom, reportAction)
+                ReportRoomEvent.ToggleLeaveRoom -> {
                     leaveRoom = !leaveRoom
                 }
-                is ReportRoomEvents.UpdateReason -> {
-                    reason = event.reason
-                }
-                ReportRoomEvents.ClearReportAction -> {
+                ReportRoomEvent.ClearReportAction -> {
                     reportAction.value = AsyncAction.Uninitialized
                 }
             }
         }
         return ReportRoomState(
             reason = reason,
+            canReport = reason.text.isNotBlank(),
             leaveRoom = leaveRoom,
             reportAction = reportAction.value,
             eventSink = ::handleEvent,

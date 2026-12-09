@@ -11,8 +11,10 @@
 package io.element.android.features.login.impl.screens.loginpassword
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -23,6 +25,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.matrix.test.A_PASSWORD
 import io.element.android.libraries.matrix.test.A_USER_NAME
 import io.element.android.libraries.testtags.TestTags
@@ -39,7 +42,7 @@ import org.robolectric.annotation.Config
 class LoginPasswordViewTest : RobolectricTest() {
     @Test
     fun `clicking on back invoke back callback`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<LoginPasswordEvents>(expectEvents = false)
+        val eventsRecorder = EventsRecorder<LoginPasswordEvent>(expectEvents = false)
         ensureCalledOnce { callback ->
             setLoginPasswordView(
                 aLoginPasswordState(
@@ -52,93 +55,106 @@ class LoginPasswordViewTest : RobolectricTest() {
     }
 
     @Test
-    fun `changing login invokes the expected event`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<LoginPasswordEvents>()
-        setLoginPasswordView(
-            aLoginPasswordState(
-                eventSink = eventsRecorder,
-            ),
+    fun `changing login updates the state`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<LoginPasswordEvent>(expectEvents = false)
+        val state = aLoginPasswordState(
+            eventSink = eventsRecorder,
         )
+        setLoginPasswordView(state)
         val userNameHint = activity!!.getString(CommonStrings.common_username)
         onNodeWithText(userNameHint).performTextInput(A_USER_NAME)
-        eventsRecorder.assertSingle(
-            LoginPasswordEvents.SetLogin(A_USER_NAME)
-        )
+        assertThat(state.login.text.toString()).isEqualTo(A_USER_NAME)
     }
 
     @Test
-    fun `changing login removes new lines the expected event`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<LoginPasswordEvents>()
-        setLoginPasswordView(
-            aLoginPasswordState(
-                eventSink = eventsRecorder,
-            ),
+    fun `changing login removes new lines`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<LoginPasswordEvent>(expectEvents = false)
+        val state = aLoginPasswordState(
+            eventSink = eventsRecorder,
         )
+        setLoginPasswordView(state)
         val userNameHint = activity!!.getString(CommonStrings.common_username)
         onNodeWithText(userNameHint).performTextInput("a\nb")
-        eventsRecorder.assertSingle(
-            LoginPasswordEvents.SetLogin("ab")
-        )
+        assertThat(state.login.text.toString()).isEqualTo("ab")
     }
 
     @Test
-    fun `clearing login invokes the expected event`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<LoginPasswordEvents>()
-        setLoginPasswordView(
-            aLoginPasswordState(
-                formState = aLoginFormState(A_USER_NAME),
-                eventSink = eventsRecorder,
-            ),
+    fun `changing login removes carriage returns`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<LoginPasswordEvent>(expectEvents = false)
+        val state = aLoginPasswordState(
+            eventSink = eventsRecorder,
         )
+        setLoginPasswordView(state)
+        val userNameHint = activity!!.getString(CommonStrings.common_username)
+        onNodeWithText(userNameHint).performTextInput("a\r\nb")
+        assertThat(state.login.text.toString()).isEqualTo("ab")
+    }
+
+    @Test
+    fun `clearing login updates the state`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<LoginPasswordEvent>(expectEvents = false)
+        val state = aLoginPasswordState(
+            login = A_USER_NAME,
+            eventSink = eventsRecorder,
+        )
+        setLoginPasswordView(state)
         val a11yClear = activity!!.getString(CommonStrings.action_clear)
         onNodeWithContentDescription(a11yClear).performClick()
-        eventsRecorder.assertSingle(
-            LoginPasswordEvents.SetLogin("")
-        )
+        assertThat(state.login.text.toString()).isEqualTo("")
     }
 
     @Test
-    fun `changing password invokes the expected event`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<LoginPasswordEvents>()
-        setLoginPasswordView(
-            aLoginPasswordState(
-                eventSink = eventsRecorder,
-            ),
+    fun `changing password updates the state`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<LoginPasswordEvent>(expectEvents = false)
+        val state = aLoginPasswordState(
+            eventSink = eventsRecorder,
         )
+        setLoginPasswordView(state)
         val userNameHint = activity!!.getString(CommonStrings.common_password)
         onNodeWithText(userNameHint).performTextInput(A_PASSWORD)
-        eventsRecorder.assertSingle(
-            LoginPasswordEvents.SetPassword(A_PASSWORD)
+        assertThat(state.password.text.toString()).isEqualTo(A_PASSWORD)
+    }
+
+    @Test
+    fun `changing password removes carriage returns`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<LoginPasswordEvent>(expectEvents = false)
+        val state = aLoginPasswordState(
+            eventSink = eventsRecorder,
         )
+        setLoginPasswordView(state)
+        val passwordHint = activity!!.getString(CommonStrings.common_password)
+        onNodeWithText(passwordHint).performTextInput("a\r\nb")
+        assertThat(state.password.text.toString()).isEqualTo("ab")
     }
 
     @Test
     fun `reveal password makes the password visible`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<LoginPasswordEvents>(expectEvents = false)
+        val eventsRecorder = EventsRecorder<LoginPasswordEvent>(expectEvents = false)
         setLoginPasswordView(
             aLoginPasswordState(
-                formState = aLoginFormState(password = A_PASSWORD),
+                password = A_PASSWORD,
                 eventSink = eventsRecorder,
             ),
         )
-        onNodeWithTag(TestTags.loginPassword.value).assert(hasText("••••••••"))
+        onNodeWithTag(TestTags.loginPassword.value).assert(isPasswordObfuscated(true))
         val resources = activity!!.resources
         // Show password
         val a11yShowPassword = resources.getString(CommonStrings.a11y_show_password)
         onNodeWithContentDescription(a11yShowPassword).performClick()
+        onNodeWithTag(TestTags.loginPassword.value).assert(isPasswordObfuscated(false))
         onNodeWithTag(TestTags.loginPassword.value).assert(hasText(A_PASSWORD))
         // Hide password
         val a11yHidePassword = resources.getString(CommonStrings.a11y_hide_password)
         onNodeWithContentDescription(a11yHidePassword).performClick()
-        onNodeWithTag(TestTags.loginPassword.value).assert(hasText("••••••••"))
+        onNodeWithTag(TestTags.loginPassword.value).assert(isPasswordObfuscated(true))
     }
 
     @Test
     fun `when login is empty, continue button is not enabled`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<LoginPasswordEvents>(expectEvents = false)
+        val eventsRecorder = EventsRecorder<LoginPasswordEvent>(expectEvents = false)
         setLoginPasswordView(
             aLoginPasswordState(
-                formState = aLoginFormState(password = A_PASSWORD),
+                password = A_PASSWORD,
                 eventSink = eventsRecorder,
             ),
         )
@@ -148,10 +164,10 @@ class LoginPasswordViewTest : RobolectricTest() {
 
     @Test
     fun `when password is empty, continue button is not enabled`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<LoginPasswordEvents>(expectEvents = false)
+        val eventsRecorder = EventsRecorder<LoginPasswordEvent>(expectEvents = false)
         setLoginPasswordView(
             aLoginPasswordState(
-                formState = aLoginFormState(login = A_USER_NAME),
+                login = A_USER_NAME,
                 eventSink = eventsRecorder,
             ),
         )
@@ -162,10 +178,11 @@ class LoginPasswordViewTest : RobolectricTest() {
     @Config(qualifiers = "h1024dp")
     @Test
     fun `clicking on Continue sends expected event`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<LoginPasswordEvents>()
+        val eventsRecorder = EventsRecorder<LoginPasswordEvent>()
         setLoginPasswordView(
             aLoginPasswordState(
-                formState = aLoginFormState(login = A_USER_NAME, password = A_PASSWORD),
+                login = A_USER_NAME,
+                password = A_PASSWORD,
                 eventSink = eventsRecorder,
             ),
         )
@@ -173,10 +190,12 @@ class LoginPasswordViewTest : RobolectricTest() {
         onNodeWithText(continueStr).assertIsEnabled()
         clickOn(CommonStrings.action_continue)
         eventsRecorder.assertSingle(
-            LoginPasswordEvents.Submit
+            LoginPasswordEvent.Submit
         )
     }
 }
+
+private fun isPasswordObfuscated(obfuscated: Boolean) = SemanticsMatcher.expectValue(SemanticsProperties.IsPasswordObfuscated, obfuscated)
 
 private fun AndroidComposeUiTest<ComponentActivity>.setLoginPasswordView(
     state: LoginPasswordState,

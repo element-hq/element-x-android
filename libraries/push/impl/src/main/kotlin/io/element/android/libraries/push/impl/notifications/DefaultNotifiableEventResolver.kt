@@ -36,6 +36,7 @@ import io.element.android.libraries.matrix.api.media.isPreviewEnabled
 import io.element.android.libraries.matrix.api.notification.NotificationContent
 import io.element.android.libraries.matrix.api.notification.NotificationData
 import io.element.android.libraries.matrix.api.permalink.PermalinkParser
+import io.element.android.libraries.matrix.api.room.RoomMembershipState
 import io.element.android.libraries.matrix.api.room.join.JoinRule
 import io.element.android.libraries.matrix.api.timeline.item.event.AudioMessageType
 import io.element.android.libraries.matrix.api.timeline.item.event.EmoteMessageType
@@ -56,6 +57,7 @@ import io.element.android.libraries.push.impl.db.PushRequest
 import io.element.android.libraries.push.impl.notifications.model.InviteNotifiableEvent
 import io.element.android.libraries.push.impl.notifications.model.NotifiableMessageEvent
 import io.element.android.libraries.push.impl.notifications.model.ResolvedPushEvent
+import io.element.android.libraries.sessionstorage.api.SessionStore
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.services.toolbox.api.strings.StringProvider
 import timber.log.Timber
@@ -94,6 +96,7 @@ class DefaultNotifiableEventResolver(
     private val callNotificationEventResolver: CallNotificationEventResolver,
     private val fallbackNotificationFactory: FallbackNotificationFactory,
     private val featureFlagService: FeatureFlagService,
+    private val sessionStore: SessionStore,
 ) : NotifiableEventResolver {
     override suspend fun resolveEvents(
         sessionId: SessionId,
@@ -111,16 +114,19 @@ class DefaultNotifiableEventResolver(
         // TODO this notificationData is not always valid at the moment, sometimes the Rust SDK can't fetch the matching event
         val notificationsResult = client.notificationService.getNotifications(ids)
 
-        if (notificationsResult.isFailure) {
-            val exception = notificationsResult.exceptionOrNull()
+        val notifications = notificationsResult.getOrElse { exception ->
             Timber.tag(loggerTag.value).e(exception, "Failed to get notifications for $ids")
-            return Result.failure(exception ?: NotificationResolverException.UnknownError("Unknown error while fetching notifications"))
+            return Result.failure(exception)
         }
 
-        // The null check is done above
-        val notificationDataMap = notificationsResult.getOrNull()!!.mapValues { (_, notificationData) ->
+        val otherSessionUserIds = sessionStore.getAllSessions()
+            .map { UserId(it.userId) }
+            .minus(sessionId)
+            .toSet()
+
+        val notificationDataMap = notifications.mapValues { (_, notificationData) ->
             notificationData.flatMap { data ->
-                data.asNotifiableEvent(client, sessionId)
+                data.asNotifiableEvent(client, sessionId, otherSessionUserIds)
             }
         }
 
@@ -136,10 +142,39 @@ class DefaultNotifiableEventResolver(
         )
     }
 
+    private fun NotificationContent.senderIdOrNull(): UserId? = when (this) {
+        is NotificationContent.MessageLike.RoomMessage -> senderId
+        is NotificationContent.MessageLike.Poll -> senderId
+        is NotificationContent.MessageLike.CallInvite -> senderId
+        is NotificationContent.MessageLike.RtcNotification -> senderId
+        is NotificationContent.Invite -> senderId
+        NotificationContent.MessageLike.CallAnswer,
+        NotificationContent.MessageLike.CallHangup,
+        NotificationContent.MessageLike.CallCandidates,
+        NotificationContent.MessageLike.KeyVerificationReady,
+        NotificationContent.MessageLike.KeyVerificationStart,
+        NotificationContent.MessageLike.KeyVerificationCancel,
+        NotificationContent.MessageLike.KeyVerificationAccept,
+        NotificationContent.MessageLike.KeyVerificationKey,
+        NotificationContent.MessageLike.KeyVerificationMac,
+        NotificationContent.MessageLike.KeyVerificationDone,
+        is NotificationContent.MessageLike.ReactionContent,
+        NotificationContent.MessageLike.RoomEncrypted,
+        is NotificationContent.MessageLike.RoomRedaction,
+        NotificationContent.MessageLike.Sticker,
+        NotificationContent.MessageLike.Beacon,
+        is NotificationContent.StateEvent -> null
+    }
+
     private suspend fun NotificationData.asNotifiableEvent(
         client: MatrixClient,
         userId: SessionId,
+        otherSessionUserIds: Set<UserId>,
     ): Result<ResolvedPushEvent> = runCatchingExceptions {
+        val canReceiveNotificationsFromOtherSignedInAccounts = featureFlagService.isFeatureEnabled(FeatureFlags.ReceiveNotificationsFromOtherSignedInAccounts)
+        if (!canReceiveNotificationsFromOtherSignedInAccounts && content.senderIdOrNull() in otherSessionUserIds) {
+            throw NotificationResolverException.EventFilteredOut
+        }
         when (val content = this.content) {
             is NotificationContent.MessageLike.RoomMessage -> {
                 val showMediaPreview = client.mediaPreviewService.getMediaPreviewValue().isPreviewEnabled(roomJoinRule)
@@ -179,6 +214,7 @@ class DefaultNotifiableEventResolver(
                     imageMimeType = imageMimeType.takeIf { imageUriString != null },
                     roomName = roomDisplayName,
                     roomIsDm = isDm,
+                    canSendMessage = canSendMessage,
                     roomAvatarPath = roomAvatarUrl,
                     senderAvatarPath = senderAvatarUrl,
                     hasMentionOrReply = hasMention,
@@ -229,6 +265,7 @@ class DefaultNotifiableEventResolver(
                     body = stringProvider.getString(CommonStrings.common_unsupported_call),
                     roomName = roomDisplayName,
                     roomIsDm = isDm,
+                    canSendMessage = canSendMessage,
                     roomAvatarPath = roomAvatarUrl,
                     senderAvatarPath = senderAvatarUrl,
                 )
@@ -261,6 +298,7 @@ class DefaultNotifiableEventResolver(
                     imageUriString = null,
                     roomName = roomDisplayName,
                     roomIsDm = isDm,
+                    canSendMessage = canSendMessage,
                     roomAvatarPath = roomAvatarUrl,
                     senderAvatarPath = senderAvatarUrl,
                 )
@@ -277,6 +315,7 @@ class DefaultNotifiableEventResolver(
                     roomId = roomId,
                     eventId = eventId,
                     cause = "Unable to decrypt event content",
+                    noisy = isNoisy,
                 )
                 ResolvedPushEvent.Event(fallbackNotifiableEvent)
             }
@@ -284,8 +323,8 @@ class DefaultNotifiableEventResolver(
                 // Note: this case will be handled below
                 val redactedEventId = content.redactedEventId
                 if (redactedEventId == null) {
-                    Timber.tag(loggerTag.value).d("redactedEventId is null.")
-                    throw NotificationResolverException.UnknownError("redactedEventId is null")
+                    Timber.tag(loggerTag.value).w("Ignoring redaction notification with no redactedEventId.")
+                    throw NotificationResolverException.EventFilteredOut
                 } else {
                     ResolvedPushEvent.Redaction(
                         sessionId = userId,
@@ -299,7 +338,53 @@ class DefaultNotifiableEventResolver(
                 Timber.tag(loggerTag.value).d("Ignoring notification for sticker")
                 throw NotificationResolverException.EventFilteredOut
             }
-            is NotificationContent.StateEvent.RoomMemberContent,
+            is NotificationContent.StateEvent.RoomMemberContent -> {
+                // MSC4506: the homeserver pushes knocks to users who can act on them.
+                if (content.membershipState == RoomMembershipState.KNOCK) {
+                    val notifiableMessageEvent = buildNotifiableMessageEvent(
+                        sessionId = userId,
+                        senderId = content.userId,
+                        roomId = roomId,
+                        eventId = eventId,
+                        noisy = isNoisy,
+                        timestamp = this.timestamp,
+                        senderDisambiguatedDisplayName = getDisambiguatedDisplayName(content.userId),
+                        body = stringProvider.getString(R.string.notification_knock_request_body),
+                        roomName = roomDisplayName,
+                        roomIsDm = isDm,
+                        canSendMessage = canSendMessage,
+                        roomAvatarPath = roomAvatarUrl,
+                        senderAvatarPath = senderAvatarUrl,
+                    )
+                    ResolvedPushEvent.Event(notifiableMessageEvent)
+                } else {
+                    Timber.tag(loggerTag.value).d("Ignoring notification for membership ${content.membershipState}")
+                    throw NotificationResolverException.EventFilteredOut
+                }
+            }
+            NotificationContent.MessageLike.Beacon -> {
+                Timber.tag(loggerTag.value).d("Ignoring notification for beacon")
+                throw NotificationResolverException.EventFilteredOut
+            }
+            is NotificationContent.StateEvent.BeaconInfo -> {
+                val notifiableEventMessage = buildNotifiableMessageEvent(
+                    sessionId = userId,
+                    senderId = content.senderId,
+                    roomId = roomId,
+                    eventId = eventId,
+                    noisy = isNoisy,
+                    timestamp = this.timestamp,
+                    senderDisambiguatedDisplayName = getDisambiguatedDisplayName(content.senderId),
+                    body = stringProvider.getString(R.string.notification_live_location_started_body),
+                    imageUriString = null,
+                    roomName = roomDisplayName,
+                    roomIsDm = isDm,
+                    canSendMessage = canSendMessage,
+                    roomAvatarPath = roomAvatarUrl,
+                    senderAvatarPath = senderAvatarUrl,
+                )
+                ResolvedPushEvent.Event(notifiableEventMessage)
+            }
             NotificationContent.StateEvent.PolicyRuleRoom,
             NotificationContent.StateEvent.PolicyRuleServer,
             NotificationContent.StateEvent.PolicyRuleUser,
@@ -377,6 +462,8 @@ class DefaultNotifiableEventResolver(
         client: MatrixClient,
         mimeType: String,
     ): Uri? {
+        // MessageType has many subtypes, only images can provide a file to attach to the notification
+        @Suppress("ElseCaseInsteadOfExhaustiveWhen")
         val fileResult = when (val messageType = messageType) {
             is ImageMessageType -> {
                 val isMimeTypeSupported = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -412,6 +499,8 @@ class DefaultNotifiableEventResolver(
             .getOrNull()
     }
 
+    // MessageType has many subtypes, only images can provide a mime type
+    @Suppress("ElseCaseInsteadOfExhaustiveWhen")
     private fun NotificationContent.MessageLike.RoomMessage.getImageMimetype(): String? {
         return when (val messageType = messageType) {
             is ImageMessageType -> messageType.info?.mimetype
@@ -440,6 +529,7 @@ internal fun buildNotifiableMessageEvent(
     threadId: ThreadId? = null,
     roomName: String? = null,
     roomIsDm: Boolean = false,
+    canSendMessage: Boolean = true,
     roomAvatarPath: String? = null,
     senderAvatarPath: String? = null,
     soundName: String? = null,
@@ -466,6 +556,7 @@ internal fun buildNotifiableMessageEvent(
     threadId = threadId,
     roomName = roomName,
     roomIsDm = roomIsDm,
+    canSendMessage = canSendMessage,
     roomAvatarPath = roomAvatarPath,
     senderAvatarPath = senderAvatarPath,
     soundName = soundName,

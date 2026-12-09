@@ -23,9 +23,9 @@ import kotlin.system.measureTimeMillis
  * @param areItemsTheSame the function to use to compare items
  */
 class DiffCacheUpdater<ListItem, CachedItem>(
-    private val diffCache: MutableDiffCache<CachedItem>,
+    diffCache: MutableDiffCache<CachedItem>,
     private val detectMoves: Boolean = false,
-    private val cacheInvalidator: DiffCacheInvalidator<CachedItem> = DefaultDiffCacheInvalidator(),
+    cacheInvalidator: DiffCacheInvalidator<CachedItem> = DefaultDiffCacheInvalidator(),
     private val areItemsTheSame: (oldItem: ListItem?, newItem: ListItem?) -> Boolean,
 ) {
     private val lock = Any()

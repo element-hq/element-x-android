@@ -9,6 +9,7 @@
 package io.element.android.features.joinroom.impl
 
 import androidx.annotation.VisibleForTesting
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -19,14 +20,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
 import im.vector.app.features.analytics.plan.JoinedRoom
 import io.element.android.features.invite.api.InviteData
 import io.element.android.features.invite.api.SeenInvitesStore
-import io.element.android.features.invite.api.acceptdecline.AcceptDeclineInviteEvents
+import io.element.android.features.invite.api.acceptdecline.AcceptDeclineInviteEvent
 import io.element.android.features.invite.api.acceptdecline.AcceptDeclineInviteState
 import io.element.android.features.invite.api.toInviteData
 import io.element.android.features.joinroom.impl.di.CancelKnockRoom
@@ -97,7 +97,7 @@ class JoinRoomPresenter(
         val knockAction: MutableState<AsyncAction<Unit>> = remember { mutableStateOf(AsyncAction.Uninitialized) }
         val cancelKnockAction: MutableState<AsyncAction<Unit>> = remember { mutableStateOf(AsyncAction.Uninitialized) }
         val forgetRoomAction: MutableState<AsyncAction<Unit>> = remember { mutableStateOf(AsyncAction.Uninitialized) }
-        var knockMessage by rememberSaveable { mutableStateOf("") }
+        val knockMessage = rememberTextFieldState()
         var isDismissingContent by remember { mutableStateOf(false) }
         val hideInviteAvatars by matrixClient.rememberHideInvitesAvatar()
         val canReportRoom by produceState(false) { value = matrixClient.canReportRoom() }
@@ -151,37 +151,38 @@ class JoinRoomPresenter(
             contentState.markRoomInviteAsSeen()
         }
 
-        fun handleEvent(event: JoinRoomEvents) {
+        fun handleEvent(event: JoinRoomEvent) {
             when (event) {
-                JoinRoomEvents.JoinRoom -> coroutineScope.joinRoom(joinAction)
-                is JoinRoomEvents.KnockRoom -> coroutineScope.knockRoom(knockAction, knockMessage)
-                is JoinRoomEvents.AcceptInvite -> {
+                JoinRoomEvent.JoinRoom -> coroutineScope.joinRoom(joinAction)
+                is JoinRoomEvent.KnockRoom -> coroutineScope.knockRoom(
+                    knockAction = knockAction,
+                    // The view already limits the input, but ensure the limit is also applied here.
+                    message = knockMessage.text.toString().take(MAX_KNOCK_MESSAGE_LENGTH),
+                )
+                is JoinRoomEvent.AcceptInvite -> {
                     acceptDeclineInviteState.eventSink(
-                        AcceptDeclineInviteEvents.AcceptInvite(event.inviteData)
+                        AcceptDeclineInviteEvent.AcceptInvite(event.inviteData)
                     )
                 }
-                is JoinRoomEvents.DeclineInvite -> {
+                is JoinRoomEvent.DeclineInvite -> {
                     acceptDeclineInviteState.eventSink(
-                        AcceptDeclineInviteEvents.DeclineInvite(invite = event.inviteData, blockUser = event.blockUser, shouldConfirm = true)
+                        AcceptDeclineInviteEvent.DeclineInvite(invite = event.inviteData, blockUser = event.blockUser, shouldConfirm = true)
                     )
                 }
-                is JoinRoomEvents.CancelKnock -> coroutineScope.cancelKnockRoom(event.requiresConfirmation, cancelKnockAction)
-                JoinRoomEvents.RetryFetchingContent -> {
+                is JoinRoomEvent.CancelKnock -> coroutineScope.cancelKnockRoom(event.requiresConfirmation, cancelKnockAction)
+                JoinRoomEvent.RetryFetchingContent -> {
                     retryCount++
                 }
-                JoinRoomEvents.ClearActionStates -> {
+                JoinRoomEvent.ClearActionStates -> {
                     knockAction.value = AsyncAction.Uninitialized
                     joinAction.value = AsyncAction.Uninitialized
                     cancelKnockAction.value = AsyncAction.Uninitialized
                     forgetRoomAction.value = AsyncAction.Uninitialized
                 }
-                is JoinRoomEvents.UpdateKnockMessage -> {
-                    knockMessage = event.message.take(MAX_KNOCK_MESSAGE_LENGTH)
-                }
-                JoinRoomEvents.DismissErrorAndHideContent -> {
+                JoinRoomEvent.DismissErrorAndHideContent -> {
                     isDismissingContent = true
                 }
-                JoinRoomEvents.ForgetRoom -> coroutineScope.forgetRoom(forgetRoomAction)
+                JoinRoomEvent.ForgetRoom -> coroutineScope.forgetRoom(forgetRoomAction)
             }
         }
 
@@ -252,17 +253,16 @@ private fun RoomPreviewInfo.toContentState(membershipDetails: RoomMembershipDeta
             membership,
             membershipDetails,
             joinRule,
-            { toInviteData() }
-        ),
+        ) { toInviteData() },
         joinRule = joinRule,
         details = when (roomType) {
             is RoomType.Other,
             RoomType.Room -> LoadedDetails.Room(
-                isDm = false,
+                isDm = isDm,
             )
             RoomType.Space -> LoadedDetails.Space(
                 childrenCount = 0,
-                heroes = persistentListOf(),
+                heroes = heroes.toImmutableList(),
             )
         }
     )
@@ -302,7 +302,10 @@ internal fun RoomDescription.toContentState(): ContentState {
         joinAuthorisationStatus = when (joinRule) {
             RoomDescription.JoinRule.KNOCK -> JoinAuthorisationStatus.CanKnock
             RoomDescription.JoinRule.PUBLIC -> JoinAuthorisationStatus.CanJoin
-            else -> JoinAuthorisationStatus.Unknown
+            RoomDescription.JoinRule.RESTRICTED,
+            RoomDescription.JoinRule.KNOCK_RESTRICTED,
+            RoomDescription.JoinRule.INVITE,
+            RoomDescription.JoinRule.UNKNOWN -> JoinAuthorisationStatus.Unknown
         },
         joinRule = when (joinRule) {
             RoomDescription.JoinRule.KNOCK -> JoinRule.Knock
@@ -367,7 +370,9 @@ private fun computeJoinAuthorisationStatus(
             membershipDetails?.membershipChangeReason
         )
         CurrentUserMembership.KNOCKED -> JoinAuthorisationStatus.IsKnocked
-        else -> joinRule.toJoinAuthorisationStatus()
+        CurrentUserMembership.JOINED,
+        CurrentUserMembership.LEFT,
+        null -> joinRule.toJoinAuthorisationStatus()
     }
 }
 

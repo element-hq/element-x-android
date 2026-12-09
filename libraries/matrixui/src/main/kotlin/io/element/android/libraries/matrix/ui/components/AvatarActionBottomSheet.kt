@@ -6,12 +6,9 @@
  * Please see LICENSE files in the repository root for full details.
  */
 
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package io.element.android.libraries.matrix.ui.components
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -95,8 +92,8 @@ private fun AvatarActionBottomSheetContent(
             items = actions,
         ) { action ->
             ListItem(
-                modifier = Modifier.clickable { onActionClick(action) },
-                headlineContent = {
+                onClick = { onActionClick(action) },
+                content = {
                     Text(
                         text = stringResource(action.titleResId),
                         style = ElementTheme.typography.fontBodyLgRegular,

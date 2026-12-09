@@ -48,14 +48,16 @@ fun FocusRequestStateView(
                 onDismissRequest = onClearFocusRequestState,
             )
         }
-        else -> Unit
+        FocusRequestState.None,
+        is FocusRequestState.Requested,
+        is FocusRequestState.Success -> Unit
     }
 }
 
 @PreviewsDayNight
 @Composable
 internal fun FocusRequestStateViewPreview(
-    @PreviewParameter(FocusRequestStateProvider::class) state: FocusRequestState,
+    @PreviewParameter(FocusRequestStatePreviewParam::class) state: FocusRequestState,
 ) = ElementPreview {
     FocusRequestStateView(
         focusRequestState = state,

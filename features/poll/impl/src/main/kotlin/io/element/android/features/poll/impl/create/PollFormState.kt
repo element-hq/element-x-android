@@ -25,12 +25,14 @@ data class PollFormState(
     val question: String,
     val answers: ImmutableList<String>,
     val isDisclosed: Boolean,
+    val maxSelections: Int,
 ) {
     companion object {
         val Empty = PollFormState(
             question = "",
             answers = MutableList(MIN_ANSWERS) { "" }.toImmutableList(),
             isDisclosed = true,
+            maxSelections = 1,
         )
     }
 
@@ -39,19 +41,6 @@ data class PollFormState(
             true -> PollKind.Disclosed
             false -> PollKind.Undisclosed
         }
-
-    /**
-     * Create a copy of the [PollFormState] with a new blank answer added.
-     *
-     * If the maximum number of answers has already been reached an answer is not added.
-     */
-    fun withNewAnswer(): PollFormState {
-        if (!canAddAnswer) {
-            return this
-        }
-
-        return copy(answers = (answers + "").toImmutableList())
-    }
 
     /**
      * Create a copy of the [PollFormState] with the answer at [index] removed.
@@ -67,23 +56,10 @@ data class PollFormState(
             return this
         }
 
-        return copy(answers = answers.filterIndexed { i, _ -> i != index }.toImmutableList())
+        val newAnswers = answers.filterIndexed { i, _ -> i != index }.toImmutableList()
+        val clampedMaxSelections = maxSelections.coerceIn(1, newAnswers.size)
+        return copy(answers = newAnswers, maxSelections = clampedMaxSelections)
     }
-
-    /**
-     * Create a copy of the [PollFormState] with the answer at [index] changed.
-     *
-     * If the new answer is longer than [PollConstants.MAX_ANSWER_LENGTH], it will be truncated.
-     *
-     * @param index the index of the answer to change.
-     * @param rawAnswer the new answer as the user typed it.
-     *
-     * @return a new [PollFormState] with the answer at [index] changed.
-     */
-    fun withAnswerChanged(index: Int, rawAnswer: String): PollFormState =
-        copy(answers = answers.toMutableList().apply {
-            this[index] = rawAnswer.take(PollConstants.MAX_ANSWER_LENGTH)
-        }.toImmutableList())
 
     /**
      * Whether a new answer can be added.
@@ -110,6 +86,7 @@ internal val pollFormStateSaver = mapSaver(
             "question" to it.question,
             "answers" to it.answers.toTypedArray(),
             "isDisclosed" to it.isDisclosed,
+            "maxSelections" to it.maxSelections,
         )
     },
     restore = { saved ->
@@ -117,6 +94,7 @@ internal val pollFormStateSaver = mapSaver(
             question = saved["question"] as String,
             answers = (saved["answers"] as Array<*>).map { it as String }.toImmutableList(),
             isDisclosed = saved["isDisclosed"] as Boolean,
+            maxSelections = saved["maxSelections"] as Int,
         )
     }
 )

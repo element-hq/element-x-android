@@ -10,6 +10,8 @@ package io.element.android.libraries.matrix.api.timeline.item.event
 
 import androidx.compose.runtime.Immutable
 import io.element.android.libraries.matrix.api.core.UserId
+import io.element.android.libraries.matrix.api.user.DisplayedStatus
+import io.element.android.libraries.matrix.api.user.MatrixUser
 
 @Immutable
 sealed interface ProfileDetails {
@@ -20,7 +22,8 @@ sealed interface ProfileDetails {
     data class Ready(
         val displayName: String?,
         val displayNameAmbiguous: Boolean,
-        val avatarUrl: String?
+        val avatarUrl: String?,
+        val displayedStatus: DisplayedStatus?,
     ) : ProfileDetails
 
     data class Error(
@@ -41,20 +44,45 @@ fun ProfileDetails.getDisambiguatedDisplayName(userId: UserId): String {
             displayNameAmbiguous -> "$displayName ($userId)"
             else -> displayName
         }
-        else -> userId.value
+        ProfileDetails.Unavailable,
+        ProfileDetails.Pending,
+        is ProfileDetails.Error -> userId.value
     }
 }
 
 fun ProfileDetails.getDisplayName(): String? {
     return when (this) {
         is ProfileDetails.Ready -> displayName
-        else -> null
+        ProfileDetails.Unavailable,
+        ProfileDetails.Pending,
+        is ProfileDetails.Error -> null
     }
 }
 
 fun ProfileDetails.getAvatarUrl(): String? {
     return when (this) {
         is ProfileDetails.Ready -> avatarUrl
-        else -> null
+        ProfileDetails.Unavailable,
+        ProfileDetails.Pending,
+        is ProfileDetails.Error -> null
+    }
+}
+
+fun ProfileDetails.toMatrixUser(userId: UserId): MatrixUser {
+    return when (this) {
+        is ProfileDetails.Ready -> MatrixUser(
+            userId = userId,
+            displayName = displayName,
+            avatarUrl = avatarUrl,
+            displayedStatus = displayedStatus,
+        )
+        ProfileDetails.Unavailable,
+        ProfileDetails.Pending,
+        is ProfileDetails.Error -> MatrixUser(
+            userId = userId,
+            displayName = null,
+            avatarUrl = null,
+            displayedStatus = null,
+        )
     }
 }

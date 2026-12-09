@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -38,7 +38,6 @@ import io.element.android.compound.theme.ElementTheme
 import io.element.android.features.rageshake.impl.R
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.designsystem.components.async.AsyncActionView
-import io.element.android.libraries.designsystem.components.form.textFieldState
 import io.element.android.libraries.designsystem.components.preferences.PreferenceDivider
 import io.element.android.libraries.designsystem.components.preferences.PreferencePage
 import io.element.android.libraries.designsystem.components.preferences.PreferenceRow
@@ -69,39 +68,32 @@ fun BugReportView(
         ) {
             val keyboardController = LocalSoftwareKeyboardController.current
             val isFormEnabled = state.sending !is AsyncAction.Loading
-            var descriptionFieldState by textFieldState(
-                stateValue = state.formState.description
-            )
             Spacer(modifier = Modifier.height(16.dp))
             PreferenceRow {
                 TextField(
-                    value = descriptionFieldState,
+                    state = state.description,
                     modifier = Modifier
                         .fillMaxWidth()
                         .onTabOrEnterKeyFocusNext(LocalFocusManager.current),
                     enabled = isFormEnabled,
                     placeholder = stringResource(id = R.string.screen_bug_report_editor_placeholder),
                     supportingText = stringResource(id = R.string.screen_bug_report_editor_description),
-                    onValueChange = {
-                        descriptionFieldState = it
-                        eventSink(BugReportEvents.SetDescription(it))
-                    },
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
                         keyboardType = KeyboardType.Text,
                         imeAction = ImeAction.Next,
                     ),
-                    keyboardActions = KeyboardActions(onNext = {
+                    onKeyboardAction = {
                         keyboardController?.hide()
-                    }),
-                    minLines = 3,
+                    },
+                    lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
                     validity = if (state.isDescriptionInError) TextFieldValidity.Invalid else TextFieldValidity.None,
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
             PreferenceDivider()
             ListItem(
-                headlineContent = {
+                content = {
                     Text(stringResource(id = R.string.screen_bug_report_view_logs))
                 },
                 enabled = isFormEnabled,
@@ -109,15 +101,15 @@ fun BugReportView(
             )
             PreferenceDivider()
             PreferenceSwitch(
-                isChecked = state.formState.sendLogs,
-                onCheckedChange = { eventSink(BugReportEvents.SetSendLog(it)) },
-                enabled = isFormEnabled,
+                isChecked = state.formState.sendLogs && state.canIncludeLogs,
+                onCheckedChange = { eventSink(BugReportEvent.SetSendLog(it)) },
+                enabled = isFormEnabled && state.canIncludeLogs,
                 title = stringResource(id = R.string.screen_bug_report_include_logs),
                 subtitle = stringResource(id = R.string.screen_bug_report_logs_description),
             )
             PreferenceSwitch(
                 isChecked = state.formState.canContact,
-                onCheckedChange = { eventSink(BugReportEvents.SetCanContact(it)) },
+                onCheckedChange = { eventSink(BugReportEvent.SetCanContact(it)) },
                 enabled = isFormEnabled,
                 title = stringResource(id = R.string.screen_bug_report_contact_me_title),
                 subtitle = stringResource(id = R.string.screen_bug_report_contact_me),
@@ -125,7 +117,7 @@ fun BugReportView(
             if (state.screenshotUri != null) {
                 PreferenceSwitch(
                     isChecked = state.formState.sendScreenshot,
-                    onCheckedChange = { eventSink(BugReportEvents.SetSendScreenshot(it)) },
+                    onCheckedChange = { eventSink(BugReportEvent.SetSendScreenshot(it)) },
                     enabled = isFormEnabled,
                     title = stringResource(id = R.string.screen_bug_report_include_screenshot)
                 )
@@ -151,17 +143,14 @@ fun BugReportView(
             }
             PreferenceSwitch(
                 isChecked = state.formState.sendPushRules,
-                onCheckedChange = { eventSink(BugReportEvents.SetSendPushRules(it)) },
+                onCheckedChange = { eventSink(BugReportEvent.SetSendPushRules(it)) },
                 enabled = isFormEnabled,
                 title = stringResource(R.string.screen_bug_report_send_notification_settings_title),
                 subtitle = stringResource(R.string.screen_bug_report_send_notification_settings_description),
             )
             PreferenceRow {
-                var ghIssueNumberState by textFieldState(
-                    stateValue = state.formState.ghIssueNumber?.toString() ?: ""
-                )
                 TextField(
-                    value = ghIssueNumberState,
+                    state = state.ghIssueNumber,
                     modifier = Modifier
                         .fillMaxWidth()
                         .onTabOrEnterKeyFocusNext(LocalFocusManager.current),
@@ -176,33 +165,22 @@ fun BugReportView(
                             color = ElementTheme.colors.textSecondary,
                         )
                     },
-                    onValueChange = {
-                        if (it.isEmpty()) {
-                            ghIssueNumberState = ""
-                            eventSink(BugReportEvents.SetGhIssueNumber(null))
-                        } else {
-                            val number = it.toIntOrNull()?.takeIf { ghInt -> ghInt in 1..99_999 }
-                            number?.let { ghIssueNumber ->
-                                ghIssueNumberState = ghIssueNumber.toString()
-                                eventSink(BugReportEvents.SetGhIssueNumber(ghIssueNumber))
-                            }
-                        }
-                    },
+                    inputTransformation = GhIssueNumberInputTransformation,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Next,
                     ),
-                    keyboardActions = KeyboardActions(onNext = {
+                    onKeyboardAction = {
                         keyboardController?.hide()
-                    }),
-                    singleLine = true,
+                    },
+                    lineLimits = TextFieldLineLimits.SingleLine,
                 )
             }
             // Submit
             PreferenceRow {
                 Button(
                     text = stringResource(id = CommonStrings.action_send),
-                    onClick = { eventSink(BugReportEvents.SendBugReport) },
+                    onClick = { eventSink(BugReportEvent.SendBugReport) },
                     enabled = state.submitEnabled,
                     showProgress = state.sending.isLoading(),
                     modifier = Modifier
@@ -216,7 +194,7 @@ fun BugReportView(
             async = state.sending,
             progressDialog = { },
             onSuccess = {
-                eventSink(BugReportEvents.ResetAll)
+                eventSink(BugReportEvent.ResetAll)
                 onSuccess()
             },
             errorMessage = { error ->
@@ -225,14 +203,33 @@ fun BugReportView(
                     else -> error.message ?: error.toString()
                 }
             },
-            onErrorDismiss = { eventSink(BugReportEvents.ClearError) },
+            onErrorDismiss = { eventSink(BugReportEvent.ClearError) },
         )
+    }
+}
+
+/**
+ * Only accept an empty value or a valid GitHub issue number, otherwise reject the change.
+ */
+private object GhIssueNumberInputTransformation : InputTransformation {
+    override fun TextFieldBuffer.transformInput() {
+        if (length == 0) return
+        val number = asCharSequence().toGhIssueNumber()
+        if (number == null) {
+            revertAllChanges()
+        } else {
+            val normalized = number.toString()
+            if (asCharSequence().toString() != normalized) {
+                // Normalize the value, for instance remove leading zeros
+                replace(0, length, normalized)
+            }
+        }
     }
 }
 
 @Preview(heightDp = 1000)
 @Composable
-internal fun BugReportViewDayPreview(@PreviewParameter(BugReportStateProvider::class) state: BugReportState) = ElementPreview {
+internal fun BugReportViewDayPreview(@PreviewParameter(BugReportStatePreviewParam::class) state: BugReportState) = ElementPreview {
     BugReportView(
         state = state,
         onSuccess = {},
@@ -243,7 +240,7 @@ internal fun BugReportViewDayPreview(@PreviewParameter(BugReportStateProvider::c
 
 @Preview(heightDp = 1000, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-internal fun BugReportViewNightPreview(@PreviewParameter(BugReportStateProvider::class) state: BugReportState) = ElementPreview {
+internal fun BugReportViewNightPreview(@PreviewParameter(BugReportStatePreviewParam::class) state: BugReportState) = ElementPreview {
     BugReportView(
         state = state,
         onSuccess = {},

@@ -9,6 +9,9 @@
 package io.element.android.features.createroom.impl.configureroom
 
 import android.net.Uri
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -16,14 +19,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.core.net.toUri
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import im.vector.app.features.analytics.plan.CreatedRoom
+import io.element.android.features.enterprise.api.SessionEnterpriseService
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.architecture.Presenter
 import io.element.android.libraries.architecture.runCatchingUpdatingState
@@ -52,7 +58,9 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
@@ -73,6 +81,7 @@ class ConfigureRoomPresenter(
     private val featureFlagService: FeatureFlagService,
     private val roomAliasHelper: RoomAliasHelper,
     private val mediaOptimizationConfigProvider: MediaOptimizationConfigProvider,
+    private val sessionEnterpriseService: SessionEnterpriseService,
 ) : Presenter<ConfigureRoomState> {
     @AssistedFactory
     interface Factory {
@@ -90,6 +99,50 @@ class ConfigureRoomPresenter(
         val isKnockFeatureEnabled by remember {
             featureFlagService.isFeatureEnabledFlow(FeatureFlags.Knock)
         }.collectAsState(initial = false)
+        val arePublicRoomsDisabled by produceState(false) {
+            value = sessionEnterpriseService.arePublicRoomsDisabledByHomeserver()
+        }
+        val roomName = rememberTextFieldState(createRoomConfig.roomName.orEmpty())
+        val topic = rememberTextFieldState(createRoomConfig.topic.orEmpty())
+        val storeRoomAddress = createRoomConfig.visibilityState.roomAddress().getOrDefault("")
+        val roomAddress = rememberTextFieldState(storeRoomAddress)
+        // Push the user edits to the store, which is the source of truth for the creation config.
+        // snapshotFlow always delivers the latest text, even if several edits happen between two compositions.
+        // Only push actual changes, so that values set programmatically (auto-filled address) are not marked as edited.
+        LaunchedEffect(Unit) {
+            snapshotFlow { roomName.text.toString() }.collect { newRoomName ->
+                if (newRoomName != currentConfig().roomName.orEmpty()) {
+                    dataStore.setRoomName(newRoomName)
+                }
+            }
+        }
+        LaunchedEffect(Unit) {
+            snapshotFlow { topic.text.toString() }.collect { newTopic ->
+                if (newTopic != currentConfig().topic.orEmpty()) {
+                    dataStore.setTopic(newTopic)
+                }
+            }
+        }
+        LaunchedEffect(Unit) {
+            snapshotFlow { roomAddress.text.toString() }.collect { newRoomAddress ->
+                if (newRoomAddress != currentConfig().visibilityState.roomAddress().getOrDefault("")) {
+                    dataStore.setRoomAddress(newRoomAddress)
+                }
+            }
+        }
+        // The store derives the address from the room name until the user edits it: reflect the auto-filled value in the text field.
+        // Addresses edited by the user are never written back, so that keystrokes cannot be overwritten. Lowercasing is done
+        // by the text field's InputTransformation.
+        LaunchedEffect(Unit) {
+            dataStore.getCreateRoomConfigFlow()
+                .map { (it.visibilityState as? RoomVisibilityState.Public)?.roomAddress }
+                .distinctUntilChanged()
+                .collect { address ->
+                    if (address is RoomAddress.AutoFilled) {
+                        roomAddress.setTextIfDifferent(address.value)
+                    }
+                }
+        }
         val roomAddressValidity = remember {
             mutableStateOf<RoomAddressValidity>(RoomAddressValidity.Unknown)
         }
@@ -115,7 +168,7 @@ class ConfigureRoomPresenter(
         LaunchedEffect(Unit) {
             spaces = matrixClient.spaceService.editableSpaces().getOrElse { emptyList() }.toImmutableList()
             val parentSpace = spaces.find { it.roomId == initialParentSpaceId }
-            parentSpace?.let {
+            if (parentSpace != null) {
                 dataStore.setParentSpace(parentSpace = parentSpace, updateVisibility = true)
             }
         }
@@ -130,7 +183,7 @@ class ConfigureRoomPresenter(
         RoomAddressValidityEffect(
             client = matrixClient,
             roomAliasHelper = roomAliasHelper,
-            newRoomAddress = createRoomConfig.visibilityState.roomAddress().getOrDefault(""),
+            newRoomAddress = storeRoomAddress,
             knownRoomAddress = null,
         ) { newRoomAddressValidity ->
             roomAddressValidity.value = newRoomAddressValidity
@@ -143,12 +196,13 @@ class ConfigureRoomPresenter(
         // 1. If we are creating a space.
         // 2. If it has a parent space.
         // 3. If knocking is enabled.
+        // 4. If the homeserver forbids public rooms.
         val parentSpace = createRoomConfig.parentSpace
-        val availableJoinRules = remember(parentSpace, isSpace, isKnockFeatureEnabled) {
+        val availableJoinRules = remember(parentSpace, isSpace, isKnockFeatureEnabled, arePublicRoomsDisabled) {
             when {
                 isSpace && parentSpace != null -> TODO("Adding a space to a parent space is not supported yet! How did you get here?")
                 parentSpace == null || parentSpace.joinRule == JoinRule.Public -> listOfNotNull(
-                    JoinRuleItem.PublicVisibility.Public,
+                    JoinRuleItem.PublicVisibility.Public.takeIf { !arePublicRoomsDisabled },
                     JoinRuleItem.PublicVisibility.AskToJoin.takeIf { !isSpace && isKnockFeatureEnabled },
                     JoinRuleItem.PrivateVisibility.Private,
                 ).toImmutableList()
@@ -167,7 +221,8 @@ class ConfigureRoomPresenter(
                     availableJoinRules.filterIsInstance<JoinRuleItem.PrivateVisibility.Restricted>().firstOrNull()
                 is JoinRuleItem.PrivateVisibility.AskToJoinRestricted ->
                     availableJoinRules.filterIsInstance<JoinRuleItem.PrivateVisibility.AskToJoinRestricted>().firstOrNull()
-                else -> availableJoinRules.find { it == currentJoinRule }
+                JoinRuleItem.PrivateVisibility.Private,
+                is JoinRuleItem.PublicVisibility -> availableJoinRules.find { it == currentJoinRule }
             }
             when {
                 matchingRule == null -> {
@@ -186,14 +241,11 @@ class ConfigureRoomPresenter(
             localCoroutineScope.createRoom(config, createRoomAction)
         }
 
-        fun handleEvent(event: ConfigureRoomEvents) {
+        fun handleEvent(event: ConfigureRoomEvent) {
             when (event) {
-                is ConfigureRoomEvents.RoomNameChanged -> dataStore.setRoomName(event.name)
-                is ConfigureRoomEvents.TopicChanged -> dataStore.setTopic(event.topic)
-                is ConfigureRoomEvents.JoinRuleChanged -> dataStore.setJoinRule(event.joinRuleItem)
-                is ConfigureRoomEvents.RoomAddressChanged -> dataStore.setRoomAddress(event.roomAddress)
-                is ConfigureRoomEvents.CreateRoom -> createRoom(createRoomConfig)
-                is ConfigureRoomEvents.HandleAvatarAction -> {
+                is ConfigureRoomEvent.JoinRuleChanged -> dataStore.setJoinRule(event.joinRuleItem)
+                is ConfigureRoomEvent.CreateRoom -> createRoom(createRoomConfig)
+                is ConfigureRoomEvent.HandleAvatarAction -> {
                     when (event.action) {
                         AvatarAction.ChoosePhoto -> galleryImagePicker.launch()
                         AvatarAction.TakePhoto -> if (cameraPermissionState.permissionGranted) {
@@ -205,10 +257,10 @@ class ConfigureRoomPresenter(
                         AvatarAction.Remove -> dataStore.setAvatarUri(uri = null)
                     }
                 }
-                is ConfigureRoomEvents.SetParentSpace -> {
+                is ConfigureRoomEvent.SetParentSpace -> {
                     dataStore.setParentSpace(event.space, false)
                 }
-                ConfigureRoomEvents.CancelCreateRoom -> {
+                ConfigureRoomEvent.CancelCreateRoom -> {
                     createRoomAction.value = AsyncAction.Uninitialized
                 }
             }
@@ -216,6 +268,9 @@ class ConfigureRoomPresenter(
 
         return ConfigureRoomState(
             config = createRoomConfig,
+            roomName = roomName,
+            topic = topic,
+            roomAddress = roomAddress,
             avatarActions = avatarActions,
             createRoomAction = createRoomAction.value,
             cameraPermissionState = cameraPermissionState,
@@ -226,6 +281,14 @@ class ConfigureRoomPresenter(
             isSpace = isSpace,
             eventSink = ::handleEvent,
         )
+    }
+
+    private fun currentConfig(): CreateRoomConfig = dataStore.getCreateRoomConfigFlow().value
+
+    private fun TextFieldState.setTextIfDifferent(value: String) {
+        if (text.toString() != value) {
+            setTextAndPlaceCursorAtEnd(value)
+        }
     }
 
     private fun CoroutineScope.createRoom(
@@ -256,7 +319,7 @@ class ConfigureRoomPresenter(
                     CreateRoomParameters(
                         name = config.roomName,
                         topic = config.topic,
-                        isEncrypted = true,
+                        isEncrypted = !sessionEnterpriseService.isEncryptionDisabledByHomeserver(),
                         isDirect = false,
                         visibility = RoomVisibility.Private,
                         historyVisibilityOverride = RoomHistoryVisibility.Invited,
@@ -276,7 +339,7 @@ class ConfigureRoomPresenter(
                 }
                 .onSuccess {
                     dataStore.clearCachedData()
-                    analyticsService.capture(CreatedRoom(isDM = false))
+                    analyticsService.capture(CreatedRoom(isDM = false, joinRule = config.visibilityState.joinRuleItem.toAnalyticsJoinRule()))
                 }
                 .getOrThrow()
 

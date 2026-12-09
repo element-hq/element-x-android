@@ -44,17 +44,17 @@ private const val SECRET_KEY_ALIAS = "elementx.SECRET_KEY_ALIAS_BIOMETRIC"
 @ContributesBinding(AppScope::class)
 @SingleIn(AppScope::class)
 class DefaultBiometricAuthenticatorManager(
-    @ApplicationContext private val context: Context,
+    @ApplicationContext context: Context,
     private val lockScreenStore: LockScreenStore,
     private val lockScreenConfig: LockScreenConfig,
     private val encryptionDecryptionService: EncryptionDecryptionService,
     private val secretKeyRepository: SecretKeyRepository,
     @AppCoroutineScope
-    private val coroutineScope: CoroutineScope,
+    coroutineScope: CoroutineScope,
 ) : BiometricAuthenticatorManager {
     private val callbacks = CopyOnWriteArrayList<BiometricAuthenticator.Callback>()
     private val biometricManager = BiometricManager.from(context)
-    private val keyguardManager: KeyguardManager = context.getSystemService()!!
+    private val keyguardManager = context.getSystemService<KeyguardManager>() as KeyguardManager
 
     /**
      * Returns true if a weak biometric method (i.e.: some face or iris unlock implementations) can be used.

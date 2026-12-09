@@ -43,6 +43,8 @@ class DefaultPinnedMessagesBannerFormatter(
     private val sp: StringProvider,
     private val permalinkParser: PermalinkParser,
 ) : PinnedMessagesBannerFormatter {
+    // EventContent has many subtypes, all the other ones are rendered as unsupported events
+    @Suppress("ElseCaseInsteadOfExhaustiveWhen")
     override fun format(event: EventTimelineItem): CharSequence {
         return when (val content = event.content) {
             is MessageContent -> processMessageContents(event, content)
@@ -56,7 +58,7 @@ class DefaultPinnedMessagesBannerFormatter(
             is PollContent -> {
                 content.question.prefixWith(CommonStrings.a11y_poll)
             }
-            RedactedContent -> {
+            is RedactedContent -> {
                 sp.getString(CommonStrings.common_message_removed)
             }
             else -> {

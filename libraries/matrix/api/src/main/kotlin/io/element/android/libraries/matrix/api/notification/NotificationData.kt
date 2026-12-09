@@ -38,6 +38,8 @@ data class NotificationData(
     val content: NotificationContent,
     val hasMention: Boolean,
     val roomJoinRule: JoinRule?,
+    // true if the current user is allowed to send messages in the room
+    val canSendMessage: Boolean,
 ) {
     fun getDisambiguatedDisplayName(userId: UserId): String = when {
         senderDisplayName.isNullOrBlank() -> userId.value
@@ -89,6 +91,8 @@ sealed interface NotificationContent {
             val senderId: UserId,
             val question: String,
         ) : MessageLike
+
+        data object Beacon : MessageLike
     }
 
     sealed interface StateEvent : NotificationContent {
@@ -116,6 +120,7 @@ sealed interface NotificationContent {
         data class RoomTopic(val topic: String) : StateEvent
         data object SpaceChild : StateEvent
         data object SpaceParent : StateEvent
+        data class BeaconInfo(val senderId: UserId) : StateEvent
     }
 
     data class Invite(

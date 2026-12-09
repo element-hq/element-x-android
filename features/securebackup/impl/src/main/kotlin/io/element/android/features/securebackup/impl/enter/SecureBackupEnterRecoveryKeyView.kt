@@ -41,7 +41,7 @@ fun SecureBackupEnterRecoveryKeyView(
         progressDialog = { },
         errorTitle = { stringResource(id = R.string.screen_recovery_key_confirm_error_title) },
         errorMessage = { stringResource(id = R.string.screen_recovery_key_confirm_error_content) },
-        onErrorDismiss = { state.eventSink(SecureBackupEnterRecoveryKeyEvents.ClearDialog) },
+        onErrorDismiss = { state.eventSink(SecureBackupEnterRecoveryKeyEvent.ClearDialog) },
     )
 
     FlowStepPage(
@@ -67,14 +67,13 @@ private fun Content(
             .padding(top = 52.dp, bottom = 32.dp),
         state = state.recoveryKeyViewState,
         onClick = null,
-        onChange = {
-            state.eventSink.invoke(SecureBackupEnterRecoveryKeyEvents.OnRecoveryKeyChange(it))
-        },
+        recoveryKey = state.recoveryKey,
+        recoveryKeyInputTransformation = state.recoveryKeyInputTransformation,
         onSubmit = {
-            state.eventSink.invoke(SecureBackupEnterRecoveryKeyEvents.Submit)
+            state.eventSink.invoke(SecureBackupEnterRecoveryKeyEvent.Submit)
         },
         toggleRecoveryKeyVisibility = {
-            state.eventSink(SecureBackupEnterRecoveryKeyEvents.ChangeRecoveryKeyFieldContentsVisibility(it))
+            state.eventSink(SecureBackupEnterRecoveryKeyEvent.ChangeRecoveryKeyFieldContentsVisibility(it))
         }
     )
 }
@@ -89,7 +88,7 @@ private fun ColumnScope.Buttons(
         showProgress = state.submitAction.isLoading(),
         modifier = Modifier.fillMaxWidth(),
         onClick = {
-            state.eventSink.invoke(SecureBackupEnterRecoveryKeyEvents.Submit)
+            state.eventSink.invoke(SecureBackupEnterRecoveryKeyEvent.Submit)
         }
     )
 }
@@ -97,7 +96,7 @@ private fun ColumnScope.Buttons(
 @PreviewsDayNight
 @Composable
 internal fun SecureBackupEnterRecoveryKeyViewPreview(
-    @PreviewParameter(SecureBackupEnterRecoveryKeyStateProvider::class) state: SecureBackupEnterRecoveryKeyState
+    @PreviewParameter(SecureBackupEnterRecoveryKeyStatePreviewParam::class) state: SecureBackupEnterRecoveryKeyState
 ) = ElementPreview {
     SecureBackupEnterRecoveryKeyView(
         state = state,

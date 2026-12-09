@@ -19,6 +19,7 @@ import io.element.android.libraries.matrix.api.verification.VerificationEmoji
 import io.element.android.libraries.matrix.api.verification.VerificationFlowState
 import io.element.android.libraries.matrix.api.verification.VerificationRequest
 import io.element.android.libraries.matrix.impl.util.cancelAndDestroy
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -53,10 +54,12 @@ class RustSessionVerificationService(
     private val client: Client,
     isSyncServiceReady: Flow<Boolean>,
     private val sessionCoroutineScope: CoroutineScope,
+    private val sessionDispatcher: CoroutineDispatcher,
 ) : SessionVerificationService, SessionVerificationControllerDelegate {
     private var currentVerificationRequest: VerificationRequest? = null
 
     private val encryptionService: Encryption = client.encryption()
+    @Volatile
     private lateinit var verificationController: SessionVerificationController
 
     private val _verificationFlowState = MutableStateFlow<VerificationFlowState>(VerificationFlowState.Initial)
@@ -114,6 +117,7 @@ class RustSessionVerificationService(
     private var listener: SessionVerificationServiceListener? = null
 
     private val initializationMutex = Mutex()
+    private val isDestroyed = AtomicBoolean(false)
 
     init {
         // Instantiate the verification controller when possible, this is needed to get incoming verification requests
@@ -167,7 +171,7 @@ class RustSessionVerificationService(
         runCatchingExceptions {
             // Ensure the block cannot be cancelled, else if the Rust SDK emit a new state during the API execution,
             // the state machine may cancel the api call.
-            withContext(NonCancellable) {
+            withContext(NonCancellable + sessionDispatcher) {
                 block()
             }
         }.onFailure {
@@ -238,18 +242,23 @@ class RustSessionVerificationService(
         currentVerificationRequest = null
         if (canVerify.value && cancelAnyPendingVerificationAttempt) {
             // Cancel any pending verification attempt
-            tryOrNull { verificationController.cancelVerification() }
+            tryOrNull { withContext(sessionDispatcher) { verificationController.cancelVerification() } }
         }
         _verificationFlowState.value = VerificationFlowState.Initial
     }
 
     fun destroy() {
         Timber.d("Destroying RustSessionVerificationService")
+        // Must be set before checking whether the controller exists, see `ensureEncryptionIsInitialized()`
+        isDestroyed.set(true)
+        listener = null
         verificationStateListenerTaskHandle.cancelAndDestroy()
         recoveryStateListenerTaskHandle.cancelAndDestroy()
         if (this::verificationController.isInitialized) {
             verificationController.setDelegate(null)
+            verificationController.destroy()
         }
+        encryptionService.destroy()
     }
 
     private fun updateVerificationStatus() {
@@ -266,11 +275,22 @@ class RustSessionVerificationService(
             if (!isInitialized.get()) {
                 encryptionService.waitForE2eeInitializationTasks()
                 isInitialized.set(true)
+                // Also update the state, because update may have been ignored by VerificationStateListener.onUpdate
+                // If we do not do that the FTUE is stuck on blank screen.
+                updateVerificationStatus()
             }
 
             if (!this::verificationController.isInitialized) {
                 verificationController = client.getSessionVerificationController()
                 verificationController.setDelegate(this)
+
+                // `destroy()` may have run while the controller was being created, in which case it didn't see it.
+                // `destroy()` sets the flag before checking for the controller, and the controller is assigned before
+                // checking the flag here, so at least one of them destroys it.
+                if (isDestroyed.get() && !verificationController.uniffiIsDestroyed) {
+                    verificationController.setDelegate(null)
+                    verificationController.destroy()
+                }
             }
         }
     }

@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import io.element.android.features.enterprise.api.SessionEnterpriseService
 import io.element.android.features.securityandprivacy.api.SecurityAndPrivacyPermissions
 import io.element.android.features.securityandprivacy.api.securityAndPrivacyPermissions
 import io.element.android.features.securityandprivacy.impl.SecurityAndPrivacyNavigator
@@ -63,6 +64,7 @@ class SecurityAndPrivacyPresenter(
     private val matrixClient: MatrixClient,
     private val room: JoinedRoom,
     private val featureFlagService: FeatureFlagService,
+    private val sessionEnterpriseService: SessionEnterpriseService,
 ) : Presenter<SecurityAndPrivacyState> {
     @AssistedFactory
     interface Factory {
@@ -82,6 +84,14 @@ class SecurityAndPrivacyPresenter(
         val saveAction = remember { mutableStateOf<AsyncAction<Unit>>(AsyncAction.Uninitialized) }
         val homeserverName = remember { matrixClient.userIdServerName() }
         val roomInfo by room.roomInfoFlow.collectAsState()
+
+        val isEncryptionDisabledByHomeserver by produceState(false) {
+            value = sessionEnterpriseService.isEncryptionDisabledByHomeserver()
+        }
+
+        val arePublicRoomsDisabledByHomeserver by produceState(false) {
+            value = sessionEnterpriseService.arePublicRoomsDisabledByHomeserver()
+        }
 
         val savedIsVisibleInRoomDirectory = remember { mutableStateOf<AsyncData<Boolean>>(AsyncData.Uninitialized) }
         LaunchedEffect(Unit) {
@@ -182,7 +192,9 @@ class SecurityAndPrivacyPresenter(
                 SecurityAndPrivacyEvent.ToggleRoomVisibility -> {
                     editedVisibleInRoomDirectory = when (val edited = editedVisibleInRoomDirectory) {
                         is AsyncData.Success -> AsyncData.Success(!edited.data)
-                        else -> edited
+                        AsyncData.Uninitialized,
+                        is AsyncData.Loading,
+                        is AsyncData.Failure -> edited
                     }
                 }
                 SecurityAndPrivacyEvent.EditRoomAddress -> navigator.openEditRoomAddress()
@@ -247,6 +259,8 @@ class SecurityAndPrivacyPresenter(
             isSpace = roomInfo.isSpace,
             selectableJoinedSpaces = selectableJoinedSpaces,
             spaceSelectionMode = spaceSelectionMode,
+            isEncryptionDisabledByHomeserver = isEncryptionDisabledByHomeserver,
+            arePublicRoomsDisabledByHomeserver = arePublicRoomsDisabledByHomeserver,
             eventSink = ::handleEvent,
         )
 
@@ -326,7 +340,9 @@ class SecurityAndPrivacyPresenter(
         val initialSelection = when (val currentRoomAccess = editedRoomAccess.value) {
             is SecurityAndPrivacyRoomAccess.SpaceMember -> currentRoomAccess.spaceIds
             is SecurityAndPrivacyRoomAccess.AskToJoinWithSpaceMember -> currentRoomAccess.spaceIds
-            else -> savedAccess.spaceIds()
+            SecurityAndPrivacyRoomAccess.InviteOnly,
+            SecurityAndPrivacyRoomAccess.AskToJoin,
+            SecurityAndPrivacyRoomAccess.Anyone -> savedAccess.spaceIds()
         }
         spaceSelectionStateHolder.update { state ->
             state.copy(selectedSpaceIds = initialSelection, completion = SpaceSelectionState.Completion.Initial)
@@ -416,7 +432,8 @@ class SecurityAndPrivacyPresenter(
                     SecurityAndPrivacyRoomAccess.AskToJoin,
                     is SecurityAndPrivacyRoomAccess.AskToJoinWithSpaceMember,
                     SecurityAndPrivacyRoomAccess.Anyone -> editedSettings.isVisibleInRoomDirectory.dataOrNull()
-                    else -> false
+                    SecurityAndPrivacyRoomAccess.InviteOnly,
+                    is SecurityAndPrivacyRoomAccess.SpaceMember -> false
                 }
                 val savedIsVisibleInRoomDirectory = savedSettings.isVisibleInRoomDirectory.dataOrNull()
                 if (editedIsVisibleInRoomDirectory != null && editedIsVisibleInRoomDirectory != savedIsVisibleInRoomDirectory) {

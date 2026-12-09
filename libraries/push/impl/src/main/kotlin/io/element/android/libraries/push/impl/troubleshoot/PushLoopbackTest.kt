@@ -20,6 +20,7 @@ import io.element.android.libraries.troubleshoot.api.test.NotificationTroublesho
 import io.element.android.libraries.troubleshoot.api.test.NotificationTroubleshootTestState
 import io.element.android.services.toolbox.api.strings.StringProvider
 import io.element.android.services.toolbox.api.systemclock.SystemClock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
@@ -62,6 +63,15 @@ class PushLoopbackTest(
             )
             job.cancel()
             return
+        } catch (_: PushGatewayFailure.RateLimited) {
+            delegate.updateState(
+                description = stringProvider.getString(R.string.troubleshoot_notifications_test_push_loop_back_failure_rate_limit),
+                status = NotificationTroubleshootTestState.Status.Failure()
+            )
+            job.cancel()
+            return
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Timber.e(e, "Failed to test push")
             delegate.updateState(
@@ -79,7 +89,8 @@ class PushLoopbackTest(
             job.cancel()
             return
         }
-        @Suppress("RunCatchingNotAllowed")
+        // The TimeoutCancellationException thrown by withTimeout is expected to be caught here.
+        @Suppress("RunCatchingNotAllowed", "SuspendFunSwallowedCancellation")
         runCatching {
             withTimeout(10.seconds) {
                 completable.await()

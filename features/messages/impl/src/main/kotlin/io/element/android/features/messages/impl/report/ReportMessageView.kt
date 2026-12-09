@@ -20,8 +20,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -43,7 +43,6 @@ import io.element.android.libraries.designsystem.theme.components.TextField
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
 import io.element.android.libraries.ui.strings.CommonStrings
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportMessageView(
     state: ReportMessageState,
@@ -84,10 +83,9 @@ fun ReportMessageView(
 
             TextField(
                 label = stringResource(R.string.screen_report_content_hint),
-                value = state.reason,
-                onValueChange = { state.eventSink(ReportMessageEvent.UpdateReason(it)) },
+                state = state.reason,
                 placeholder = stringResource(R.string.screen_report_content_hint),
-                minLines = 3,
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
                 enabled = !isSending,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -122,7 +120,7 @@ fun ReportMessageView(
 
             Button(
                 text = stringResource(CommonStrings.action_send),
-                enabled = state.reason.isNotBlank() && !isSending,
+                enabled = state.reason.text.isNotBlank() && !isSending,
                 showProgress = isSending,
                 onClick = {
                     focusManager.clearFocus(force = true)
@@ -138,7 +136,7 @@ fun ReportMessageView(
 
 @PreviewsDayNight
 @Composable
-internal fun ReportMessageViewPreview(@PreviewParameter(ReportMessageStateProvider::class) state: ReportMessageState) = ElementPreview {
+internal fun ReportMessageViewPreview(@PreviewParameter(ReportMessageStatePreviewParam::class) state: ReportMessageState) = ElementPreview {
     ReportMessageView(
         onBackClick = {},
         state = state,

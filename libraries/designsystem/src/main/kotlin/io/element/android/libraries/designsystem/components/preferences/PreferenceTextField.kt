@@ -42,7 +42,7 @@ fun PreferenceTextField(
 
     ListItem(
         modifier = modifier,
-        headlineContent = { Text(headline) },
+        content = { Text(headline) },
         supportingContent = valueToDisplay?.let { @Composable { Text(it) } },
         trailingContent = trailingContent,
         style = style,
@@ -53,8 +53,8 @@ fun PreferenceTextField(
     if (displayTextFieldDialog) {
         TextFieldDialog(
             title = headline,
-            onSubmit = {
-                onChange(it.takeIf { it.isNotBlank() })
+            onSubmit = { newValue ->
+                onChange(newValue.takeIf { it.isNotBlank() })
                 displayTextFieldDialog = false
             },
             onDismissRequest = { displayTextFieldDialog = false },
