@@ -34,10 +34,10 @@ class DefaultIsPlayServiceAvailable(
         val apiAvailability = GoogleApiAvailabilityLight.getInstance()
         val resultCode = apiAvailability.isGooglePlayServicesAvailable(context)
         return if (resultCode == ConnectionResult.SUCCESS) {
-            Timber.d("Google Play Services is available")
+            Timber.i("Google Play Services is available")
             true
         } else {
-            Timber.w("Google Play Services is not available")
+            Timber.w("Google Play Services is not available, result code: $resultCode")
             false
         }
     }
