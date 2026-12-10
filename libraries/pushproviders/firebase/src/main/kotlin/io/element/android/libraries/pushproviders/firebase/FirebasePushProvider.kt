@@ -17,7 +17,11 @@ import io.element.android.libraries.pushproviders.api.Config
 import io.element.android.libraries.pushproviders.api.Distributor
 import io.element.android.libraries.pushproviders.api.PushProvider
 import io.element.android.libraries.pushproviders.api.PusherSubscriber
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
+import kotlin.time.Duration.Companion.seconds
 
 private val loggerTag = LoggerTag("FirebasePushProvider", LoggerTag.PushLoggerTag)
 
@@ -41,7 +45,7 @@ class FirebasePushProvider(
     }
 
     override suspend fun registerWith(matrixClient: MatrixClient, distributor: Distributor): Result<Unit> {
-        val pushKey = firebaseStore.getInstallationId() ?: return Result.failure<Unit>(
+        val pushKey = firebaseStore.getInstallationId() ?: requestInstallationId() ?: return Result.failure<Unit>(
             IllegalStateException(
                 "Unable to register pusher, Firebase token is not known."
             )
@@ -53,6 +57,27 @@ class FirebasePushProvider(
             pushKey = pushKey,
             gateway = firebaseGatewayProvider.getFirebaseGateway(),
         )
+    }
+
+    /**
+     * Firebase only delivers the installation id through [VectorFirebaseMessagingService.onRegistered].
+     * If that callback was missed, nothing would ever store it, so ask Firebase to register again:
+     * [RegisterFirebaseSession] always triggers [VectorFirebaseMessagingService.onRegistered] with the current installation id.
+     */
+    private suspend fun requestInstallationId(): String? {
+        Timber.tag(loggerTag.value).w("Firebase installation id is not known, requesting it")
+        return registerFirebaseSession()
+            .map {
+                withTimeoutOrNull(INSTALLATION_ID_TIMEOUT) {
+                    firebaseStore.fcmInstallationIdFlow().filterNotNull().firstOrNull()
+                }
+            }
+            .onSuccess { installationId ->
+                if (installationId == null) {
+                    Timber.tag(loggerTag.value).w("Firebase registered, but did not deliver an installation id in time")
+                }
+            }
+            .getOrNull()
     }
 
     override suspend fun getCurrentDistributorValue(sessionId: SessionId): String = firebaseDistributor.value
@@ -90,6 +115,7 @@ class FirebasePushProvider(
     }
 
     companion object {
+        private val INSTALLATION_ID_TIMEOUT = 30.seconds
         private val firebaseDistributor = Distributor("Firebase", "Firebase")
     }
 }

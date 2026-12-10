@@ -20,7 +20,6 @@ import io.element.android.libraries.pushproviders.api.PusherSubscriber
 import io.element.android.tests.testutils.lambda.lambdaRecorder
 import io.element.android.tests.testutils.lambda.value
 import kotlinx.coroutines.test.runTest
-import org.junit.Ignore
 import org.junit.Test
 
 class FirebasePushProviderTest {
@@ -76,11 +75,12 @@ class FirebasePushProviderTest {
     }
 
     @Test
-    fun `register ko no token`() = runTest {
+    fun `register ko no token, Firebase registration fails`() = runTest {
         val firebasePushProvider = createFirebasePushProvider(
             firebaseStore = InMemoryFirebaseStore(
                 installationId = null
             ),
+            registerFirebaseSession = FakeRegisterFirebaseSession { Result.failure(AN_EXCEPTION) },
             pusherSubscriber = FakePusherSubscriber(
                 registerPusherResult = { _, _, _ -> Result.success(Unit) }
             )
@@ -89,7 +89,21 @@ class FirebasePushProviderTest {
         assertThat(result.isFailure).isTrue()
     }
 
-    @Ignore("Pusher registration fails forever when the Firebase installation id was never delivered — passes with the fix in this PR")
+    @Test
+    fun `register ko no token, Firebase does not deliver the installation id`() = runTest {
+        val firebasePushProvider = createFirebasePushProvider(
+            firebaseStore = InMemoryFirebaseStore(
+                installationId = null
+            ),
+            registerFirebaseSession = FakeRegisterFirebaseSession { Result.success(Unit) },
+            pusherSubscriber = FakePusherSubscriber(
+                registerPusherResult = { _, _, _ -> Result.success(Unit) }
+            )
+        )
+        val result = firebasePushProvider.registerWith(FakeMatrixClient(), Distributor("value", "Name"))
+        assertThat(result.isFailure).isTrue()
+    }
+
     @Test
     fun `register asks Firebase for the installation id when it is not known`() = runTest {
         val firebaseStore = InMemoryFirebaseStore(installationId = null)
