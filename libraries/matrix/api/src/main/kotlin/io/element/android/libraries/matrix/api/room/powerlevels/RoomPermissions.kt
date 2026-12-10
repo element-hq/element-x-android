@@ -187,11 +187,13 @@ fun <T> BaseRoom.permissionsFlow(default: T, block: (RoomPermissions) -> T): Flo
         .map { info ->
             // If the user is a privileged creator, we return a constant hashcode to avoid recomputing permissions
             // each time the power levels change (as they have all permissions).
-            if (info.privilegedCreatorRole && info.creators.contains(sessionId)) {
+            val powerLevelsKey = if (info.privilegedCreatorRole && info.creators.contains(sessionId)) {
                 Long.MAX_VALUE
             } else {
                 info.roomPowerLevels?.hashCode() ?: 0L
             }
+            // Also recompute when the encryption state changes, since it affects which event type is checked to send messages.
+            powerLevelsKey to info.isEncrypted
         }
         .distinctUntilChanged()
         .map {

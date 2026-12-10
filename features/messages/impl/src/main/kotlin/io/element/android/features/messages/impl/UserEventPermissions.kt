@@ -8,8 +8,12 @@
 
 package io.element.android.features.messages.impl
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import io.element.android.libraries.matrix.api.room.BaseRoom
 import io.element.android.libraries.matrix.api.room.MessageEventType
 import io.element.android.libraries.matrix.api.room.powerlevels.RoomPermissions
+import io.element.android.libraries.matrix.api.room.powerlevels.permissionsAsState
 
 /**
  * Represents the permissions a user has in a room.
@@ -33,11 +37,29 @@ data class UserEventPermissions(
     }
 }
 
-fun RoomPermissions.userEventPermissions(): UserEventPermissions {
+/**
+ * Observe the [UserEventPermissions] of the current user in the room.
+ * They are updated when the power levels or the encryption state of the room change.
+ */
+@Composable
+fun BaseRoom.userEventPermissionsAsState(): State<UserEventPermissions> {
+    return permissionsAsState(UserEventPermissions.DEFAULT) { perms ->
+        perms.userEventPermissions(isEncrypted = info().isEncrypted == true)
+    }
+}
+
+/**
+ * Compute the [UserEventPermissions] from the [RoomPermissions].
+ * @param isEncrypted whether the room is encrypted. In encrypted rooms messages are sent as `m.room.encrypted`,
+ * which is the only event type the homeserver checks the power level of.
+ */
+private fun RoomPermissions.userEventPermissions(isEncrypted: Boolean): UserEventPermissions {
     return UserEventPermissions(
         canRedactOwn = canOwnUserRedactOwn(),
         canRedactOther = canOwnUserRedactOther(),
-        canSendMessage = canOwnUserSendMessage(MessageEventType.RoomMessage),
+        canSendMessage = canOwnUserSendMessage(
+            if (isEncrypted) MessageEventType.RoomEncrypted else MessageEventType.RoomMessage
+        ),
         canSendReaction = canOwnUserSendMessage(MessageEventType.Reaction),
         canPinUnpin = canOwnUserPinUnpin()
     )
