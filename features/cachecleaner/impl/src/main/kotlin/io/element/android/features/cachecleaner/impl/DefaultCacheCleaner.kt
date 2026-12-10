@@ -11,6 +11,7 @@ package io.element.android.features.cachecleaner.impl
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import io.element.android.features.cachecleaner.api.CacheCleaner
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.di.CacheDirectory
@@ -31,7 +32,7 @@ class DefaultCacheCleaner(
     @CacheDirectory private val cacheDir: File,
 ) : CacheCleaner {
     companion object {
-        val SUBDIRS_TO_CLEANUP = listOf("temp/media", "temp/voice")
+        val SUBDIRS_TO_CLEANUP = listOf("temp/media", "temp/voice", OutgoingFiles.CACHE_PATH)
     }
 
     override fun clearCache() {

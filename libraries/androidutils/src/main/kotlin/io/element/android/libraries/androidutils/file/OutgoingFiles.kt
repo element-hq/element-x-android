@@ -25,8 +25,13 @@ class OutgoingFiles(
 ) {
     /** A fresh directory whose contents are deleted together. */
     fun newDirectory(): TempDirectory {
-        val root = File(cacheDirectory, OUTGOING_PATH)
+        val root = File(cacheDirectory, CACHE_PATH)
         return TempDirectory(File(root, UUID.randomUUID().toString()))
+    }
+
+    companion object {
+        /** Where every outgoing file lives, relative to the cache directory. The cache cleaner wipes it at startup. */
+        const val CACHE_PATH = "temp/outgoing"
     }
 }
 
@@ -56,5 +61,3 @@ class TempDirectory internal constructor(
         directory.deleteRecursively()
     }
 }
-
-private const val OUTGOING_PATH = "temp/outgoing"
