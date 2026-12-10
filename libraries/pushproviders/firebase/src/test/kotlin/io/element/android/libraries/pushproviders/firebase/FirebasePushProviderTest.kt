@@ -19,6 +19,10 @@ import io.element.android.libraries.pushproviders.api.Distributor
 import io.element.android.libraries.pushproviders.api.PusherSubscriber
 import io.element.android.tests.testutils.lambda.lambdaRecorder
 import io.element.android.tests.testutils.lambda.value
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -127,6 +131,45 @@ class FirebasePushProviderTest {
         registerPusherResultLambda.assertions()
             .isCalledOnce()
             .with(value(matrixClient), value("aToken"), value(A_FIREBASE_GATEWAY))
+    }
+
+    @Test
+    fun `register ko no token, Firebase registration does not complete`() = runTest {
+        val firebasePushProvider = createFirebasePushProvider(
+            firebaseStore = InMemoryFirebaseStore(
+                installationId = null
+            ),
+            registerFirebaseSession = { awaitCancellation() },
+        )
+        val result = firebasePushProvider.registerWith(FakeMatrixClient(), Distributor("value", "Name"))
+        assertThat(result.isFailure).isTrue()
+        assertThat(currentTime).isEqualTo(15_000)
+    }
+
+    @Test
+    fun `concurrent registrations ask Firebase for the installation id only once`() = runTest {
+        val firebaseStore = InMemoryFirebaseStore(installationId = null)
+        var registerFirebaseSessionCount = 0
+        val registerPusherResultLambda = lambdaRecorder<MatrixClient, String, String, Result<Unit>> { _, _, _ -> Result.success(Unit) }
+        val firebasePushProvider = createFirebasePushProvider(
+            firebaseStore = firebaseStore,
+            registerFirebaseSession = {
+                registerFirebaseSessionCount++
+                delay(1_000)
+                // Firebase delivers the installation id through FirebaseMessagingService.onRegistered
+                firebaseStore.storeInstallationId("aToken")
+                Result.success(Unit)
+            },
+            pusherSubscriber = FakePusherSubscriber(
+                registerPusherResult = registerPusherResultLambda
+            )
+        )
+        val results = List(3) {
+            async { firebasePushProvider.registerWith(FakeMatrixClient(), Distributor("value", "Name")) }
+        }.map { it.await() }
+        assertThat(results).containsExactly(Result.success(Unit), Result.success(Unit), Result.success(Unit))
+        assertThat(registerFirebaseSessionCount).isEqualTo(1)
+        registerPusherResultLambda.assertions().isCalledExactly(3)
     }
 
     @Test

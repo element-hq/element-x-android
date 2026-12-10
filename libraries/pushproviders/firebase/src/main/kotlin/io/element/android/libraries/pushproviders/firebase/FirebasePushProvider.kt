@@ -10,6 +10,7 @@ package io.element.android.libraries.pushproviders.firebase
 
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoSet
+import dev.zacsweers.metro.SingleIn
 import io.element.android.libraries.core.log.logger.LoggerTag
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.core.SessionId
@@ -19,12 +20,15 @@ import io.element.android.libraries.pushproviders.api.PushProvider
 import io.element.android.libraries.pushproviders.api.PusherSubscriber
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import kotlin.time.Duration.Companion.seconds
 
 private val loggerTag = LoggerTag("FirebasePushProvider", LoggerTag.PushLoggerTag)
 
+@SingleIn(AppScope::class)
 @ContributesIntoSet(AppScope::class)
 class FirebasePushProvider(
     private val firebaseStore: FirebaseStore,
@@ -37,6 +41,8 @@ class FirebasePushProvider(
     override val index = FirebaseConfig.INDEX
     override val name = FirebaseConfig.NAME
     override val supportMultipleDistributors = false
+
+    private val requestInstallationIdMutex = Mutex()
 
     override fun getDistributors(): List<Distributor> {
         return listOfNotNull(
@@ -63,21 +69,25 @@ class FirebasePushProvider(
      * Firebase only delivers the installation id through [VectorFirebaseMessagingService.onRegistered].
      * If that callback was missed, nothing would ever store it, so ask Firebase to register again:
      * [RegisterFirebaseSession] always triggers [VectorFirebaseMessagingService.onRegistered] with the current installation id.
+     *
+     * Only one request is done at a time: when several sessions need the installation id, the first one asks Firebase
+     * and the others get the stored installation id, so Firebase is asked only once.
      */
-    private suspend fun requestInstallationId(): String? {
+    private suspend fun requestInstallationId(): String? = requestInstallationIdMutex.withLock {
+        // The installation id may have been received while waiting for the lock
+        firebaseStore.getInstallationId()?.let { return@withLock it }
         Timber.tag(loggerTag.value).w("Firebase installation id is not known, requesting it")
-        return registerFirebaseSession()
-            .map {
-                withTimeoutOrNull(INSTALLATION_ID_TIMEOUT) {
-                    firebaseStore.fcmInstallationIdFlow().filterNotNull().firstOrNull()
-                }
+        // The timeout covers both the registration and the reception of the installation id
+        withTimeoutOrNull(INSTALLATION_ID_TIMEOUT) {
+            registerFirebaseSession().fold(
+                onSuccess = { firebaseStore.fcmInstallationIdFlow().filterNotNull().firstOrNull() },
+                onFailure = { null },
+            )
+        }.also { installationId ->
+            if (installationId == null) {
+                Timber.tag(loggerTag.value).w("Unable to get the Firebase installation id")
             }
-            .onSuccess { installationId ->
-                if (installationId == null) {
-                    Timber.tag(loggerTag.value).w("Firebase registered, but did not deliver an installation id in time")
-                }
-            }
-            .getOrNull()
+        }
     }
 
     override suspend fun getCurrentDistributorValue(sessionId: SessionId): String = firebaseDistributor.value
@@ -115,7 +125,7 @@ class FirebasePushProvider(
     }
 
     companion object {
-        private val INSTALLATION_ID_TIMEOUT = 30.seconds
+        private val INSTALLATION_ID_TIMEOUT = 15.seconds
         private val firebaseDistributor = Distributor("Firebase", "Firebase")
     }
 }
