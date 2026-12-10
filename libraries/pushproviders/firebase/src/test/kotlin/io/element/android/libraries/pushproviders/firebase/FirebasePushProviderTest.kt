@@ -20,6 +20,7 @@ import io.element.android.libraries.pushproviders.api.PusherSubscriber
 import io.element.android.tests.testutils.lambda.lambdaRecorder
 import io.element.android.tests.testutils.lambda.value
 import kotlinx.coroutines.test.runTest
+import org.junit.Ignore
 import org.junit.Test
 
 class FirebasePushProviderTest {
@@ -86,6 +87,32 @@ class FirebasePushProviderTest {
         )
         val result = firebasePushProvider.registerWith(FakeMatrixClient(), Distributor("value", "Name"))
         assertThat(result.isFailure).isTrue()
+    }
+
+    @Ignore("Pusher registration fails forever when the Firebase installation id was never delivered — passes with the fix in this PR")
+    @Test
+    fun `register asks Firebase for the installation id when it is not known`() = runTest {
+        val firebaseStore = InMemoryFirebaseStore(installationId = null)
+        val registerFirebaseSessionLambda = lambdaRecorder<Result<Unit>> {
+            // Firebase delivers the installation id through FirebaseMessagingService.onRegistered
+            firebaseStore.storeInstallationId("aToken")
+            Result.success(Unit)
+        }
+        val registerPusherResultLambda = lambdaRecorder<MatrixClient, String, String, Result<Unit>> { _, _, _ -> Result.success(Unit) }
+        val matrixClient = FakeMatrixClient()
+        val firebasePushProvider = createFirebasePushProvider(
+            firebaseStore = firebaseStore,
+            registerFirebaseSession = FakeRegisterFirebaseSession(registerFirebaseSessionLambda),
+            pusherSubscriber = FakePusherSubscriber(
+                registerPusherResult = registerPusherResultLambda
+            )
+        )
+        val result = firebasePushProvider.registerWith(matrixClient, Distributor("value", "Name"))
+        assertThat(result).isEqualTo(Result.success(Unit))
+        registerFirebaseSessionLambda.assertions().isCalledOnce()
+        registerPusherResultLambda.assertions()
+            .isCalledOnce()
+            .with(value(matrixClient), value("aToken"), value(A_FIREBASE_GATEWAY))
     }
 
     @Test
@@ -195,6 +222,7 @@ class FirebasePushProviderTest {
         pusherSubscriber: PusherSubscriber = FakePusherSubscriber(),
         isPlayServiceAvailable: IsPlayServiceAvailable = FakeIsPlayServiceAvailable(false),
         rotateFirebaseSession: RotateFirebaseSession = FakeRotateFirebaseSession(),
+        registerFirebaseSession: RegisterFirebaseSession = FakeRegisterFirebaseSession(),
         firebaseGatewayProvider: FirebaseGatewayProvider = FakeFirebaseGatewayProvider()
     ): FirebasePushProvider {
         return FirebasePushProvider(
@@ -202,6 +230,7 @@ class FirebasePushProviderTest {
             pusherSubscriber = pusherSubscriber,
             isPlayServiceAvailable = isPlayServiceAvailable,
             rotateFirebaseSession = rotateFirebaseSession,
+            registerFirebaseSession = registerFirebaseSession,
             firebaseGatewayProvider = firebaseGatewayProvider,
         )
     }

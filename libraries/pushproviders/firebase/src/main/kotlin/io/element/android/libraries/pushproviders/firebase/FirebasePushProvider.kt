@@ -27,6 +27,7 @@ class FirebasePushProvider(
     private val pusherSubscriber: PusherSubscriber,
     private val isPlayServiceAvailable: IsPlayServiceAvailable,
     private val rotateFirebaseSession: RotateFirebaseSession,
+    private val registerFirebaseSession: RegisterFirebaseSession,
     private val firebaseGatewayProvider: FirebaseGatewayProvider,
 ) : PushProvider {
     override val index = FirebaseConfig.INDEX
