@@ -49,7 +49,7 @@ maplibre-compose = "0.20.0"
 dependencyAnalysis = "3.21.0"
 
 # DI
-metro = "1.6.0"
+metro = "1.6.1"
 
 # Auto service
 autoservice = "1.1.1"
