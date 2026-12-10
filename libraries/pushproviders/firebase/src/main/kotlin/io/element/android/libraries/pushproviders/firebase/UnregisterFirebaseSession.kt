@@ -12,6 +12,7 @@ import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import io.element.android.libraries.core.extensions.flatMap
 import io.element.android.libraries.pushproviders.firebase.util.runFirebaseTask
 import timber.log.Timber
 
@@ -28,13 +29,15 @@ class DefaultUnregisterFirebaseSession(
 ) : UnregisterFirebaseSession {
     override suspend operator fun invoke(): Result<Unit> {
         // 'app should always check the device for a compatible Google Play services APK before accessing Google Play services features'
-        isPlayServiceAvailable.checkAvailableOrThrow()
-        return runFirebaseTask {
-            // Unregister the device from Firebase Messaging
-            FirebaseMessaging.getInstance().unregister()
-                // Also delete the existing installation id from Firebase
-                .continueWithTask { FirebaseInstallations.getInstance().delete() }
-        }
+        return isPlayServiceAvailable.checkAvailable()
+            .flatMap {
+                runFirebaseTask {
+                    // Unregister the device from Firebase Messaging
+                    FirebaseMessaging.getInstance().unregister()
+                        // Also delete the existing installation id from Firebase
+                        .continueWithTask { FirebaseInstallations.getInstance().delete() }
+                }
+            }
             .onSuccess {
                 Timber.i("## unregisterFirebaseMessaging() : done")
             }

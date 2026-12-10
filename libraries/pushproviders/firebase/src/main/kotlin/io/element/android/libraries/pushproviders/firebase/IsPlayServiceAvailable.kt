@@ -20,9 +20,16 @@ interface IsPlayServiceAvailable {
     fun isAvailable(): Boolean
 }
 
-fun IsPlayServiceAvailable.checkAvailableOrThrow() {
-    if (!isAvailable()) {
-        throw Exception("No valid Google Play Services found. Cannot use FCM.").also(Timber::e)
+/**
+ * Return a success if Google Play Services is available, else a failure.
+ */
+fun IsPlayServiceAvailable.checkAvailable(): Result<Unit> {
+    return if (isAvailable()) {
+        Result.success(Unit)
+    } else {
+        Result.failure(
+            Exception("No valid Google Play Services found. Cannot use FCM.").also(Timber::e)
+        )
     }
 }
 
