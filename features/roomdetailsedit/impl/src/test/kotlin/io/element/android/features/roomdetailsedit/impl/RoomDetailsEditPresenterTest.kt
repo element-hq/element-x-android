@@ -11,6 +11,7 @@ import android.net.Uri
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import app.cash.turbine.ReceiveTurbine
 import com.google.common.truth.Truth.assertThat
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.core.mimetype.MimeTypes
@@ -50,6 +51,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.util.UUID
 
 @ExperimentalCoroutinesApi
 class RoomDetailsEditPresenterTest {
@@ -84,7 +86,8 @@ class RoomDetailsEditPresenterTest {
     private fun createRoomDetailsEditPresenter(
         room: JoinedRoom,
         permissionsPresenter: PermissionsPresenter = FakePermissionsPresenter(),
-        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter(),
+        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter {},
+        outgoingFiles: OutgoingFiles = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")),
         mediaOptimizationConfigProvider: FakeMediaOptimizationConfigProvider = FakeMediaOptimizationConfigProvider(),
     ): RoomDetailsEditPresenter {
         return RoomDetailsEditPresenter(
@@ -93,6 +96,7 @@ class RoomDetailsEditPresenterTest {
             mediaPreProcessor = fakeMediaPreProcessor,
             permissionsPresenterFactory = FakePermissionsPresenterFactory(permissionsPresenter),
             temporaryUriDeleter = temporaryUriDeleter,
+            outgoingFiles = outgoingFiles,
             mediaOptimizationConfigProvider = mediaOptimizationConfigProvider,
         )
     }
@@ -520,9 +524,11 @@ class RoomDetailsEditPresenterTest {
                     value(MimeTypes.Jpeg),
                     matching<ByteArray> { it.contentEquals(fakeFileContents) }
                 )
-                deleteCallback.assertions().isCalledExactly(2).withSequence(
+                // The last one is the picked file, released once it has been uploaded.
+                deleteCallback.assertions().isCalledExactly(3).withSequence(
                     listOf(value(null)),
                     listOf(value(roomAvatarUri)),
+                    listOf(value(anotherAvatarUri)),
                 )
             }
         } finally {

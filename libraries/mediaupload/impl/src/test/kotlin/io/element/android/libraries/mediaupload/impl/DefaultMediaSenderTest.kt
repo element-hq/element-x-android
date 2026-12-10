@@ -10,6 +10,7 @@ package io.element.android.libraries.mediaupload.impl
 
 import android.net.Uri
 import com.google.common.truth.Truth.assertThat
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.core.mimetype.MimeTypes
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.media.FileInfo
@@ -34,6 +35,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import java.io.File
+import java.util.UUID
 
 class DefaultMediaSenderTest : RobolectricTest() {
     private val mediaOptimizationConfig = MediaOptimizationConfig(
@@ -198,11 +200,13 @@ class DefaultMediaSenderTest : RobolectricTest() {
         preProcessor: MediaPreProcessor = FakeMediaPreProcessor(),
         room: JoinedRoom = FakeJoinedRoom(),
         timelineMode: Timeline.Mode = Timeline.Mode.Live,
+        outgoingFiles: OutgoingFiles = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")),
         mediaOptimizationConfigProvider: MediaOptimizationConfigProvider = MediaOptimizationConfigProvider { mediaOptimizationConfig },
     ) = DefaultMediaSender(
         preProcessor = preProcessor,
         room = room,
         timelineMode = timelineMode,
+        outgoingFiles = outgoingFiles,
         mediaOptimizationConfigProvider = mediaOptimizationConfigProvider,
     )
 }

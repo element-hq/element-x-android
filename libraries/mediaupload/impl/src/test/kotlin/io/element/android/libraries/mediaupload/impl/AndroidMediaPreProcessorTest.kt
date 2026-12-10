@@ -9,13 +9,12 @@
 package io.element.android.libraries.mediaupload.impl
 
 import android.content.Context
-import android.net.Uri
 import android.os.Build
 import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
-import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.core.mimetype.MimeTypes
 import io.element.android.libraries.matrix.api.media.AudioInfo
 import io.element.android.libraries.matrix.api.media.FileInfo
@@ -27,8 +26,6 @@ import io.element.android.libraries.mediaupload.api.MediaPreProcessor
 import io.element.android.libraries.mediaupload.api.MediaUploadInfo
 import io.element.android.libraries.preferences.api.store.VideoCompressionPreset
 import io.element.android.services.toolbox.test.sdk.FakeBuildVersionSdkIntProvider
-import io.element.android.tests.testutils.fake.FakeTemporaryUriDeleter
-import io.element.android.tests.testutils.lambda.lambdaRecorder
 import io.element.android.tests.testutils.robolectric.RobolectricTest
 import io.element.android.tests.testutils.testCoroutineDispatchers
 import kotlinx.coroutines.test.TestScope
@@ -38,6 +35,7 @@ import org.junit.Test
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.util.UUID
 import kotlin.time.Duration
 
 class AndroidMediaPreProcessorTest : RobolectricTest() {
@@ -83,26 +81,22 @@ class AndroidMediaPreProcessorTest : RobolectricTest() {
         asset: Asset,
         mediaOptimizationConfig: MediaOptimizationConfig,
         sdkIntVersion: Int = Build.VERSION_CODES.P,
-        deleteOriginal: Boolean = false,
         mimeType: String = asset.mimeType,
     ): MediaUploadInfo {
         val context = InstrumentationRegistry.getInstrumentation().context
-        val deleteCallback = lambdaRecorder<Uri?, Unit> {}
         val sut = createAndroidMediaPreProcessor(
             context = context,
             sdkIntVersion = sdkIntVersion,
-            temporaryUriDeleter = FakeTemporaryUriDeleter(deleteCallback),
         )
         val file = getFileFromAssets(context, asset.filename)
         val result = sut.process(
             uri = file.toUri(),
             mimeType = mimeType,
-            deleteOriginal = deleteOriginal,
+            into = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")).newDirectory(),
             mediaOptimizationConfig = mediaOptimizationConfig,
         )
         val data = result.getOrThrow()
         assertThat(data.file.path).endsWith(asset.filename)
-        deleteCallback.assertions().isCalledExactly(if (deleteOriginal) 0 else 1)
         return data
     }
 
@@ -236,7 +230,6 @@ class AndroidMediaPreProcessorTest : RobolectricTest() {
                 compressImages = false,
                 videoCompressionPreset = VideoCompressionPreset.STANDARD,
             ),
-            deleteOriginal = true,
         )
         val info = mediaUploadInfo as MediaUploadInfo.Image
         assertThat(info.thumbnailFile).isNotNull()
@@ -339,7 +332,6 @@ class AndroidMediaPreProcessorTest : RobolectricTest() {
                 compressImages = false,
                 videoCompressionPreset = VideoCompressionPreset.STANDARD,
             ),
-            deleteOriginal = true,
         )
         val info = mediaUploadInfo as MediaUploadInfo.Image
         assertThat(info.thumbnailFile).isNotNull()
@@ -536,7 +528,7 @@ class AndroidMediaPreProcessorTest : RobolectricTest() {
         val result = sut.process(
             uri = file.toUri(),
             mimeType = MimeTypes.PlainText,
-            deleteOriginal = false,
+            into = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")).newDirectory(),
             mediaOptimizationConfig = MediaOptimizationConfig(
                 compressImages = true,
                 videoCompressionPreset = VideoCompressionPreset.STANDARD,
@@ -551,14 +543,12 @@ class AndroidMediaPreProcessorTest : RobolectricTest() {
     private fun TestScope.createAndroidMediaPreProcessor(
         context: Context,
         sdkIntVersion: Int = Build.VERSION_CODES.P,
-        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter(),
     ) = AndroidMediaPreProcessor(
         context = context,
         thumbnailFactory = ThumbnailFactory(context, FakeBuildVersionSdkIntProvider(sdkIntVersion)),
-        imageCompressor = ImageCompressor(context, testCoroutineDispatchers()),
+        imageCompressor = ImageCompressor(testCoroutineDispatchers()),
         videoCompressor = VideoCompressor(context),
         coroutineDispatchers = testCoroutineDispatchers(),
-        temporaryUriDeleter = temporaryUriDeleter,
     )
 
     @Throws(IOException::class)

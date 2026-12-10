@@ -27,6 +27,7 @@ import androidx.core.net.toUri
 import dev.zacsweers.metro.Inject
 import io.element.android.features.roomdetailsedit.api.RoomDetailsEditPermissions
 import io.element.android.features.roomdetailsedit.api.roomDetailsEditPermissions
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.architecture.Presenter
@@ -51,6 +52,7 @@ class RoomDetailsEditPresenter(
     private val room: JoinedRoom,
     private val mediaPickerProvider: PickerProvider,
     private val mediaPreProcessor: MediaPreProcessor,
+    private val outgoingFiles: OutgoingFiles,
     private val temporaryUriDeleter: TemporaryUriDeleter,
     permissionsPresenterFactory: PermissionsPresenter.Factory,
     private val mediaOptimizationConfigProvider: MediaOptimizationConfigProvider,
@@ -224,15 +226,22 @@ class RoomDetailsEditPresenter(
     }
 
     private suspend fun updateAvatar(avatarUri: Uri?): Result<Unit> {
-        return runCatchingExceptions {
+        return runCatchingExceptions<Unit> {
             if (avatarUri != null) {
-                val preprocessed = mediaPreProcessor.process(
-                    uri = avatarUri,
-                    mimeType = MimeTypes.Jpeg,
-                    deleteOriginal = false,
-                    mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
-                ).getOrThrow()
-                room.updateAvatar(MimeTypes.Jpeg, preprocessed.file.readBytes()).getOrThrow()
+                val directory = outgoingFiles.newDirectory()
+                try {
+                    val preprocessed = mediaPreProcessor.process(
+                        uri = avatarUri,
+                        mimeType = MimeTypes.Jpeg,
+                        into = directory,
+                        mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
+                    ).getOrThrow()
+                    room.updateAvatar(MimeTypes.Jpeg, preprocessed.file.readBytes()).getOrThrow()
+                    // The picker made this one for us, so it is ours to clear away.
+                    temporaryUriDeleter.delete(avatarUri)
+                } finally {
+                    directory.delete()
+                }
             } else {
                 room.removeAvatar().getOrThrow()
             }
