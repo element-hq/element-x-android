@@ -29,6 +29,7 @@ class DefaultRegisterFirebaseSession(
         // 'app should always check the device for a compatible Google Play services APK before accessing Google Play services features'
         isPlayServiceAvailable.checkAvailableOrThrow()
         return runFirebaseTask { FirebaseMessaging.getInstance().register() }
+            .onSuccess { Timber.i("## registerFirebaseMessaging() : done, waiting for onRegistered") }
             .onFailure { Timber.e(it, "## registerFirebaseMessaging() : failed") }
             // Change return type from Void! to Unit
             .map {}

@@ -35,6 +35,9 @@ class DefaultUnregisterFirebaseSession(
                 // Also delete the existing installation id from Firebase
                 .continueWithTask { FirebaseInstallations.getInstance().delete() }
         }
+            .onSuccess {
+                Timber.i("## unregisterFirebaseMessaging() : done")
+            }
             .onFailure {
                 Timber.e(it, "## unregisterFirebaseMessaging() : failed")
             }
