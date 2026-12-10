@@ -925,6 +925,25 @@ class MessagesPresenterTest {
     }
 
     @Test
+    fun `present - permission to post is updated when the power levels change, even if the room info does not change`() = runTest {
+        val baseRoom = FakeBaseRoom(
+            roomPermissions = roomPermissions(canSendMessage = true),
+        )
+        val room = FakeJoinedRoom(
+            baseRoom = baseRoom,
+            typingNoticeResult = { Result.success(Unit) },
+        )
+        val presenter = createMessagesPresenter(joinedRoom = room)
+        presenter.testWithLifecycleOwner {
+            assertThat(consumeItemsUntilTimeout().last().userEventPermissions.canSendMessage).isTrue()
+            baseRoom.givenRoomPermissions(roomPermissions(canSendMessage = false))
+            assertThat(consumeItemsUntilTimeout().last().userEventPermissions.canSendMessage).isFalse()
+            baseRoom.givenRoomPermissions(roomPermissions(canSendMessage = true))
+            assertThat(consumeItemsUntilTimeout().last().userEventPermissions.canSendMessage).isTrue()
+        }
+    }
+
+    @Test
     fun `present - permission to redact own`() = runTest {
         val joinedRoom = FakeJoinedRoom(
             baseRoom = FakeBaseRoom(

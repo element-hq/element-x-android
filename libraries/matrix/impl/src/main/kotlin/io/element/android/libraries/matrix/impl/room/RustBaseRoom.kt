@@ -22,6 +22,7 @@ import io.element.android.libraries.matrix.api.room.RoomInfo
 import io.element.android.libraries.matrix.api.room.RoomMember
 import io.element.android.libraries.matrix.api.room.RoomMembersState
 import io.element.android.libraries.matrix.api.room.RoomMembershipObserver
+import io.element.android.libraries.matrix.api.room.StateEventType
 import io.element.android.libraries.matrix.api.room.draft.ComposerDraft
 import io.element.android.libraries.matrix.api.room.powerlevels.RoomPermissions
 import io.element.android.libraries.matrix.api.room.powerlevels.RoomPowerLevelsValues
@@ -39,14 +40,20 @@ import io.element.android.libraries.matrix.impl.timeline.toRustReceiptType
 import io.element.android.libraries.matrix.impl.util.mxCallbackFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withContext
 import org.matrix.rustcomponents.sdk.CallDeclineListener
+import org.matrix.rustcomponents.sdk.RoomStateEvent
+import org.matrix.rustcomponents.sdk.RoomStateEventsListener
 import org.matrix.rustcomponents.sdk.use
 import timber.log.Timber
 import uniffi.matrix_sdk_base.EncryptionState
@@ -80,6 +87,21 @@ class RustBaseRoom(
     override val roomInfoFlow: StateFlow<RoomInfo> = innerRoom.roomInfoUpdates(coroutineDispatchers)
         .map { roomInfoMapper.map(it) }
         .stateIn(roomCoroutineScope + coroutineDispatchers.io, started = SharingStarted.Lazily, initialValue = initialRoomInfo)
+
+    override val powerLevelsUpdates: Flow<Unit> = mxCallbackFlow {
+        innerRoom.subscribeToStateEvents(
+            StateEventType.RoomPowerLevels.map(),
+            object : RoomStateEventsListener {
+                override fun onUpdate(events: List<RoomStateEvent>) {
+                    trySend(Unit)
+                }
+            },
+        )
+    }
+        .buffer(Channel.CONFLATED)
+        .flowOn(coroutineDispatchers.io)
+        // Share a single SDK subscription between all the collectors
+        .shareIn(roomCoroutineScope, started = SharingStarted.WhileSubscribed())
 
     override fun predecessorRoom(): PredecessorRoom? {
         return runCatchingExceptions { innerRoom.predecessorRoom()?.map() }
