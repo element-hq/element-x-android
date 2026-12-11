@@ -8,11 +8,13 @@
 
 package io.element.android.features.messages.impl.attachments.preview
 
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +29,8 @@ import io.element.android.features.messages.impl.attachments.Attachment
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditor
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditorState
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEdits
+import io.element.android.features.messages.impl.attachments.preview.markup.AttachmentMarkupState
+import io.element.android.features.messages.impl.attachments.preview.markup.StrokeGeometry
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorPresenter
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorState
 import io.element.android.features.messages.impl.attachments.video.VideoCompressionPresetSelector
@@ -39,6 +43,7 @@ import io.element.android.libraries.core.coroutine.firstInstanceOf
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.core.mimetype.MimeTypes.isMimeTypeVideo
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
+import io.element.android.libraries.markup.MarkupState
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.permalink.PermalinkBuilder
 import io.element.android.libraries.matrix.api.timeline.Timeline
@@ -47,6 +52,7 @@ import io.element.android.libraries.mediaupload.api.MediaOptimizationConfigProvi
 import io.element.android.libraries.mediaupload.api.MediaSenderFactory
 import io.element.android.libraries.mediaupload.api.MediaUploadInfo
 import io.element.android.libraries.mediaupload.api.allFiles
+import io.element.android.libraries.mediaviewer.api.local.LocalMedia
 import io.element.android.libraries.preferences.api.store.VideoCompressionPreset
 import io.element.android.libraries.textcomposer.model.TextEditorState
 import io.element.android.libraries.textcomposer.model.rememberMarkdownTextEditorState
@@ -55,8 +61,10 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import java.io.File
 
@@ -101,7 +109,11 @@ class AttachmentsPreviewPresenter(
             mutableStateOf<SendActionState>(SendActionState.Idle)
         }
         var canEditImage by remember { mutableStateOf(false) }
-        var imageEditorState by remember { mutableStateOf<AttachmentImageEditorState?>(null) }
+        var editorSession by remember { mutableStateOf<EditorSession?>(null) }
+        // What the preview last reported as on screen, so an editor can hand over without a flicker.
+        var displayedUri by remember { mutableStateOf<Uri?>(null) }
+        // Outlives a markup session, so the picker resumes where it was left.
+        var markupColorFraction by remember { mutableFloatStateOf(DEFAULT_MARKUP_COLOR_FRACTION) }
         var isApplyingImageEdits by remember { mutableStateOf(false) }
         var displayImageEditError by remember { mutableStateOf(false) }
         var editedTempFiles by remember { mutableStateOf<Map<Int, File>>(emptyMap()) }
@@ -154,12 +166,12 @@ class AttachmentsPreviewPresenter(
 
         LaunchedEffect(
             mediaOptimizationSelectorStates,
-            imageEditorState,
+            editorSession,
             isApplyingImageEdits,
             editedAttachments,
         ) {
             if (mediaOptimizationSelectorStates.any { it.displayMediaSelectorViews == true } ||
-                imageEditorState != null ||
+                editorSession != null ||
                 isApplyingImageEdits
             ) {
                 // If any of the media optimization selectors are displayed, we don't want to pre-process the media yet
@@ -223,6 +235,76 @@ class AttachmentsPreviewPresenter(
                     displayFileTooLargeError = videoSizeEstimations.none { it.canUpload }
                 }
             }
+        }
+
+        fun applyEdits(edits: AttachmentImageEdits) {
+            // The export is asynchronous; the edits belong to the attachment that was open, not to
+            // whichever one the pager happens to be showing when it lands.
+            val index = currentIndex
+            val originalAttachment = attachments.getOrNull(index) as? Attachment.Media ?: return
+            val original = originalAttachment.localMedia
+            if (!edits.hasChanges) {
+                editedTempFiles[index]?.safeDelete()
+                editedTempFiles = editedTempFiles - index
+                attachmentsAndEdits = attachmentsAndEdits.toMutableList().also {
+                    it[index] = AttachmentAndEdits(originalAttachment, edits)
+                }.toImmutableList()
+                editorSession = null
+                resetPreparedMedia(sendActionState)
+                return
+            }
+            isApplyingImageEdits = true
+            displayImageEditError = false
+            coroutineScope.launch {
+                val result = withContext(dispatchers.io) {
+                    attachmentImageEditor.exportEdits(
+                        localMedia = original,
+                        edits = edits,
+                        sendAsFile = originalAttachment.sendAsFile,
+                    )
+                }
+                result.fold(
+                    onSuccess = { editedMedia ->
+                        editedTempFiles[index]?.safeDelete()
+                        editedTempFiles = editedTempFiles + (index to editedMedia.file)
+                        attachmentsAndEdits = attachmentsAndEdits.toMutableList().also {
+                            it[index] = AttachmentAndEdits(originalAttachment.copy(localMedia = editedMedia.localMedia), edits)
+                        }.toImmutableList()
+                        // Hand over only once the preview is showing the edited file: it keeps the
+                        // image it decoded before the edit on screen until the new one is ready.
+                        withTimeoutOrNull(MEDIA_HANDOVER_TIMEOUT) {
+                            snapshotFlow { displayedUri }.first { it == editedMedia.localMedia.uri }
+                        }
+                        editorSession = null
+                        resetPreparedMedia(sendActionState)
+                    },
+                    onFailure = {
+                        Timber.e(it, "Failed to apply image edits")
+                        // Leave the editor open so the work survives a retry.
+                        displayImageEditError = true
+                    }
+                )
+                isApplyingImageEdits = false
+            }
+        }
+
+        /** [build] returns null to stay shut, which leaves the pre-processing it would have replaced running. */
+        fun openEditor(build: suspend (LocalMedia, AttachmentImageEdits) -> EditorSession?) {
+            val media = (attachments.getOrNull(currentIndex) as? Attachment.Media)?.localMedia ?: return
+            if (!canEditImage && !media.info.canEditImage()) return
+            coroutineScope.launch {
+                val session = build(media, attachmentsAndEdits[currentIndex].edits) ?: return@launch
+                // Only now is a screen certain to open, so the preview's work can be dropped.
+                preprocessMediaJob?.cancel()
+                preprocessMediaJob = null
+                resetPreparedMedia(sendActionState)
+                editorSession = session
+            }
+        }
+
+        fun editCrop(transform: (AttachmentImageEdits) -> AttachmentImageEdits) {
+            val crop = editorSession as? EditorSession.Crop ?: return
+            editorSession = EditorSession.Crop(crop.state.copy(edits = transform(crop.state.edits)))
         }
 
         fun handleEvent(event: AttachmentsPreviewEvent) {
@@ -311,98 +393,65 @@ class AttachmentsPreviewPresenter(
                         SendActionState.Idle
                     }
                 }
-                AttachmentsPreviewEvent.OpenImageEditor -> {
-                    val currentLocalMedia = (attachments.getOrNull(currentIndex) as? Attachment.Media)?.localMedia ?: return
-                    val resolvedCanEditImage = canEditImage || currentLocalMedia.info.canEditImage()
-                    if (resolvedCanEditImage) {
-                        preprocessMediaJob?.cancel()
-                        preprocessMediaJob = null
-                        resetPreparedMedia(sendActionState)
-                        imageEditorState = AttachmentImageEditorState(
-                            localMedia = currentLocalMedia,
-                            edits = attachmentsAndEdits[currentIndex].edits,
+                AttachmentsPreviewEvent.OpenImageEditor -> openEditor { media, edits ->
+                    EditorSession.Crop(
+                        AttachmentImageEditorState(
+                            localMedia = media,
+                            edits = edits,
+                            imageSize = attachmentImageEditor.normalizedSize(media),
+                            // Only pay for a decode when there is ink to draw over the photo.
+                            image = if (edits.strokes.isEmpty()) null else attachmentImageEditor.renderOriginal(media),
                             previewDebug = false,
                         )
-                    }
+                    )
                 }
                 AttachmentsPreviewEvent.CloseImageEditor -> {
-                    imageEditorState = null
+                    editorSession = null
                 }
-                is AttachmentsPreviewEvent.UpdateImageCropRect -> {
-                    val pendingState = imageEditorState ?: return
-                    imageEditorState = pendingState.copy(
-                        edits = pendingState.edits.copy(cropRect = event.cropRect)
-                    )
-                }
-                AttachmentsPreviewEvent.RotateImageToTheLeft -> {
-                    val pendingState = imageEditorState ?: return
-                    imageEditorState = pendingState.copy(
-                        edits = pendingState.edits.rotateAntiClockwise()
-                    )
-                }
-                AttachmentsPreviewEvent.FlipImageHorizontally -> {
-                    val pendingState = imageEditorState ?: return
-                    imageEditorState = pendingState.copy(
-                        edits = pendingState.edits.flipHorizontally()
-                    )
-                }
-                AttachmentsPreviewEvent.FlipImageVertically -> {
-                    val pendingState = imageEditorState ?: return
-                    imageEditorState = pendingState.copy(
-                        edits = pendingState.edits.flipVertically()
-                    )
-                }
-                AttachmentsPreviewEvent.ResetImageEdits -> {
-                    imageEditorState = imageEditorState?.copy(
-                        edits = AttachmentImageEdits()
-                    )
-                }
+                is AttachmentsPreviewEvent.UpdateImageCropRect -> editCrop { it.copy(cropRect = event.cropRect) }
+                AttachmentsPreviewEvent.RotateImageToTheLeft -> editCrop { it.rotateAntiClockwise() }
+                AttachmentsPreviewEvent.FlipImageHorizontally -> editCrop { it.flipHorizontally() }
+                AttachmentsPreviewEvent.FlipImageVertically -> editCrop { it.flipVertically() }
+                AttachmentsPreviewEvent.ResetImageEdits -> editCrop { it.resetTransforms() }
                 AttachmentsPreviewEvent.ApplyImageEdits -> {
-                    val pendingState = imageEditorState ?: return
-                    if (!pendingState.edits.hasChanges) {
-                        editedTempFiles[currentIndex]?.safeDelete()
-                        editedTempFiles = editedTempFiles - currentIndex
-                        val currentAttachment = attachmentsAndEdits[currentIndex].attachment
-                        attachmentsAndEdits = attachmentsAndEdits.toMutableList().also {
-                            it[currentIndex] = AttachmentAndEdits(
-                                currentAttachment,
-                                pendingState.edits,
-                            )
-                        }.toImmutableList()
-                        imageEditorState = null
-                        resetPreparedMedia(sendActionState)
-                        return
+                    val crop = editorSession as? EditorSession.Crop ?: return
+                    applyEdits(crop.state.edits)
+                }
+                AttachmentsPreviewEvent.OpenMarkup -> openEditor { media, edits ->
+                    val size = attachmentImageEditor.normalizedSize(media)
+                    if (size == null) {
+                        Timber.w("Markup: could not read the image size, not opening")
+                        return@openEditor null
                     }
-                    isApplyingImageEdits = true
-                    displayImageEditError = false
-                    coroutineScope.launch {
-                        val result = withContext(dispatchers.io) {
-                            attachmentImageEditor.exportEdits(
-                                localMedia = pendingState.localMedia,
-                                edits = pendingState.edits,
-                            )
-                        }
-                        result.fold(
-                            onSuccess = { editedMedia ->
-                                editedTempFiles[currentIndex]?.safeDelete()
-                                editedTempFiles = editedTempFiles + (currentIndex to editedMedia.file)
-                                val currentAttachment = Attachment.Media(editedMedia.localMedia)
-                                attachmentsAndEdits = attachmentsAndEdits.toMutableList().also {
-                                    it[currentIndex] = AttachmentAndEdits(
-                                        currentAttachment,
-                                        pendingState.edits,
-                                    )
-                                }.toImmutableList()
-                                imageEditorState = null
-                                resetPreparedMedia(sendActionState)
-                            },
-                            onFailure = {
-                                Timber.e(it, "Failed to apply image edits")
-                                displayImageEditError = true
-                            }
-                        )
-                        isApplyingImageEdits = false
+                    // Deliberately not the exported file: that one has the strokes burned in, and
+                    // drawing them again on top would leave undo and clear with nothing to remove.
+                    val image = attachmentImageEditor.renderForMarkup(media, edits)
+                    if (image == null) {
+                        Timber.w("Markup: could not decode the image, not opening")
+                        return@openEditor null
                     }
+                    val restored = StrokeGeometry.of(edits, size).toDisplay(edits.strokes)
+                    EditorSession.Markup(
+                        state = AttachmentMarkupState(
+                            image = image,
+                            markupState = MarkupState(initialStrokes = restored, initialIsDrawing = false),
+                            initialStrokes = restored,
+                            initialColorFraction = markupColorFraction,
+                        ),
+                        sourceSize = size,
+                    )
+                }
+                is AttachmentsPreviewEvent.SetMarkupColor -> {
+                    markupColorFraction = event.fraction
+                }
+                AttachmentsPreviewEvent.CloseMarkup -> {
+                    editorSession = null
+                }
+                AttachmentsPreviewEvent.ApplyMarkup -> {
+                    val markup = editorSession as? EditorSession.Markup ?: return
+                    val edits = attachmentsAndEdits[currentIndex].edits
+                    val stored = StrokeGeometry.of(edits, markup.sourceSize).toOriginal(markup.state.markupState.strokes)
+                    applyEdits(edits.copy(strokes = stored.toImmutableList()))
                 }
                 AttachmentsPreviewEvent.ClearImageEditError -> {
                     displayImageEditError = false
@@ -410,12 +459,15 @@ class AttachmentsPreviewPresenter(
                 is AttachmentsPreviewEvent.SetCurrentCarouselIndex -> {
                     currentIndex = event.index
                 }
+                is AttachmentsPreviewEvent.MediaDisplayed -> {
+                    displayedUri = event.uri
+                }
             }
         }
 
         return AttachmentsPreviewState(
             attachments = editedAttachments,
-            imageEditorState = imageEditorState,
+            editorSession = editorSession,
             canEditImage = canEditImage,
             isApplyingImageEdits = isApplyingImageEdits,
             displayImageEditError = displayImageEditError,
@@ -561,3 +613,9 @@ class AttachmentsPreviewPresenter(
         }
     )
 }
+
+/** A load that never reports back must not strand the user in the editor. */
+private const val MEDIA_HANDOVER_TIMEOUT = 2_000L
+
+/** Red: the bottom of the gradient, and a sensible first pen colour. */
+private const val DEFAULT_MARKUP_COLOR_FRACTION = 1f

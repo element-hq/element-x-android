@@ -11,7 +11,6 @@ package io.element.android.features.messages.impl.attachments.preview
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.core.net.toUri
 import io.element.android.features.messages.impl.attachments.Attachment
-import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditorState
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.anAttachmentImageEditorState
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorState
 import io.element.android.features.messages.impl.attachments.video.VideoUploadEstimation
@@ -45,7 +44,7 @@ open class AttachmentsPreviewStatePreviewParam : PreviewParameterProvider<Attach
             anAttachmentsPreviewState(sendActionState = SendActionState.Sending.Uploading(listOf(aMediaUploadInfo()))),
             anAttachmentsPreviewState(sendActionState = SendActionState.Failure(RuntimeException("error"), listOf(aMediaUploadInfo()))),
             anAttachmentsPreviewState(
-                imageEditorState = anAttachmentImageEditorState(),
+                editorSession = EditorSession.Crop(anAttachmentImageEditorState()),
             ),
             anAttachmentsPreviewState(displayFileTooLargeError = true),
             anAttachmentsPreviewState(
@@ -69,7 +68,7 @@ fun anAttachmentsPreviewState(
     mediaInfo: MediaInfo = anImageMediaInfo(),
     textEditorState: TextEditorState = aTextEditorStateMarkdown(),
     sendActionState: SendActionState = SendActionState.Idle,
-    imageEditorState: AttachmentImageEditorState? = null,
+    editorSession: EditorSession? = null,
     mediaOptimizationSelectorState: MediaOptimizationSelectorState = aMediaOptimisationSelectorState(),
     displayFileTooLargeError: Boolean = false,
     currentIndex: Int = 0,
@@ -79,7 +78,7 @@ fun anAttachmentsPreviewState(
             localMedia = LocalMedia("file://path".toUri(), mediaInfo),
         ),
     ),
-    imageEditorState = imageEditorState,
+    editorSession = editorSession,
     canEditImage = true,
     isApplyingImageEdits = false,
     displayImageEditError = false,
@@ -109,7 +108,7 @@ fun anAttachmentsPreviewGalleryState(
             localMedia = LocalMedia("file://path3".toUri(), mediaInfo),
         ),
     ),
-    imageEditorState = null,
+    editorSession = null,
     canEditImage = false,
     isApplyingImageEdits = false,
     displayImageEditError = false,

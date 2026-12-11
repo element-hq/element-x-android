@@ -9,7 +9,12 @@ package io.element.android.features.messages.impl.attachments.preview.imageedito
 
 import androidx.annotation.FloatRange
 import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntSize
+import io.element.android.libraries.markup.MarkupStroke
 import io.element.android.libraries.mediaviewer.api.local.LocalMedia
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 private const val DEFAULT_CROP_MARGIN = 0f
 private const val MIN_CROP_SIZE = 0.1f
@@ -18,6 +23,10 @@ private const val MIN_CROP_SIZE = 0.1f
 data class AttachmentImageEditorState(
     val localMedia: LocalMedia,
     val edits: AttachmentImageEdits,
+    /** Known up front so the first layout has the right shape instead of a square placeholder. */
+    val imageSize: IntSize?,
+    /** Set only when there are strokes to draw: resolved before opening, so they never pop in. */
+    val image: ImageBitmap?,
     // For preview only
     val previewDebug: Boolean,
 )
@@ -28,18 +37,32 @@ data class AttachmentImageEdits(
     val rotationQuarterTurns: Int = 0,
     val isFlippedHorizontally: Boolean = false,
     val isFlippedVertically: Boolean = false,
+    /** Normalized against the original image, before rotate/flip/crop. */
+    val strokes: ImmutableList<MarkupStroke> = persistentListOf(),
 ) {
     val normalizedRotationQuarterTurns: Int
-        get() = rotationQuarterTurns % 4
+        get() = (rotationQuarterTurns % 4 + 4) % 4
 
     val rotationDegrees: Int
         get() = normalizedRotationQuarterTurns * 90
 
-    val hasChanges: Boolean
+    /** Crop, rotation and flips only — what the crop screen's Reset is allowed to undo. */
+    val hasTransformChanges: Boolean
         get() = cropRect != NormalizedCropRect.default() ||
             normalizedRotationQuarterTurns != 0 ||
             isFlippedHorizontally ||
             isFlippedVertically
+
+    val hasChanges: Boolean
+        get() = hasTransformChanges || strokes.isNotEmpty()
+
+    /** Reset is about the framing; drawings are a separate thing the markup screen owns. */
+    fun resetTransforms() = copy(
+        cropRect = NormalizedCropRect.default(),
+        rotationQuarterTurns = 0,
+        isFlippedHorizontally = false,
+        isFlippedVertically = false,
+    )
 
     fun rotateAntiClockwise(): AttachmentImageEdits {
         return copy(

@@ -11,6 +11,10 @@
 package io.element.android.features.messages.impl.attachments
 
 import android.net.Uri
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.unit.IntSize
 import androidx.core.net.toUri
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.messages.impl.attachments.preview.AttachmentsPreviewEvent
@@ -30,6 +34,8 @@ import io.element.android.features.messages.test.attachments.video.FakeMediaOpti
 import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncData
 import io.element.android.libraries.core.mimetype.MimeTypes
+import io.element.android.libraries.markup.MarkupStroke
+import io.element.android.libraries.markup.MarkupTool
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.media.AudioInfo
 import io.element.android.libraries.matrix.api.media.FileInfo
@@ -81,6 +87,9 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 import kotlin.io.path.createTempFile
+
+/** Mocked: a real ImageBitmap needs a graphics stack these tests don't have, and nothing here draws it. */
+private val A_MARKUP_IMAGE: ImageBitmap = mockk(relaxed = true)
 
 class AttachmentsPreviewPresenterTest : RobolectricTest() {
     @get:Rule
@@ -591,11 +600,32 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
 
             rotatedState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
             assertThat(awaitItem().isApplyingImageEdits).isTrue()
+            // The view reports the edited file on screen; the editor only closes once it has.
+            rotatedState.eventSink(AttachmentsPreviewEvent.MediaDisplayed(editedUri))
 
-            val appliedState = awaitItem()
+            val appliedState = consumeItemsUntilPredicate { it.imageEditorState == null }.last()
             assertThat((appliedState.attachments.first() as Attachment.Media).localMedia.uri).isEqualTo(editedUri)
-            assertThat(appliedState.imageEditorState).isNull()
             assertThat(appliedState.isApplyingImageEdits).isFalse()
+        }
+    }
+
+    @Test
+    fun `present - the editor hands over even if the preview never reports the edited file`() = runTest {
+        val presenter = createAttachmentsPreviewPresenter(displayMediaQualitySelectorViews = true)
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+            initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
+            val editorState = awaitItem()
+            editorState.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft)
+            val rotatedState = awaitItem()
+
+            rotatedState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
+            // No MediaDisplayed ever arrives: a load that fails must not strand the user in the editor.
+            advanceUntilIdle()
+
+            assertThat(awaitLastSequentialItem().imageEditorState).isNull()
         }
     }
 
@@ -641,8 +671,8 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             assertThat((appliedState.attachments.first() as Attachment.Media).localMedia.uri).isEqualTo(editedUri)
 
             appliedState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
-            val reopenedState = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
-            assertThat(reopenedState.imageEditorState!!.localMedia.uri).isEqualTo(originalLocalMedia.uri)
+            val reopenedEditor = consumeItemsUntilPredicate { it.imageEditorState != null }.last().imageEditorState!!
+            assertThat(reopenedEditor.localMedia.uri).isEqualTo(originalLocalMedia.uri)
             val rotatedCropRect = NormalizedCropRect(
                 left = cropRect.top,
                 top = 1f - cropRect.right,
@@ -655,11 +685,11 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
                 right = 1f - rotatedCropRect.left,
                 bottom = 1f - rotatedCropRect.top,
             )
-            reopenedState.imageEditorState.edits.cropRect.assertIsSimilarTo(flippedCropRect)
-            assertThat(reopenedState.imageEditorState.edits.rotationQuarterTurns).isEqualTo(3)
-            assertThat(reopenedState.imageEditorState.edits.rotationDegrees).isEqualTo(270)
-            assertThat(reopenedState.imageEditorState.edits.isFlippedHorizontally).isTrue()
-            assertThat(reopenedState.imageEditorState.edits.isFlippedVertically).isTrue()
+            reopenedEditor.edits.cropRect.assertIsSimilarTo(flippedCropRect)
+            assertThat(reopenedEditor.edits.rotationQuarterTurns).isEqualTo(3)
+            assertThat(reopenedEditor.edits.rotationDegrees).isEqualTo(270)
+            assertThat(reopenedEditor.edits.isFlippedHorizontally).isTrue()
+            assertThat(reopenedEditor.edits.isFlippedVertically).isTrue()
         }
     }
 
@@ -714,6 +744,62 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
                     videoCompressionPreset = VideoCompressionPreset.HIGH,
                 )
             )
+        }
+    }
+
+    @Test
+    fun `present - applying image edits keeps sendAsFile`() = runTest {
+        // The editor must not turn a Files-picker attachment back into a compressible one.
+        // Regression test for https://github.com/element-hq/element-x-android/issues/6365
+        val presenter = createAttachmentsPreviewPresenter(
+            attachments = listOf(
+                Attachment.Media(
+                    localMedia = aLocalMedia(mockMediaUrl, anImageMediaInfo()),
+                    sendAsFile = true,
+                )
+            ),
+            displayMediaQualitySelectorViews = true,
+        )
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+            initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
+            val editorState = awaitItem()
+            editorState.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft)
+            val rotatedState = awaitItem()
+
+            rotatedState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
+            assertThat(awaitItem().isApplyingImageEdits).isTrue()
+
+            val appliedState = awaitItem()
+            assertThat((appliedState.attachments.first() as Attachment.Media).sendAsFile).isTrue()
+        }
+    }
+
+    @Test
+    fun `present - confirming the image editor without changes keeps sendAsFile`() = runTest {
+        val presenter = createAttachmentsPreviewPresenter(
+            attachments = listOf(
+                Attachment.Media(
+                    localMedia = aLocalMedia(mockMediaUrl, anImageMediaInfo()),
+                    sendAsFile = true,
+                )
+            ),
+            displayMediaQualitySelectorViews = true,
+        )
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+            initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
+            val editorState = awaitItem()
+
+            editorState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
+
+            val appliedState = awaitItem()
+            assertThat(appliedState.imageEditorState).isNull()
+            assertThat((appliedState.attachments.first() as Attachment.Media).sendAsFile).isTrue()
         }
     }
 
@@ -1003,20 +1089,204 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         )
     }
 
+    @Test
+    fun `present - markup stays shut when the image cannot be decoded`() = runTest {
+        val presenter = createAttachmentsPreviewPresenter(
+            attachmentImageEditor = FakeAttachmentImageEditor(
+                renderForMarkupResult = { null },
+                result = { lambdaError() },
+            ),
+        )
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+
+            initialState.eventSink(AttachmentsPreviewEvent.OpenMarkup)
+            advanceUntilIdle()
+
+            assertThat(awaitLastSequentialItem().markupState).isNull()
+        }
+    }
+
+    @Test
+    fun `present - pre-processing still runs when markup fails to open`() = runTest {
+        val mediaPreProcessor = FakeMediaPreProcessor()
+        val presenter = createAttachmentsPreviewPresenter(
+            mediaPreProcessor = mediaPreProcessor,
+            attachmentImageEditor = FakeAttachmentImageEditor(
+                renderForMarkupResult = { null },
+                result = { lambdaError() },
+            ),
+        )
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+
+            initialState.eventSink(AttachmentsPreviewEvent.OpenMarkup)
+            advanceUntilIdle()
+
+            assertThat(awaitLastSequentialItem().markupState).isNull()
+            assertThat(mediaPreProcessor.processCallCount).isGreaterThan(0)
+        }
+    }
+
+    @Test
+    fun `present - opening markup exposes the edited media and resumes stored strokes`() = runTest {
+        val presenter = createAttachmentsPreviewPresenter()
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+            assertThat(initialState.markupState).isNull()
+
+            initialState.eventSink(AttachmentsPreviewEvent.OpenMarkup)
+
+            val markupOpen = awaitItem()
+            assertThat(markupOpen.markupState).isNotNull()
+            assertThat(markupOpen.markupState?.markupState?.strokes).isEmpty()
+
+            markupOpen.eventSink(AttachmentsPreviewEvent.CloseMarkup)
+            assertThat(awaitItem().markupState).isNull()
+        }
+    }
+
+    @Test
+    fun `present - applying markup exports the strokes and swaps the attachment`() = runTest {
+        val editedUri = Uri.parse("file:///tmp/marked.jpeg")
+        val exportedEdits = mutableListOf<AttachmentImageEdits>()
+        val presenter = createAttachmentsPreviewPresenter(
+            attachmentImageEditor = FakeAttachmentImageEditor(
+                onExport = { exportedEdits += it },
+                result = {
+                    Result.success(
+                        EditedLocalMedia(
+                            localMedia = aLocalMedia(uri = editedUri),
+                            file = File("/tmp/marked.jpeg"),
+                        )
+                    )
+                },
+            ),
+        )
+
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+            initialState.eventSink(AttachmentsPreviewEvent.OpenMarkup)
+
+            val markupOpen = awaitItem()
+            markupOpen.markupState!!.markupState.commitForTest(
+                MarkupStroke(
+                    points = listOf(Offset(0.1f, 0.1f), Offset(0.2f, 0.2f)),
+                    tool = MarkupTool.Pen(Color.Red),
+                    width = 0.01f,
+                )
+            )
+            markupOpen.eventSink(AttachmentsPreviewEvent.ApplyMarkup)
+
+            assertThat(awaitItem().isApplyingImageEdits).isTrue()
+            markupOpen.eventSink(AttachmentsPreviewEvent.MediaDisplayed(editedUri))
+
+            val applied = consumeItemsUntilPredicate { it.markupState == null }.last()
+            assertThat((applied.attachments.first() as Attachment.Media).localMedia.uri).isEqualTo(editedUri)
+            assertThat(exportedEdits.single().strokes).hasSize(1)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `present - clearing strokes on a second visit can be committed`() = runTest {
+        val exportedEdits = mutableListOf<AttachmentImageEdits>()
+        val presenter = createAttachmentsPreviewPresenter(
+            attachmentImageEditor = FakeAttachmentImageEditor(
+                onExport = { exportedEdits += it },
+                result = {
+                    Result.success(
+                        EditedLocalMedia(
+                            localMedia = aLocalMedia(uri = Uri.parse("file:///tmp/marked.jpeg")),
+                            file = File("/tmp/marked.jpeg"),
+                        )
+                    )
+                },
+            ),
+        )
+
+        presenter.test {
+            skipItems(1)
+            awaitItem().eventSink(AttachmentsPreviewEvent.OpenMarkup)
+
+            // First visit: draw and commit. Opening is async, so wait for the state it produces.
+            var firstVisit = awaitItem()
+            while (firstVisit.markupState == null) firstVisit = awaitItem()
+            firstVisit.markupState!!.markupState.commitForTest(
+                MarkupStroke(
+                    points = listOf(Offset(0.1f, 0.1f), Offset(0.2f, 0.2f)),
+                    tool = MarkupTool.Pen(Color.Red),
+                    width = 0.01f,
+                )
+            )
+            firstVisit.eventSink(AttachmentsPreviewEvent.ApplyMarkup)
+            skipItems(1)
+            val afterFirst = awaitItem()
+            assertThat(exportedEdits.single().strokes).hasSize(1)
+
+            // Second visit: the stroke comes back, and clearing it is a change worth committing.
+            afterFirst.eventSink(AttachmentsPreviewEvent.OpenMarkup)
+            var secondVisit = awaitItem()
+            while (secondVisit.markupState == null) secondVisit = awaitItem()
+            val markup = secondVisit.markupState!!
+            assertThat(markup.markupState.strokes).hasSize(1)
+            assertThat(markup.hasChanges).isFalse()
+
+            markup.markupState.clear()
+            assertThat(markup.hasChanges).isTrue()
+
+            secondVisit.eventSink(AttachmentsPreviewEvent.ApplyMarkup)
+            var cleared = awaitItem()
+            while (cleared.markupState != null) cleared = awaitItem()
+            // Nothing left to apply, so the original comes back without a second export.
+            assertThat(exportedEdits).hasSize(1)
+            assertThat((cleared.attachments.first() as Attachment.Media).localMedia.uri).isEqualTo(mockMediaUrl)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private class FakeAttachmentImageEditor(
         private val canEditResult: Boolean = true,
+        private val normalizedSizeResult: () -> IntSize? = { IntSize(4000, 3000) },
+        private val renderForMarkupResult: () -> ImageBitmap? = { A_MARKUP_IMAGE },
+        private val onExport: (AttachmentImageEdits) -> Unit = {},
         private val result: () -> Result<EditedLocalMedia>,
     ) : AttachmentImageEditor {
         override suspend fun canEdit(localMedia: LocalMedia): Boolean {
             return canEditResult
         }
 
+        override suspend fun normalizedSize(localMedia: LocalMedia): IntSize? {
+            return normalizedSizeResult()
+        }
+
+        override suspend fun renderForMarkup(localMedia: LocalMedia, edits: AttachmentImageEdits): ImageBitmap? {
+            return renderForMarkupResult()
+        }
+
+        override suspend fun renderOriginal(localMedia: LocalMedia): ImageBitmap? {
+            return null
+        }
+
         override suspend fun exportEdits(
             localMedia: LocalMedia,
             edits: AttachmentImageEdits,
+            sendAsFile: Boolean,
         ): Result<EditedLocalMedia> {
+            onExport(edits)
+            lastSendAsFile = sendAsFile
             return result()
         }
+
+        var lastSendAsFile: Boolean? = null
+            private set
     }
 
     private val mediaUploadInfo = MediaUploadInfo.AnyFile(
