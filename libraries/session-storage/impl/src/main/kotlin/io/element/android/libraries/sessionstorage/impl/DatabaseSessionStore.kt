@@ -118,20 +118,21 @@ class DatabaseSessionStore(
 
     override suspend fun setLatestSession(sessionId: String) {
         withContext(dispatchers.io) {
-            val latestSession = getLatestSession()
-            if (latestSession?.userId == sessionId) {
-                // Already the latest session
-                return@withContext
-            }
-            val lastUsageIndex = latestSession?.lastUsageIndex ?: 0
-            val result = database.sessionDataQueries.selectByUserId(sessionId)
-                .executeAsOneOrNull()
-                ?.toApiModel()
-            if (result == null) {
-                Timber.e("User $sessionId not found in session database")
-                return@withContext
-            }
+            // Read and write under the same lock, so that concurrent calls cannot give the same lastUsageIndex to 2 sessions
             sessionDataMutex.withLock {
+                val latestSession = database.sessionDataQueries.selectLatest().executeAsOneOrNull()
+                if (latestSession?.userId == sessionId) {
+                    // Already the latest session
+                    return@withContext
+                }
+                val lastUsageIndex = latestSession?.lastUsageIndex ?: 0
+                val result = database.sessionDataQueries.selectByUserId(sessionId)
+                    .executeAsOneOrNull()
+                    ?.toApiModel()
+                if (result == null) {
+                    Timber.e("User $sessionId not found in session database")
+                    return@withContext
+                }
                 // Update lastUsageIndex of the session
                 database.sessionDataQueries.updateSession(
                     result.copy(
