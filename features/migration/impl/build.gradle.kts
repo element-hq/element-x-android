@@ -21,6 +21,7 @@ setupDependencyInjection(generateNodeFactories = false)
 
 dependencies {
     implementation(projects.features.announcement.api)
+    implementation(projects.features.lockscreen.api)
     implementation(projects.features.migration.api)
     implementation(projects.libraries.architecture)
     implementation(projects.libraries.androidutils)
@@ -39,5 +40,6 @@ dependencies {
     testImplementation(projects.libraries.preferences.test)
     testImplementation(projects.features.announcement.test)
     testImplementation(projects.features.rageshake.test)
+    testImplementation(projects.features.lockscreen.test)
     testImplementation(projects.features.migration.test)
 }

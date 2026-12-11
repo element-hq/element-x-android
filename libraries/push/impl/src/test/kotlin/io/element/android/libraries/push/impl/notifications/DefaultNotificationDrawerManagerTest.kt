@@ -14,8 +14,6 @@ import androidx.compose.ui.graphics.Color
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.enterprise.api.EnterpriseService
 import io.element.android.features.enterprise.test.FakeEnterpriseService
-import io.element.android.features.lockscreen.api.LockScreenService
-import io.element.android.features.lockscreen.test.FakeLockScreenService
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.room.RoomInfo
@@ -33,6 +31,8 @@ import io.element.android.libraries.matrix.test.FakeMatrixClientProvider
 import io.element.android.libraries.matrix.test.room.aRoomInfo
 import io.element.android.libraries.matrix.ui.components.aMatrixUser
 import io.element.android.libraries.matrixmedia.test.FakeImageLoaderHolder
+import io.element.android.libraries.preferences.api.store.AppPreferencesStore
+import io.element.android.libraries.preferences.test.InMemoryAppPreferencesStore
 import io.element.android.libraries.push.api.notifications.NotificationIdProvider
 import io.element.android.libraries.push.impl.notifications.factories.NotificationAccountParams
 import io.element.android.libraries.push.impl.notifications.factories.NotificationCreator
@@ -487,57 +487,57 @@ class DefaultNotificationDrawerManagerTest {
     )
 
     @Test
-    fun `when the app is locked, a noisy message event produces a noisy fallback notification`() = testAppLockedNotifiableEventReceived(
+    fun `when the notification content is hidden, a noisy message event produces a noisy fallback notification`() = testHiddenContentNotifiableEventReceived(
         notifiableEvent = aNotifiableMessageEvent(noisy = true),
         expectedFallbackEvent = anExpectedFallbackNotifiableEvent(noisy = true, timestamp = A_TIMESTAMP),
     )
 
     @Test
-    fun `when the app is locked, a silent message event produces a silent fallback notification`() = testAppLockedNotifiableEventReceived(
+    fun `when the notification content is hidden, a silent message event produces a silent fallback notification`() = testHiddenContentNotifiableEventReceived(
         notifiableEvent = aNotifiableMessageEvent(noisy = false),
         expectedFallbackEvent = anExpectedFallbackNotifiableEvent(noisy = false, timestamp = A_TIMESTAMP),
     )
 
     @Test
-    fun `when the app is locked, a noisy invite event produces a noisy fallback notification`() = testAppLockedNotifiableEventReceived(
+    fun `when the notification content is hidden, a noisy invite event produces a noisy fallback notification`() = testHiddenContentNotifiableEventReceived(
         notifiableEvent = anInviteNotifiableEvent(noisy = true),
         expectedFallbackEvent = anExpectedFallbackNotifiableEvent(noisy = true, timestamp = 0),
     )
 
     @Test
-    fun `when the app is locked, a silent invite event produces a silent fallback notification`() = testAppLockedNotifiableEventReceived(
+    fun `when the notification content is hidden, a silent invite event produces a silent fallback notification`() = testHiddenContentNotifiableEventReceived(
         notifiableEvent = anInviteNotifiableEvent(noisy = false),
         expectedFallbackEvent = anExpectedFallbackNotifiableEvent(noisy = false, timestamp = 0),
     )
 
     @Test
-    fun `when the app is locked, a noisy simple event produces a noisy fallback notification`() = testAppLockedNotifiableEventReceived(
+    fun `when the notification content is hidden, a noisy simple event produces a noisy fallback notification`() = testHiddenContentNotifiableEventReceived(
         notifiableEvent = aSimpleNotifiableEvent(noisy = true),
         expectedFallbackEvent = anExpectedFallbackNotifiableEvent(noisy = true, timestamp = 0),
     )
 
     @Test
-    fun `when the app is locked, a silent simple event produces a silent fallback notification`() = testAppLockedNotifiableEventReceived(
+    fun `when the notification content is hidden, a silent simple event produces a silent fallback notification`() = testHiddenContentNotifiableEventReceived(
         notifiableEvent = aSimpleNotifiableEvent(noisy = false),
         expectedFallbackEvent = anExpectedFallbackNotifiableEvent(noisy = false, timestamp = 0),
     )
 
     @Test
-    fun `when the app is locked, a noisy fallback event stays noisy`() = testAppLockedNotifiableEventReceived(
+    fun `when the notification content is hidden, a noisy fallback event stays noisy`() = testHiddenContentNotifiableEventReceived(
         notifiableEvent = aFallbackNotifiableEvent(noisy = true),
         expectedFallbackEvent = anExpectedFallbackNotifiableEvent(noisy = true, timestamp = A_FAKE_TIMESTAMP),
     )
 
     @Test
-    fun `when the app is locked, a silent fallback event stays silent`() = testAppLockedNotifiableEventReceived(
+    fun `when the notification content is hidden, a silent fallback event stays silent`() = testHiddenContentNotifiableEventReceived(
         notifiableEvent = aFallbackNotifiableEvent(noisy = false),
         expectedFallbackEvent = anExpectedFallbackNotifiableEvent(noisy = false, timestamp = A_FAKE_TIMESTAMP),
     )
 
     @Test
-    fun `when the app is locked, all the events are grouped into a single fallback notification`() = runTest {
+    fun `when the notification content is hidden, all the events are grouped into a single fallback notification`() = runTest {
         val createFallbackNotificationResult = aCreateFallbackNotificationRecorder()
-        val sut = createAppLockedNotificationDrawerManager(createFallbackNotificationResult)
+        val sut = createHiddenContentNotificationDrawerManager(createFallbackNotificationResult)
         sut.onNotifiableEventsReceived(
             listOf(
                 aNotifiableMessageEvent(noisy = false),
@@ -559,7 +559,7 @@ class DefaultNotificationDrawerManagerTest {
     }
 
     @Test
-    fun `when the app is not locked, no fallback notification is created`() = runTest {
+    fun `when the notification content is shown, no fallback notification is created`() = runTest {
         val createFallbackNotificationResult = aCreateFallbackNotificationRecorder()
         val sut = createDefaultNotificationDrawerManager(
             appNavigationStateService = FakeAppNavigationStateService(
@@ -568,7 +568,7 @@ class DefaultNotificationDrawerManagerTest {
             notificationCreator = FakeNotificationCreator(
                 createFallbackNotificationResult = createFallbackNotificationResult,
             ),
-            lockScreenService = FakeLockScreenService().apply { setIsPinSetup(false) },
+            appPreferencesStore = InMemoryAppPreferencesStore(showNotificationContent = true),
         )
         sut.onNotifiableEventsReceived(listOf(aNotifiableMessageEvent(noisy = true)))
         createFallbackNotificationResult.assertions().isNeverCalled()
@@ -750,7 +750,7 @@ class DefaultNotificationDrawerManagerTest {
     private fun aCreateFallbackNotificationRecorder() =
         lambdaRecorder<Notification?, NotificationAccountParams, List<FallbackNotifiableEvent>, Notification> { _, _, _ -> A_NOTIFICATION }
 
-    private fun TestScope.createAppLockedNotificationDrawerManager(
+    private fun TestScope.createHiddenContentNotificationDrawerManager(
         createFallbackNotificationResult: LambdaThreeParamsRecorder<Notification?, NotificationAccountParams, List<FallbackNotifiableEvent>, Notification>,
     ) = createDefaultNotificationDrawerManager(
         appNavigationStateService = FakeAppNavigationStateService(
@@ -759,15 +759,15 @@ class DefaultNotificationDrawerManagerTest {
         notificationCreator = FakeNotificationCreator(
             createFallbackNotificationResult = createFallbackNotificationResult,
         ),
-        lockScreenService = FakeLockScreenService().apply { setIsPinSetup(true) },
+        appPreferencesStore = InMemoryAppPreferencesStore(showNotificationContent = false),
     )
 
-    private fun testAppLockedNotifiableEventReceived(
+    private fun testHiddenContentNotifiableEventReceived(
         notifiableEvent: NotifiableEvent,
         expectedFallbackEvent: FallbackNotifiableEvent,
     ) = runTest {
         val createFallbackNotificationResult = aCreateFallbackNotificationRecorder()
-        val sut = createAppLockedNotificationDrawerManager(createFallbackNotificationResult)
+        val sut = createHiddenContentNotificationDrawerManager(createFallbackNotificationResult)
         sut.onNotifiableEventsReceived(listOf(notifiableEvent))
         createFallbackNotificationResult.assertions()
             .isCalledOnce()
@@ -815,7 +815,7 @@ fun TestScope.createDefaultNotificationDrawerManager(
     enterpriseService: EnterpriseService = FakeEnterpriseService(),
     sessionObserver: SessionObserver = FakeSessionObserver(),
     analyticsService: FakeAnalyticsService = FakeAnalyticsService(),
-    lockScreenService: LockScreenService = FakeLockScreenService(),
+    appPreferencesStore: AppPreferencesStore = InMemoryAppPreferencesStore(),
 ): DefaultNotificationDrawerManager {
     return DefaultNotificationDrawerManager(
         notificationDisplayer = notificationDisplayer,
@@ -836,7 +836,7 @@ fun TestScope.createDefaultNotificationDrawerManager(
         matrixClientProvider = matrixClientProvider,
         imageLoaderHolder = FakeImageLoaderHolder(),
         activeNotificationsProvider = activeNotificationsProvider,
-        lockScreenService = lockScreenService,
+        appPreferencesStore = appPreferencesStore,
         sessionObserver = sessionObserver,
     )
 }

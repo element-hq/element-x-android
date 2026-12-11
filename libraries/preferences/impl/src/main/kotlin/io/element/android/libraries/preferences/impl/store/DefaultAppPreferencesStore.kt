@@ -36,6 +36,7 @@ private val themeKey = stringPreferencesKey("theme")
 private val messageTextSizeKey = intPreferencesKey("messageTextSize")
 private val hideInviteAvatarsKey = booleanPreferencesKey("hideInviteAvatars")
 private val otherAccountsExpandedKey = booleanPreferencesKey("otherAccountsExpanded")
+private val showNotificationContentKey = booleanPreferencesKey("showNotificationContent")
 private val timelineMediaPreviewValueKey = stringPreferencesKey("timelineMediaPreviewValue")
 private val liveLocationMinimumDistanceUpdateKey = intPreferencesKey("liveLocationMinimumDistanceUpdate")
 private val logLevelKey = stringPreferencesKey("logLevel")
@@ -122,6 +123,18 @@ class DefaultAppPreferencesStore(
     override fun isOtherAccountsExpandedFlow(): Flow<Boolean> {
         return store.data.map { prefs ->
             prefs[otherAccountsExpandedKey] ?: true
+        }
+    }
+
+    override suspend fun setShowNotificationContent(show: Boolean) {
+        store.edit { prefs ->
+            prefs[showNotificationContentKey] = show
+        }
+    }
+
+    override fun getShowNotificationContentFlow(): Flow<Boolean> {
+        return store.data.map { prefs ->
+            prefs[showNotificationContentKey] ?: true
         }
     }
 
