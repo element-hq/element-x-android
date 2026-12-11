@@ -10,6 +10,7 @@ package io.element.android.libraries.troubleshoot.impl
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.bumble.appyx.core.modality.BuildContext
+import com.bumble.appyx.testing.junit4.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.troubleshoot.api.NotificationTroubleShootEntryPoint
 import io.element.android.services.analytics.test.FakeScreenTracker
@@ -22,6 +23,9 @@ class DefaultNotificationTroubleShootEntryPointTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
     @Test
     fun `test node builder`() {
         val entryPoint = DefaultNotificationTroubleShootEntryPoint()
@@ -29,7 +33,7 @@ class DefaultNotificationTroubleShootEntryPointTest {
             TroubleshootNotificationsNode(
                 buildContext = buildContext,
                 plugins = plugins,
-                factory = { createTroubleshootNotificationsPresenter() },
+                factory = { _, coroutineScope -> createTroubleshootNotificationsPresenter(coroutineScope = coroutineScope) },
                 screenTracker = FakeScreenTracker(),
             )
         }
