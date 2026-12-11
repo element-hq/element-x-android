@@ -9,6 +9,7 @@
 package io.element.android.libraries.push.impl.troubleshoot
 
 import dev.zacsweers.metro.ContributesIntoSet
+import io.element.android.libraries.core.log.logger.LoggerTag
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.push.api.PushService
@@ -19,6 +20,9 @@ import io.element.android.libraries.troubleshoot.api.test.NotificationTroublesho
 import io.element.android.services.toolbox.api.strings.StringProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import timber.log.Timber
+
+private val loggerTag = LoggerTag("CurrentPushProviderTest", LoggerTag.PushLoggerTag)
 
 @ContributesIntoSet(SessionScope::class)
 class CurrentPushProviderTest(
@@ -63,6 +67,7 @@ class CurrentPushProviderTest(
                 )
             } else {
                 val distributor = pushProvider.getDistributors().find { it.value == distributorValue }
+                Timber.tag(loggerTag.value).i("Current push provider: ${pushProvider.name}, distributor: $distributorValue, installed: ${distributor != null}")
                 if (distributor == null) {
                     // Distributor has been uninstalled?
                     delegate.updateState(
