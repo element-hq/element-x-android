@@ -9,6 +9,7 @@
 package io.element.android.features.cachecleaner.impl
 
 import com.google.common.truth.Truth.assertThat
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.tests.testutils.testCoroutineDispatchers
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -43,6 +44,15 @@ class DefaultCacheCleanerTest {
                 assertThat(listFiles()).isEmpty()
             }
         }
+    }
+
+    @Test
+    fun `calling clearCache removes the files handed out by OutgoingFiles`() = runTest {
+        val file = OutgoingFiles(temporaryFolder.root).newDirectory().newFile()
+
+        aCacheCleaner().clearCache()
+
+        assertThat(file.exists()).isFalse()
     }
 
     @Test

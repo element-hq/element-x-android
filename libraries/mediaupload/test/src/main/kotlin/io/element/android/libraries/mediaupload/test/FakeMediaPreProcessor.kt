@@ -9,6 +9,7 @@
 package io.element.android.libraries.mediaupload.test
 
 import android.net.Uri
+import io.element.android.libraries.androidutils.file.TempDirectory
 import io.element.android.libraries.core.mimetype.MimeTypes
 import io.element.android.libraries.matrix.api.media.AudioInfo
 import io.element.android.libraries.matrix.api.media.FileInfo
@@ -26,9 +27,6 @@ class FakeMediaPreProcessor(
     private val processLatch: CompletableDeferred<Unit>? = null,
 ) : MediaPreProcessor {
     var processCallCount = 0
-        private set
-
-    var cleanUpCallCount = 0
         private set
 
     /** The [MediaOptimizationConfig] passed to the most recent [process] call, or `null` if it was never called. */
@@ -50,7 +48,7 @@ class FakeMediaPreProcessor(
     override suspend fun process(
         uri: Uri,
         mimeType: String,
-        deleteOriginal: Boolean,
+        into: TempDirectory,
         mediaOptimizationConfig: MediaOptimizationConfig,
     ): Result<MediaUploadInfo> = simulateLongTask {
         processLatch?.await()
@@ -117,9 +115,5 @@ class FakeMediaPreProcessor(
                 )
             )
         )
-    }
-
-    override fun cleanUp() {
-        cleanUpCallCount += 1
     }
 }

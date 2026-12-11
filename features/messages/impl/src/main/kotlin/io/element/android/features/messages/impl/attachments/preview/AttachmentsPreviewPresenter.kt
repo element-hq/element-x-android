@@ -30,6 +30,8 @@ import io.element.android.features.messages.impl.attachments.preview.imageeditor
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorPresenter
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorState
 import io.element.android.features.messages.impl.attachments.video.VideoCompressionPresetSelector
+import io.element.android.libraries.androidutils.file.OutgoingFiles
+import io.element.android.libraries.androidutils.file.TempDirectory
 import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.androidutils.file.safeDelete
 import io.element.android.libraries.androidutils.hash.hash
@@ -46,7 +48,6 @@ import io.element.android.libraries.mediaupload.api.MediaOptimizationConfig
 import io.element.android.libraries.mediaupload.api.MediaOptimizationConfigProvider
 import io.element.android.libraries.mediaupload.api.MediaSenderFactory
 import io.element.android.libraries.mediaupload.api.MediaUploadInfo
-import io.element.android.libraries.mediaupload.api.allFiles
 import io.element.android.libraries.preferences.api.store.VideoCompressionPreset
 import io.element.android.libraries.textcomposer.model.TextEditorState
 import io.element.android.libraries.textcomposer.model.rememberMarkdownTextEditorState
@@ -68,6 +69,7 @@ class AttachmentsPreviewPresenter(
     @Assisted private val inReplyToEventId: EventId?,
     mediaSenderFactory: MediaSenderFactory,
     private val mentionLinkBuilder: MentionLinkBuilder,
+    private val outgoingFiles: OutgoingFiles,
     private val temporaryUriDeleter: TemporaryUriDeleter,
     private val attachmentImageEditor: AttachmentImageEditor,
     private val mediaOptimizationSelectorPresenterFactory: MediaOptimizationSelectorPresenter.Factory,
@@ -130,6 +132,7 @@ class AttachmentsPreviewPresenter(
         }
 
         var preprocessMediaJob by remember { mutableStateOf<Job?>(null) }
+        var uploadDirectory by remember { mutableStateOf<TempDirectory?>(null) }
 
         val mediaOptimizationSelectorPresenters = remember {
             attachments
@@ -175,13 +178,23 @@ class AttachmentsPreviewPresenter(
                 )
             }
             preprocessMediaJob?.cancel()
+            // Drop the prepared upload and its working set together, before starting the
+            // replacement: a deletion deferred into the job is lost when the job is cancelled.
+            resetPreparedMedia(sendActionState, uploadDirectory)
+            val directory = outgoingFiles.newDirectory()
+            uploadDirectory = directory
             preprocessMediaJob = coroutineScope.launch(dispatchers.io) {
                 preProcessAttachments(
                     attachments = editedAttachments,
                     mediaOptimizationConfigs = configs,
                     displayProgress = false,
+                    into = directory,
                     sendActionState = sendActionState,
                 )
+            }.apply {
+                // Cancelling does not interrupt the compressor mid-write, so it can recreate this
+                // directory after whoever cancelled us deleted it. This runs once it has stopped.
+                invokeOnCompletion { cause -> if (cause != null) directory.delete() }
             }
         }
 
@@ -238,13 +251,20 @@ class AttachmentsPreviewPresenter(
                                         ?: mediaOptimizationConfigProvider.get().videoCompressionPreset,
                                 )
                             }
+                            uploadDirectory?.delete()
+                            val directory = outgoingFiles.newDirectory()
+                            uploadDirectory = directory
                             preprocessMediaJob = coroutineScope.launch(dispatchers.io) {
                                 preProcessAttachments(
                                     attachments = editedAttachments,
                                     mediaOptimizationConfigs = configs,
                                     displayProgress = true,
+                                    into = directory,
                                     sendActionState = sendActionState,
                                 )
+                            }.apply {
+                                // See above: the compressor can recreate this after a delete.
+                                invokeOnCompletion { cause -> if (cause != null) directory.delete() }
                             }
                         }
 
@@ -262,6 +282,9 @@ class AttachmentsPreviewPresenter(
 
                         val editedTempFilesToDelete = editedTempFiles
                         editedTempFiles = emptyMap()
+                        val directoryToDelete = uploadDirectory
+                        // The originals, not editedAttachments: only these can be temporary sources.
+                        val originalUris = attachments.filterIsInstance<Attachment.Media>().map { it.localMedia.uri }
 
                         // Send the media using the session coroutine scope so it doesn't matter if this screen or the chat one are closed
                         sessionCoroutineScope.launch(dispatchers.io) {
@@ -272,9 +295,14 @@ class AttachmentsPreviewPresenter(
                                 inReplyToEventId = inReplyToEventId,
                             )
 
-                            // Clean up the pre-processed media after it's been sent
-                            mediaSender.cleanUp()
                             editedTempFilesToDelete.values.forEach { it.safeDelete() }
+                            // Only once it is sent. A failed send keeps its MediaUploadInfos so
+                            // Retry can reuse them, and uploadDirectory still points here so
+                            // dismissing the screen releases it.
+                            if (sendActionState.value is SendActionState.Done) {
+                                directoryToDelete?.delete()
+                                originalUris.forEach { temporaryUriDeleter.delete(it) }
+                            }
                         }
                     }
                 }
@@ -287,12 +315,13 @@ class AttachmentsPreviewPresenter(
                     preprocessMediaJob?.cancel()
                     preprocessMediaJob = null
                     // If we couldn't send the pre-processed media, remove it
-                    mediaSender.cleanUp()
+                    uploadDirectory?.delete()
+                    uploadDirectory = null
                     ongoingSendAttachmentJob.value?.cancel()
 
                     // Dismiss the screen
                     dismiss(
-                        attachments = editedAttachments,
+                        attachments = attachments,
                         sendActionState = sendActionState,
                         editedTempFiles = editedTempFiles,
                     )
@@ -317,7 +346,8 @@ class AttachmentsPreviewPresenter(
                     if (resolvedCanEditImage) {
                         preprocessMediaJob?.cancel()
                         preprocessMediaJob = null
-                        resetPreparedMedia(sendActionState)
+                        resetPreparedMedia(sendActionState, uploadDirectory)
+                        uploadDirectory = null
                         imageEditorState = AttachmentImageEditorState(
                             localMedia = currentLocalMedia,
                             edits = attachmentsAndEdits[currentIndex].edits,
@@ -362,7 +392,8 @@ class AttachmentsPreviewPresenter(
                     if (!pendingState.edits.hasChanges) {
                         editedTempFiles[currentIndex]?.safeDelete()
                         editedTempFiles = editedTempFiles - currentIndex
-                        val currentAttachment = attachmentsAndEdits[currentIndex].attachment
+                        // Back to the source: the edited file it was pointing at has just been deleted.
+                        val currentAttachment = attachments[currentIndex]
                         attachmentsAndEdits = attachmentsAndEdits.toMutableList().also {
                             it[currentIndex] = AttachmentAndEdits(
                                 currentAttachment,
@@ -370,7 +401,8 @@ class AttachmentsPreviewPresenter(
                             )
                         }.toImmutableList()
                         imageEditorState = null
-                        resetPreparedMedia(sendActionState)
+                        resetPreparedMedia(sendActionState, uploadDirectory)
+                        uploadDirectory = null
                         return
                     }
                     isApplyingImageEdits = true
@@ -394,7 +426,8 @@ class AttachmentsPreviewPresenter(
                                     )
                                 }.toImmutableList()
                                 imageEditorState = null
-                                resetPreparedMedia(sendActionState)
+                                resetPreparedMedia(sendActionState, uploadDirectory)
+                                uploadDirectory = null
                             },
                             onFailure = {
                                 Timber.e(it, "Failed to apply image edits")
@@ -458,6 +491,7 @@ class AttachmentsPreviewPresenter(
         attachments: List<Attachment>,
         mediaOptimizationConfigs: List<MediaOptimizationConfig>,
         displayProgress: Boolean,
+        into: TempDirectory,
         sendActionState: MutableState<SendActionState>,
     ) {
         sendActionState.value = SendActionState.Sending.Processing(displayProgress = displayProgress)
@@ -467,6 +501,7 @@ class AttachmentsPreviewPresenter(
                 is Attachment.Media -> {
                     mediaSender.preProcessMedia(
                         uri = attachment.localMedia.uri,
+                        into = into,
                         mimeType = attachment.localMedia.info.mimeType,
                         mediaOptimizationConfig = mediaOptimizationConfigs[index],
                     ).fold(
@@ -502,24 +537,13 @@ class AttachmentsPreviewPresenter(
                 }
             }
         }
-        val uploadInfos = (sendActionState.value as? SendActionState.Sending.ReadyToUpload)?.mediaInfos
-        uploadInfos?.forEach { cleanUp(it) }
         editedTempFiles.values.forEach { it.safeDelete() }
         sendActionState.value = SendActionState.Done
         onDoneListener()
     }
 
-    private fun cleanUp(
-        mediaUploadInfo: MediaUploadInfo,
-    ) {
-        mediaUploadInfo.allFiles().forEach { file ->
-            file.safeDelete()
-        }
-    }
-
-    private fun resetPreparedMedia(sendActionState: MutableState<SendActionState>) {
-        sendActionState.value.mediaUploadInfoList()?.forEach(::cleanUp)
-        mediaSender.cleanUp()
+    private fun resetPreparedMedia(sendActionState: MutableState<SendActionState>, uploadDirectory: TempDirectory?) {
+        uploadDirectory?.delete()
         sendActionState.value = SendActionState.Idle
     }
 
@@ -547,7 +571,6 @@ class AttachmentsPreviewPresenter(
         }
     }.fold(
         onSuccess = {
-            mediaUploadInfos.forEach { mediaUploadInfo -> cleanUp(mediaUploadInfo) }
             sendActionState.value = SendActionState.Done
             onDoneListener()
         },

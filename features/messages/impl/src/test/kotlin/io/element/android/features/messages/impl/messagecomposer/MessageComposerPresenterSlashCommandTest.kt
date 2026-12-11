@@ -23,6 +23,7 @@ import io.element.android.features.messages.impl.messagecomposer.suggestions.Sug
 import io.element.android.features.messages.impl.timeline.TimelineController
 import io.element.android.features.messages.impl.utils.FakeMentionSpanFormatter
 import io.element.android.features.messages.test.timeline.FakeTextPillificator
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.designsystem.utils.snackbar.SnackbarDispatcher
 import io.element.android.libraries.emoji.api.recentemojis.EmptyGetRecentEmojis
 import io.element.android.libraries.emoji.test.fakeEmojiPickerPresenterFactory
@@ -75,6 +76,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import java.io.File
+import java.util.UUID
 
 class MessageComposerPresenterSlashCommandTest {
     @get:Rule
@@ -293,6 +296,7 @@ class MessageComposerPresenterSlashCommandTest {
                 preProcessor = mediaPreProcessor,
                 room = room,
                 timelineMode = timelineMode,
+                outgoingFiles = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")),
                 mediaOptimizationConfigProvider = {
                     MediaOptimizationConfig(
                         compressImages = true,

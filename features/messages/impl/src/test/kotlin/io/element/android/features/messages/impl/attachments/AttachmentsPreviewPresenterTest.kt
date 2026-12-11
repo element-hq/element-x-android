@@ -27,6 +27,7 @@ import io.element.android.features.messages.impl.attachments.video.VideoCompress
 import io.element.android.features.messages.impl.attachments.video.VideoUploadEstimation
 import io.element.android.features.messages.impl.fixtures.aMediaAttachment
 import io.element.android.features.messages.test.attachments.video.FakeMediaOptimizationSelectorPresenterFactory
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncData
 import io.element.android.libraries.core.mimetype.MimeTypes
@@ -80,6 +81,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
+import java.util.UUID
 import kotlin.io.path.createTempFile
 
 class AttachmentsPreviewPresenterTest : RobolectricTest() {
@@ -129,7 +131,6 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             assertThat(awaitItem().sendActionState).isEqualTo(SendActionState.Done)
             sendFileResult.assertions().isCalledOnce()
             onDoneListener.assertions().isCalledOnce()
-            assertThat(mediaPreProcessor.cleanUpCallCount).isEqualTo(1)
         }
     }
 
@@ -166,7 +167,6 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             assertThat(awaitItem().sendActionState).isEqualTo(SendActionState.Done)
             sendFileResult.assertions().isCalledOnce()
             onDoneListener.assertions().isCalledOnce()
-            assertThat(mediaPreProcessor.cleanUpCallCount).isEqualTo(1)
         }
     }
 
@@ -203,7 +203,6 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             assertThat(awaitItem().sendActionState).isEqualTo(SendActionState.Done)
             sendFileResult.assertions().isCalledOnce()
             onDoneListener.assertions().isCalledOnce()
-            assertThat(mediaPreProcessor.cleanUpCallCount).isEqualTo(1)
         }
     }
 
@@ -257,6 +256,100 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
     }
 
     @Test
+    fun `present - pre-processing leaves the source alone, the editors still read it`() = runTest {
+        val source = File.createTempFile("source", ".jpg").apply { writeText("original bytes") }
+        val deleteCallback = lambdaRecorder<Uri?, Unit> {}
+        val presenter = createAttachmentsPreviewPresenter(
+            attachments = listOf(aMediaAttachment(aLocalMedia(uri = source.toUri()))),
+            mediaPreProcessor = FakeMediaPreProcessor(),
+            temporaryUriDeleter = FakeTemporaryUriDeleter(deleteCallback),
+        )
+        presenter.test {
+            skipItems(1)
+            awaitItem()
+            advanceUntilIdle()
+
+            // This is the bug: pre-processing used to consume the source, and the editors
+            // then opened on a file that was no longer there.
+            assertThat(source.exists()).isTrue()
+            assertThat(source.readText()).isEqualTo("original bytes")
+            deleteCallback.assertions().isNeverCalled()
+            cancelAndIgnoreRemainingEvents()
+        }
+        source.delete()
+    }
+
+    @Test
+    fun `present - the source is released once it has been sent`() = runTest {
+        val deleteCallback = lambdaRecorder<Uri?, Unit> {}
+        val presenter = createAttachmentsPreviewPresenter(
+            room = FakeJoinedRoom(
+                liveTimeline = FakeTimeline().apply {
+                    sendFileLambda = { _, _, _, _, _ -> Result.success(FakeMediaUploadHandler()) }
+                }
+            ),
+            mediaPreProcessor = FakeMediaPreProcessor(),
+            temporaryUriDeleter = FakeTemporaryUriDeleter(deleteCallback),
+            onDoneListener = { },
+        )
+        presenter.test {
+            skipItems(1)
+            val initialState = awaitItem()
+            initialState.eventSink(AttachmentsPreviewEvent.SendAttachment)
+            assertThat(awaitItem().sendActionState).isEqualTo(SendActionState.Sending.Processing(displayProgress = false))
+            assertThat(awaitItem().sendActionState).isInstanceOf(SendActionState.Sending.ReadyToUpload::class.java)
+            assertThat(awaitItem().sendActionState).isInstanceOf(SendActionState.Sending.Uploading::class.java)
+            assertThat(awaitItem().sendActionState).isEqualTo(SendActionState.Done)
+            advanceUntilIdle()
+
+            // Nothing deletes it during pre-processing, so the preview must once it is sent.
+            deleteCallback.assertions().isCalledOnce()
+        }
+    }
+
+    @Test
+    fun `present - resetting the edits goes back to the source, not the deleted export`() = runTest {
+        val source = File.createTempFile("source", ".jpg").apply { writeText("original bytes") }
+        val editedFile = File.createTempFile("edited", ".jpg").apply { writeText("edited bytes") }
+        val presenter = createAttachmentsPreviewPresenter(
+            attachments = listOf(aMediaAttachment(aLocalMedia(uri = source.toUri()))),
+            attachmentImageEditor = FakeAttachmentImageEditor {
+                Result.success(
+                    EditedLocalMedia(
+                        localMedia = aLocalMedia(uri = editedFile.toUri()),
+                        file = editedFile,
+                    )
+                )
+            },
+        )
+        presenter.test {
+            val initialState = awaitItem()
+            initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
+            val editorState = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
+
+            // Rotate and validate: the attachment now points at the exported file.
+            editorState.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft)
+            val rotated = consumeItemsUntilPredicate { it.imageEditorState?.edits?.hasChanges == true }.last()
+            rotated.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
+            val applied = consumeItemsUntilPredicate { !it.isApplyingImageEdits && it.imageEditorState == null }.last()
+
+            // Reopen, reset, validate: the export is deleted, so it must not be pointed at.
+            applied.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
+            val reopened = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
+            reopened.eventSink(AttachmentsPreviewEvent.ResetImageEdits)
+            val afterReset = consumeItemsUntilPredicate { it.imageEditorState?.edits?.hasChanges == false }.last()
+            afterReset.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
+            val finalState = consumeItemsUntilPredicate { it.imageEditorState == null }.last()
+
+            val shown = (finalState.attachments.first() as Attachment.Media).localMedia.uri
+            assertThat(shown).isEqualTo(source.toUri())
+            assertThat(editedFile.exists()).isFalse()
+            cancelAndIgnoreRemainingEvents()
+        }
+        source.delete()
+    }
+
+    @Test
     fun `present - cancel scenario`() = runTest {
         val onDoneListener = lambdaRecorder<Unit> { }
         val deleteCallback = lambdaRecorder<Uri?, Unit> {}
@@ -274,7 +367,6 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             assertThat(awaitItem().sendActionState).isEqualTo(SendActionState.Done)
             deleteCallback.assertions().isCalledOnce()
             onDoneListener.assertions().isCalledOnce()
-            assertThat(mediaPreProcessor.cleanUpCallCount).isEqualTo(1)
         }
     }
 
@@ -944,8 +1036,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         timelineMode: Timeline.Mode = Timeline.Mode.Live,
         mentionLinkBuilder: MentionLinkBuilder = FakeMentionLinkBuilder(),
         mediaPreProcessor: MediaPreProcessor = FakeMediaPreProcessor(),
-        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter(),
-        onDoneListener: OnDoneListener = OnDoneListener { lambdaError() },
+                onDoneListener: OnDoneListener = OnDoneListener { lambdaError() },
         displayMediaQualitySelectorViews: Boolean = false,
         mediaOptimizationSelectorPresenterFactory: FakeMediaOptimizationSelectorPresenterFactory = FakeMediaOptimizationSelectorPresenterFactory(
             fakePresenter = {
@@ -976,6 +1067,8 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             }
         },
         videoCompressionPresetSelector: VideoCompressionPresetSelector = VideoCompressionPresetSelector(),
+        outgoingFiles: OutgoingFiles = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")),
+        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter {},
     ): AttachmentsPreviewPresenter {
         return AttachmentsPreviewPresenter(
             attachments = attachments.toImmutableList(),
@@ -985,12 +1078,14 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
                     preProcessor = mediaPreProcessor,
                     room = room,
                     timelineMode = mode,
+                    outgoingFiles = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")),
                     mediaOptimizationConfigProvider = {
                         MediaOptimizationConfig(compressImages = true, videoCompressionPreset = VideoCompressionPreset.STANDARD)
                     }
                 )
             },
             mentionLinkBuilder = mentionLinkBuilder,
+            outgoingFiles = outgoingFiles,
             temporaryUriDeleter = temporaryUriDeleter,
             attachmentImageEditor = attachmentImageEditor,
             sessionCoroutineScope = this,

@@ -21,6 +21,7 @@ setupDependencyInjection(generateNodeFactories = false)
 
 dependencies {
     api(projects.features.cachecleaner.api)
+    implementation(projects.libraries.androidutils)
     implementation(projects.libraries.core)
     implementation(projects.libraries.architecture)
 
