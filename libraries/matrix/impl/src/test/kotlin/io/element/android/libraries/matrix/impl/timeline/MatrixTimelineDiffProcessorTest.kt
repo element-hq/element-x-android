@@ -158,7 +158,6 @@ class MatrixTimelineDiffProcessorTest {
 
 internal fun TestScope.createMatrixTimelineDiffProcessor(
     timelineItems: MutableSharedFlow<List<MatrixTimelineItem>> = MutableSharedFlow(),
-    membershipChangeEventReceivedFlow: MutableSharedFlow<Unit> = MutableSharedFlow(),
     syncedEventReceivedFlow: MutableSharedFlow<Unit> = MutableSharedFlow(),
     ): MatrixTimelineDiffProcessor {
     val timelineEventContentMapper = TimelineEventContentMapper()
@@ -172,7 +171,6 @@ internal fun TestScope.createMatrixTimelineDiffProcessor(
     )
     return MatrixTimelineDiffProcessor(
         timelineItems = timelineItems,
-        membershipChangeEventReceivedFlow = membershipChangeEventReceivedFlow,
         syncedEventReceivedFlow = syncedEventReceivedFlow,
         timelineItemMapper = timelineItemFactory,
     )

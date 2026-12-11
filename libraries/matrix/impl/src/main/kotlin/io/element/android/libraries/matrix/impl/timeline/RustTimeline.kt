@@ -101,7 +101,6 @@ class RustTimeline(
     private val _timelineItems: MutableSharedFlow<List<MatrixTimelineItem>> =
         MutableSharedFlow(replay = 1, extraBufferCapacity = Int.MAX_VALUE)
 
-    private val _membershipChangeEventReceived = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val _onSyncedEventReceived: MutableSharedFlow<Unit> = MutableSharedFlow(extraBufferCapacity = 1)
 
     private val timelineEventContentMapper = TimelineEventContentMapper()
@@ -116,7 +115,6 @@ class RustTimeline(
     )
     private val timelineDiffProcessor = MatrixTimelineDiffProcessor(
         timelineItems = _timelineItems,
-        membershipChangeEventReceivedFlow = _membershipChangeEventReceived,
         syncedEventReceivedFlow = _onSyncedEventReceived,
         timelineItemMapper = timelineItemMapper,
     )
@@ -176,10 +174,6 @@ class RustTimeline(
             }
             .launchIn(this)
     }
-
-    override val membershipChangeEventReceived: Flow<Unit> = _membershipChangeEventReceived
-        .onStart { timelineItemsSubscriber.subscribeIfNeeded() }
-        .onCompletion { timelineItemsSubscriber.unsubscribeIfNeeded() }
 
     override val onSyncedEventReceived: Flow<Unit> = _onSyncedEventReceived
         .onStart { timelineItemsSubscriber.subscribeIfNeeded() }

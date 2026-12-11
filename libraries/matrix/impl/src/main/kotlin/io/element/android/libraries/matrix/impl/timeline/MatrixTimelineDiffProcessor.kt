@@ -10,7 +10,6 @@ package io.element.android.libraries.matrix.impl.timeline
 
 import androidx.compose.ui.util.fastForEach
 import io.element.android.libraries.matrix.api.timeline.MatrixTimelineItem
-import io.element.android.libraries.matrix.api.timeline.item.event.RoomMembershipContent
 import io.element.android.libraries.matrix.api.timeline.item.event.TimelineItemEventOrigin
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
@@ -22,7 +21,6 @@ import timber.log.Timber
 
 internal class MatrixTimelineDiffProcessor(
     private val timelineItems: MutableSharedFlow<List<MatrixTimelineItem>>,
-    private val membershipChangeEventReceivedFlow: MutableSharedFlow<Unit>,
     private val syncedEventReceivedFlow: MutableSharedFlow<Unit>,
     private val timelineItemMapper: MatrixTimelineItemMapper,
 ) {
@@ -35,9 +33,6 @@ internal class MatrixTimelineDiffProcessor(
             timelineItems.emit(result.items())
             if (result.hasNewEventsFromSync) {
                 syncedEventReceivedFlow.emit(Unit)
-            }
-            if (result.hasMembershipChangeEventFromSync) {
-                membershipChangeEventReceivedFlow.emit(Unit)
             }
         }
     }
@@ -111,8 +106,6 @@ private class DiffingResult(initialItems: List<MatrixTimelineItem>) {
     private val items = initialItems.toMutableList()
     var hasNewEventsFromSync: Boolean = false
         private set
-    var hasMembershipChangeEventFromSync: Boolean = false
-        private set
 
     fun items(): List<MatrixTimelineItem> = items
 
@@ -151,26 +144,16 @@ private class DiffingResult(initialItems: List<MatrixTimelineItem>) {
         items.clear()
     }
 
-    // Only RoomMembershipContent is relevant among the many EventContent subtypes
-    @Suppress("ElseCaseInsteadOfExhaustiveWhen")
     private fun processItem(item: MatrixTimelineItem) {
-        if (skipProcessing()) return
+        if (hasNewEventsFromSync) return
         when (item) {
             is MatrixTimelineItem.Event -> {
                 if (item.event.origin == TimelineItemEventOrigin.SYNC) {
                     hasNewEventsFromSync = true
-                    when (item.event.content) {
-                        is RoomMembershipContent -> hasMembershipChangeEventFromSync = true
-                        else -> Unit
-                    }
                 }
             }
             is MatrixTimelineItem.Virtual,
             MatrixTimelineItem.Other -> Unit
         }
-    }
-
-    private fun skipProcessing(): Boolean {
-        return hasNewEventsFromSync && hasMembershipChangeEventFromSync
     }
 }

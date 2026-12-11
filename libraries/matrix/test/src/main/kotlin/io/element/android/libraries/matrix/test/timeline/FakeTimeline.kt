@@ -50,7 +50,6 @@ class FakeTimeline(
             hasMoreToLoad = false
         )
     ),
-    override val membershipChangeEventReceived: Flow<Unit> = MutableSharedFlow(),
     override val onSyncedEventReceived: Flow<Unit> = MutableSharedFlow(),
     override val fullyReadEventIdFlow: Flow<EventId?> = MutableStateFlow(null),
     private val cancelSendResult: (TransactionId) -> Result<Unit> = { lambdaError() },
