@@ -18,13 +18,16 @@ import io.element.android.libraries.troubleshoot.api.test.NotificationTroublesho
 import io.element.android.services.analytics.test.FakeAnalyticsService
 import io.element.android.tests.testutils.lambda.lambdaError
 import io.element.android.tests.testutils.test
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class TroubleshootNotificationsPresenterTest {
     @Test
     fun `present - initial state`() = runTest {
-        val presenter = createTroubleshootNotificationsPresenter()
+        val presenter = createTroubleshootNotificationsPresenter(
+            coroutineScope = backgroundScope,
+        )
         presenter.test {
             val initialState = awaitItem()
             assertThat(initialState.testSuiteState.tests).isEmpty()
@@ -38,6 +41,7 @@ class TroubleshootNotificationsPresenterTest {
             tests = setOf(FakeNotificationTroubleshootTest())
         )
         val presenter = createTroubleshootNotificationsPresenter(
+            coroutineScope = backgroundScope,
             troubleshootTestSuite = troubleshootTestSuite,
         )
         presenter.test {
@@ -59,6 +63,7 @@ class TroubleshootNotificationsPresenterTest {
             )
         )
         val presenter = createTroubleshootNotificationsPresenter(
+            coroutineScope = backgroundScope,
             troubleshootTestSuite = troubleshootTestSuite,
         )
         presenter.test {
@@ -134,6 +139,7 @@ class TroubleshootNotificationsPresenterTest {
             tests = tests
         )
         val presenter = createTroubleshootNotificationsPresenter(
+            coroutineScope = backgroundScope,
             troubleshootTestSuite = troubleshootTestSuite,
         )
         presenter.test {
@@ -154,6 +160,7 @@ class TroubleshootNotificationsPresenterTest {
             )
         )
         val presenter = createTroubleshootNotificationsPresenter(
+            coroutineScope = backgroundScope,
             troubleshootTestSuite = troubleshootTestSuite,
         )
         presenter.test {
@@ -180,6 +187,7 @@ private fun createTroubleshootTestSuite(
 }
 
 internal fun createTroubleshootNotificationsPresenter(
+    coroutineScope: CoroutineScope,
     navigator: NotificationTroubleshootNavigator = object : NotificationTroubleshootNavigator {
         override fun navigateToBlockedUsers() = lambdaError()
     },
@@ -187,6 +195,7 @@ internal fun createTroubleshootNotificationsPresenter(
 ): TroubleshootNotificationsPresenter {
     return TroubleshootNotificationsPresenter(
         navigator = navigator,
+        coroutineScope = coroutineScope,
         troubleshootTestSuite = troubleshootTestSuite,
     )
 }

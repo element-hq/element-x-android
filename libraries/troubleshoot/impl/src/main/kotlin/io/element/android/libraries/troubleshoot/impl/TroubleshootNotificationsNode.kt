@@ -10,6 +10,7 @@ package io.element.android.libraries.troubleshoot.impl
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
 import com.bumble.appyx.core.modality.BuildContext
 import com.bumble.appyx.core.node.Node
 import com.bumble.appyx.core.plugin.Plugin
@@ -35,6 +36,7 @@ class TroubleshootNotificationsNode(
     private val callback: NotificationTroubleShootEntryPoint.Callback = callback()
     private val presenter = factory.create(
         navigator = this,
+        coroutineScope = lifecycleScope,
     )
 
     override fun navigateToBlockedUsers() {
