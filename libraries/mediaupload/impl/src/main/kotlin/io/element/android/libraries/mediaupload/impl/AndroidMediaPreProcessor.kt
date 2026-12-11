@@ -111,7 +111,7 @@ class AndroidMediaPreProcessor(
         Timber.d("Cleaning up temporary media files")
 
         // Clear temporary files created in older versions of the app
-        cacheDir.listFiles()?.onEach { file ->
+        cacheDir.listFiles()?.forEach { file ->
             if (file.isFile) {
                 val nameWithoutExtension = file.nameWithoutExtension
                 // UUIDs are 36 characters long, so we check if we can take those 36 characters
@@ -119,7 +119,7 @@ class AndroidMediaPreProcessor(
                     nameWithoutExtension.substring(0, 36)
                 } else {
                     // Not a temp file
-                    return@onEach
+                    return@forEach
                 }
                 val isUUID = tryOrNull { UUID.fromString(nameWithoutExtensionAndRandom) } != null
                 if (isUUID && file.extension.isNotEmpty()) {
@@ -128,7 +128,7 @@ class AndroidMediaPreProcessor(
             }
         }
         // Clear temporary files created by this pre-processor in the separate uploads directory
-        baseTmpFileDir.listFiles()?.onEach { it.delete() }
+        baseTmpFileDir.listFiles()?.forEach { it.delete() }
     }
 
     private suspend fun processFile(uri: Uri, mimeType: String): MediaUploadInfo {
