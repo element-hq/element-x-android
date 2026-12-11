@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.core.content.FileProvider
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import io.element.android.libraries.core.data.tryOrNull
+import io.element.android.libraries.core.mimetype.MimeTypes
 import io.element.android.libraries.di.annotations.ApplicationContext
 import io.element.android.libraries.mediapickers.api.ComposePickerLauncher
 import io.element.android.libraries.mediapickers.api.NoOpPickerLauncher
@@ -148,7 +150,7 @@ class DefaultPickerProvider(
             val tmpFile = remember { getTemporaryFile("photo.jpg") }
             val tmpFileUri = remember(tmpFile) { getTemporaryUri(tmpFile) }
             rememberPickerLauncher(type = PickerType.Camera.Photo(tmpFileUri)) { success ->
-                onResult(if (success) tmpFileUri else null)
+                onResult(if (success) getTemporaryUri(renameToMatchImageContent(tmpFile)) else null)
             }
         }
     }
@@ -182,5 +184,34 @@ class DefaultPickerProvider(
     ): Uri {
         val authority = "${context.packageName}.fileprovider"
         return FileProvider.getUriForFile(context, authority, file)
+    }
+}
+
+/**
+ * Some camera apps encode the captured photo as PNG even when the requested file name suggests JPEG, so the
+ * extension of the file cannot be trusted. Sniff the actual encoding and rename the file so that its extension
+ * matches its content, otherwise the photo would be sent with a mismatched file name.
+ * See https://github.com/element-hq/element-x-android/issues/1681
+ */
+internal fun renameToMatchImageContent(file: File): File {
+    val actualExtension = when (file.sniffImageMimeType()) {
+        MimeTypes.Png -> "png"
+        MimeTypes.Jpeg -> "jpg"
+        else -> null
+    } ?: return file
+    if (file.extension.equals(actualExtension, ignoreCase = true)) return file
+    val renamedFile = File(file.parentFile, "${file.nameWithoutExtension}.$actualExtension")
+    return if (file.renameTo(renamedFile)) renamedFile else file
+}
+
+private val pngSignature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+
+private fun File.sniffImageMimeType(): String? {
+    val header = ByteArray(pngSignature.size)
+    val read = tryOrNull { inputStream().use { it.read(header) } } ?: return null
+    return when {
+        read >= 3 && header[0] == 0xFF.toByte() && header[1] == 0xD8.toByte() && header[2] == 0xFF.toByte() -> MimeTypes.Jpeg
+        read >= pngSignature.size && header.contentEquals(pngSignature) -> MimeTypes.Png
+        else -> null
     }
 }
