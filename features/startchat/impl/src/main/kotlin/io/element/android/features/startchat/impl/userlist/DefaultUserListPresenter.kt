@@ -77,6 +77,8 @@ class DefaultUserListPresenter(
             showSearchLoader = false
             userRepository.search(searchQuery).onEach { state ->
                 showSearchLoader = state.isSearching
+                // Keep the selected users up to date with the resolved profiles
+                userListDataStore.refreshSelectedUsers(state.results.filterNot { it.isUnresolved }.map { it.matrixUser })
                 searchResults = when {
                     state.results.isEmpty() && state.isSearching -> SearchBarResultState.Initial
                     state.results.isEmpty() && !state.isSearching -> SearchBarResultState.NoResultsFound
