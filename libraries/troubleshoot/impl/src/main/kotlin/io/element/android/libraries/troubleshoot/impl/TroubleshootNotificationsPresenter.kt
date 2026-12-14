@@ -23,7 +23,6 @@ import kotlinx.coroutines.launch
 @AssistedInject
 class TroubleshootNotificationsPresenter(
     @Assisted private val navigator: NotificationTroubleshootNavigator,
-    // Use a scope which outlives the composition, so that running tests are not cancelled when a child screen is opened.
     @Assisted private val coroutineScope: CoroutineScope,
     private val troubleshootTestSuite: TroubleshootTestSuite,
 ) : Presenter<TroubleshootNotificationsState> {

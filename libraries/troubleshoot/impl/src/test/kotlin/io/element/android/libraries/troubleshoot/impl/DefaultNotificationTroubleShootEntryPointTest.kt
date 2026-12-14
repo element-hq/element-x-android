@@ -16,6 +16,7 @@ import io.element.android.libraries.troubleshoot.api.NotificationTroubleShootEnt
 import io.element.android.services.analytics.test.FakeScreenTracker
 import io.element.android.tests.testutils.lambda.lambdaError
 import io.element.android.tests.testutils.node.TestParentNode
+import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 
@@ -27,13 +28,13 @@ class DefaultNotificationTroubleShootEntryPointTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     @Test
-    fun `test node builder`() {
+    fun `test node builder`() = runTest {
         val entryPoint = DefaultNotificationTroubleShootEntryPoint()
         val parentNode = TestParentNode.create { buildContext, plugins ->
             TroubleshootNotificationsNode(
                 buildContext = buildContext,
                 plugins = plugins,
-                factory = { _, coroutineScope -> createTroubleshootNotificationsPresenter(coroutineScope = coroutineScope) },
+                factory = { _, _ -> createTroubleshootNotificationsPresenter() },
                 screenTracker = FakeScreenTracker(),
             )
         }

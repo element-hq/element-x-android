@@ -36,6 +36,7 @@ class TroubleshootNotificationsNode(
     private val callback: NotificationTroubleShootEntryPoint.Callback = callback()
     private val presenter = factory.create(
         navigator = this,
+        // Use a scope which outlives the composition, so that running tests are not cancelled when a child screen is opened.
         coroutineScope = lifecycleScope,
     )
 
