@@ -22,17 +22,14 @@
   // Rules applied later override the `registryUrls` of the earlier ones, so the catch-all rule must stay first.
   "packageRules": [
     {
-      // Look up the dependencies in Google's mirror of Maven Central first, to avoid the HTTP 429 errors Maven Central returns
-      // when rate-limiting. Maven Central stays the fallback for the artifacts not mirrored yet.
-      // `hunt` stops at the first registry that has the dependency, while the default `merge` would query all of them.
-      // Gradle plugins are left out, so they are still looked up in the registries Renovate extracts for them.
+      // Try looking up the dependencies in Google's mirror of Maven Central first, to avoid the HTTP 429 errors Maven Central
+      // returns when rate-limiting. However, the order is not guaranteed, so we might still make requests to Maven Central.
       "matchDatasources": [ "maven" ],
       "matchDepTypes": [ "!plugin" ],
       "registryUrls": [
         "https://maven-central.storage-download.googleapis.com/maven2/",
         "https://repo1.maven.org/maven2/",
       ],
-      "registryStrategy": "hunt",
     },
     {
       "matchPackageNames": [
