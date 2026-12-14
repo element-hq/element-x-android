@@ -149,10 +149,7 @@ class DefaultMediaSender(
                     )
                 }
             }
-            .handleSendResult(mediaId(uri))
-            // Deliberately not a finally. Cancelling the coroutine does not cancel the Rust upload,
-            // which goes on reading these files; .also is skipped when the exception propagates.
-            .also { directory.delete() }
+            .handleSendResult(mediaId(uri), directory = directory)
     }
 
     override suspend fun sendVoiceMessage(
@@ -185,10 +182,7 @@ class DefaultMediaSender(
                     )
                 }
             }
-            .handleSendResult(mediaId(uri))
-            // Deliberately not a finally. Cancelling the coroutine does not cancel the Rust upload,
-            // which goes on reading these files; .also is skipped when the exception propagates.
-            .also { directory.delete() }
+            .handleSendResult(mediaId(uri), directory = directory)
     }
 
     override suspend fun sendGallery(
@@ -214,17 +208,31 @@ class DefaultMediaSender(
             .handleSendResult(galleryLogId)
     }
 
-    private fun Result<Unit>.handleSendResult(mediaId: String) = this
+    /**
+     * Settles a finished send: drops the upload handle and releases what this sender owns.
+     *
+     * @param mediaId the media this send is for, for logging.
+     * @param directory the temporary files this sender created, or `null` when they are the
+     * caller's; the preview screen keeps its own, which it may still need for a retry.
+     */
+    private fun Result<Unit>.handleSendResult(
+        mediaId: String,
+        directory: TempDirectory? = null,
+    ) = this
         .onFailure { error ->
             val job = ongoingUploadJobs.remove(Job)
             Timber.e(error, "Sending media $mediaId failed. Removing ongoing upload job. Total: ${ongoingUploadJobs.size}")
+            // Cancelling does not cancel the Rust upload, which goes on reading these files, so
+            // they stay: the startup sweep clears what a cancelled send leaves behind.
             if (error !is CancellationException) {
                 job?.cancel()
+                directory?.delete()
             }
         }
         .onSuccess {
             Timber.d("Sent media $mediaId successfully. Removing ongoing upload job. Total: ${ongoingUploadJobs.size}")
             ongoingUploadJobs.remove(Job)
+            directory?.delete()
         }
 
     private suspend fun Timeline.sendMedia(
@@ -288,7 +296,8 @@ class DefaultMediaSender(
             .mapCatching { uploadHandler ->
                 Timber.d("Added ongoing upload job, total: ${ongoingUploadJobs.size + 1}")
                 ongoingUploadJobs[Job] = uploadHandler
-                uploadHandler.await()
+                // Rethrown so the upload's own failure becomes this Result's failure.
+                uploadHandler.await().getOrThrow()
             }
     }
 
