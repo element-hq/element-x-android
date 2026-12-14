@@ -17,9 +17,9 @@ import org.junit.Assert.assertThrows
 fun assertThrowsInDebug(lambda: () -> Any?) {
     if (isInDebug) {
         assertThrows(IllegalStateException::class.java) {
-            lambda()
+            lambda().let {}
         }
     } else {
-        lambda()
+        lambda().let {}
     }
 }
