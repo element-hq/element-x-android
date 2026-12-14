@@ -57,6 +57,13 @@ interface BaseRoom : Closeable {
     val roomInfoFlow: StateFlow<RoomInfo>
 
     /**
+     * A flow that emits each time the `m.room.power_levels` state event of the room is updated.
+     * Note that [RoomInfo.roomPowerLevels] does not contain the power levels required for each event type,
+     * so [roomInfoFlow] may not emit when only those values change.
+     */
+    val powerLevelsUpdates: Flow<Unit>
+
+    /**
      * Get the latest room info we have received from the SDK stream.
      */
     fun info(): RoomInfo = roomInfoFlow.value

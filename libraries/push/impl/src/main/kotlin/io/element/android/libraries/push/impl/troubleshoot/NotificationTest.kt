@@ -26,7 +26,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import kotlin.time.Duration.Companion.seconds
 
@@ -71,33 +71,24 @@ class NotificationTest(
     }
 
     private fun CoroutineScope.listenToNotificationClick() = launch {
-        val job = launch {
+        // Only a timeout is a failure. If the scope is cancelled, the cancellation is propagated and the state is not updated.
+        val clicked = withTimeoutOrNull(30.seconds) {
             notificationClickHandler.state.first()
-            Timber.tag(loggerTag.value).i("Notification clicked!")
         }
-        // The TimeoutCancellationException thrown by withTimeout is expected to be caught here.
-        @Suppress("RunCatchingNotAllowed", "SuspendFunSwallowedCancellation")
-        runCatching {
-            withTimeout(30.seconds) {
-                job.join()
-            }
-        }.fold(
-            onSuccess = {
-                delegate.updateState(
-                    description = stringProvider.getString(R.string.troubleshoot_notifications_test_display_notification_success),
-                    status = NotificationTroubleshootTestState.Status.Success
-                )
-            },
-            onFailure = {
-                Timber.tag(loggerTag.value).w(it, "Diagnostic notification not clicked")
-                job.cancel()
-                notificationDisplayer.dismissDiagnosticNotification()
-                delegate.updateState(
-                    description = stringProvider.getString(R.string.troubleshoot_notifications_test_display_notification_failure),
-                    status = NotificationTroubleshootTestState.Status.Failure()
-                )
-            }
-        )
+        if (clicked != null) {
+            Timber.tag(loggerTag.value).i("Notification clicked!")
+            delegate.updateState(
+                description = stringProvider.getString(R.string.troubleshoot_notifications_test_display_notification_success),
+                status = NotificationTroubleshootTestState.Status.Success
+            )
+        } else {
+            Timber.tag(loggerTag.value).w("Diagnostic notification not clicked")
+            notificationDisplayer.dismissDiagnosticNotification()
+            delegate.updateState(
+                description = stringProvider.getString(R.string.troubleshoot_notifications_test_display_notification_failure),
+                status = NotificationTroubleshootTestState.Status.Failure()
+            )
+        }
     }.invokeOnCompletion {
         // Ensure that the notification is cancelled when the screen is left
         notificationDisplayer.dismissDiagnosticNotification()

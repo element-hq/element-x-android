@@ -12,27 +12,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.element.android.libraries.architecture.Presenter
 import io.element.android.libraries.troubleshoot.api.test.NotificationTroubleshootNavigator
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @AssistedInject
 class TroubleshootNotificationsPresenter(
     @Assisted private val navigator: NotificationTroubleshootNavigator,
+    @Assisted private val coroutineScope: CoroutineScope,
     private val troubleshootTestSuite: TroubleshootTestSuite,
 ) : Presenter<TroubleshootNotificationsState> {
     @AssistedFactory
     fun interface Factory {
-        fun create(navigator: NotificationTroubleshootNavigator): TroubleshootNotificationsPresenter
+        fun create(
+            navigator: NotificationTroubleshootNavigator,
+            coroutineScope: CoroutineScope,
+        ): TroubleshootNotificationsPresenter
     }
 
     @Composable
     override fun present(): TroubleshootNotificationsState {
-        val coroutineScope = rememberCoroutineScope()
         LaunchedEffect(Unit) {
             troubleshootTestSuite.start(this)
         }
