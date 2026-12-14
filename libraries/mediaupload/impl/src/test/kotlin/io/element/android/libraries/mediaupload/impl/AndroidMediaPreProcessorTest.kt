@@ -31,14 +31,18 @@ import io.element.android.tests.testutils.testCoroutineDispatchers
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Ignore
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
-import java.util.UUID
 import kotlin.time.Duration
 
 class AndroidMediaPreProcessorTest : RobolectricTest() {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     @Test
     fun `orientedImageDimensions swaps width and height for 90 degree exif orientation`() {
         val (width, height) = orientedImageDimensions(
@@ -92,7 +96,7 @@ class AndroidMediaPreProcessorTest : RobolectricTest() {
         val result = sut.process(
             uri = file.toUri(),
             mimeType = mimeType,
-            into = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")).newDirectory(),
+            into = OutgoingFiles(temporaryFolder.root).newDirectory(),
             mediaOptimizationConfig = mediaOptimizationConfig,
         )
         val data = result.getOrThrow()
@@ -528,7 +532,7 @@ class AndroidMediaPreProcessorTest : RobolectricTest() {
         val result = sut.process(
             uri = file.toUri(),
             mimeType = MimeTypes.PlainText,
-            into = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")).newDirectory(),
+            into = OutgoingFiles(temporaryFolder.root).newDirectory(),
             mediaOptimizationConfig = MediaOptimizationConfig(
                 compressImages = true,
                 videoCompressionPreset = VideoCompressionPreset.STANDARD,

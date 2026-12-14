@@ -75,9 +75,9 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.Optional
-import java.util.UUID
 import kotlin.jvm.optionals.getOrNull
 
 private const val AN_URI_FROM_CAMERA = "content://uri_from_camera"
@@ -85,6 +85,9 @@ private const val AN_URI_FROM_CAMERA_2 = "content://uri_from_camera_2"
 private const val AN_URI_FROM_GALLERY = "content://uri_from_gallery"
 
 class ConfigureRoomPresenterTest : RobolectricTest() {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     @get:Rule
     val warmUpRule = WarmUpRule()
 
@@ -689,7 +692,7 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
         matrixClient: MatrixClient = createMatrixClient(),
         pickerProvider: PickerProvider = FakePickerProvider(),
         mediaPreProcessor: MediaPreProcessor = FakeMediaPreProcessor(),
-        outgoingFiles: OutgoingFiles = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")),
+        outgoingFiles: OutgoingFiles = OutgoingFiles(temporaryFolder.root),
         temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter {},
         analyticsService: AnalyticsService = FakeAnalyticsService(),
         permissionsPresenter: PermissionsPresenter = FakePermissionsPresenter(),

@@ -76,10 +76,12 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
-import java.io.File
-import java.util.UUID
+import org.junit.rules.TemporaryFolder
 
 class MessageComposerPresenterSlashCommandTest {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     @get:Rule
     val warmUpRule = WarmUpRule()
 
@@ -296,7 +298,7 @@ class MessageComposerPresenterSlashCommandTest {
                 preProcessor = mediaPreProcessor,
                 room = room,
                 timelineMode = timelineMode,
-                outgoingFiles = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")),
+                outgoingFiles = OutgoingFiles(temporaryFolder.root),
                 mediaOptimizationConfigProvider = {
                     MediaOptimizationConfig(
                         compressImages = true,

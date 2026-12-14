@@ -133,11 +133,14 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import uniffi.wysiwyg_composer.MentionsState
 import java.io.File
-import java.util.UUID
 
 class MessageComposerPresenterTest : RobolectricTest() {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     @get:Rule
     val warmUpRule = WarmUpRule()
 
@@ -1776,7 +1779,7 @@ class MessageComposerPresenterTest : RobolectricTest() {
                 preProcessor = mediaPreProcessor,
                 room = room,
                 timelineMode = timelineMode,
-                outgoingFiles = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")),
+                outgoingFiles = OutgoingFiles(temporaryFolder.root),
                 mediaOptimizationConfigProvider = {
                     MediaOptimizationConfig(
                         compressImages = true,

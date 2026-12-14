@@ -60,13 +60,16 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.util.UUID
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class DefaultVoiceMessageComposerPresenterTest {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     @get:Rule
     val warmUpRule = WarmUpRule()
 
@@ -90,13 +93,17 @@ class DefaultVoiceMessageComposerPresenterTest {
         },
     )
     private val mediaPreProcessor = FakeMediaPreProcessor().apply { givenAudioResult() }
-    private val mediaSender = DefaultMediaSender(
-        preProcessor = mediaPreProcessor,
-        room = joinedRoom,
-        timelineMode = Timeline.Mode.Live,
-        outgoingFiles = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")),
-        mediaOptimizationConfigProvider = { MediaOptimizationConfig(compressImages = true, videoCompressionPreset = VideoCompressionPreset.STANDARD) },
-    )
+
+    // Lazy: temporaryFolder only exists once the rule has run, which is after property initialisers.
+    private val mediaSender by lazy {
+        DefaultMediaSender(
+            preProcessor = mediaPreProcessor,
+            room = joinedRoom,
+            timelineMode = Timeline.Mode.Live,
+            outgoingFiles = OutgoingFiles(temporaryFolder.root),
+            mediaOptimizationConfigProvider = { MediaOptimizationConfig(compressImages = true, videoCompressionPreset = VideoCompressionPreset.STANDARD) },
+        )
+    }
     private val requestAudioFocusResult = lambdaRecorder<AudioFocusRequester, () -> Unit, Unit> { _, _ -> }
     private val releaseAudioFocusResult = lambdaRecorder<Unit> { }
     private val audioFocus: AudioFocus = FakeAudioFocus(
