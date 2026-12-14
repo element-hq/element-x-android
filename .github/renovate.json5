@@ -37,7 +37,7 @@
     {
       "matchPackageNames": [
         "org.matrix.rustcomponents:sdk-android",
-        "/^io.element.android/",
+        "/^io\\.element\\.android/",
       ],
       "minimumReleaseAge": null,
       // Max default value is 6, with this we give absolute priority to our own dependencies
