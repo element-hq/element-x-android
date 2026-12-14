@@ -10,6 +10,7 @@ package io.element.android.features.cachecleaner.impl
 
 import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.androidutils.file.OutgoingFiles
+import io.element.android.services.toolbox.test.systemclock.FakeSystemClock
 import io.element.android.tests.testutils.testCoroutineDispatchers
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -19,6 +20,10 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 class DefaultCacheCleanerTest {
+    private companion object {
+        const val A_TIMESTAMP = 1_000_000L
+    }
+
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
@@ -47,12 +52,28 @@ class DefaultCacheCleanerTest {
     }
 
     @Test
-    fun `calling clearCache removes the files handed out by OutgoingFiles`() = runTest {
-        val file = OutgoingFiles(temporaryFolder.root).newDirectory().newFile()
+    fun `calling clearCache removes outgoing files abandoned by a previous process`() = runTest {
+        val file = anOutgoingFileLastModifiedAt(A_TIMESTAMP)
 
-        aCacheCleaner().clearCache()
+        aCacheCleaner(startedAt = A_TIMESTAMP + 1).clearCache()
 
         assertThat(file.exists()).isFalse()
+    }
+
+    @Test
+    fun `calling clearCache leaves outgoing files of this process alone`() = runTest {
+        val file = anOutgoingFileLastModifiedAt(A_TIMESTAMP)
+
+        aCacheCleaner(startedAt = A_TIMESTAMP).clearCache()
+
+        // A screen restored along with the process is already writing here.
+        assertThat(file.exists()).isTrue()
+    }
+
+    private fun anOutgoingFileLastModifiedAt(timestamp: Long): File {
+        return OutgoingFiles(temporaryFolder.root).newDirectory().newFile().also {
+            check(it.parentFile!!.setLastModified(timestamp))
+        }
     }
 
     @Test
@@ -65,9 +86,10 @@ class DefaultCacheCleanerTest {
         aCacheCleaner().clearCache()
     }
 
-    private fun TestScope.aCacheCleaner() = DefaultCacheCleaner(
+    private fun TestScope.aCacheCleaner(startedAt: Long = A_TIMESTAMP) = DefaultCacheCleaner(
         coroutineScope = this,
         dispatchers = this.testCoroutineDispatchers(true),
         cacheDir = temporaryFolder.root,
+        systemClock = FakeSystemClock(startedAt),
     )
 }

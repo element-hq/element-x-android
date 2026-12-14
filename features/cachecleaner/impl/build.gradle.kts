@@ -24,6 +24,8 @@ dependencies {
     implementation(projects.libraries.androidutils)
     implementation(projects.libraries.core)
     implementation(projects.libraries.architecture)
+    implementation(projects.services.toolbox.api)
 
     testCommonDependencies(libs)
+    testImplementation(projects.services.toolbox.test)
 }
