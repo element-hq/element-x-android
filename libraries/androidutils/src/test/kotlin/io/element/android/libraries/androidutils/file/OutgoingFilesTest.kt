@@ -38,11 +38,11 @@ class OutgoingFilesTest {
     }
 
     @Test
-    fun `newFileNamed keeps the name, and two of them cannot collide`() {
+    fun `newFileNamed keeps the name, and children keep two of them apart`() {
         val directory = anOutgoingFiles().newDirectory()
 
-        val first = directory.newFileNamed("holiday snap.jpg")
-        val second = directory.newFileNamed("holiday snap.jpg")
+        val first = directory.newChild().newFileNamed("holiday snap.jpg")
+        val second = directory.newChild().newFileNamed("holiday snap.jpg")
 
         assertThat(first.name).isEqualTo("holiday snap.jpg")
         assertThat(second.name).isEqualTo("holiday snap.jpg")
@@ -50,12 +50,47 @@ class OutgoingFilesTest {
     }
 
     @Test
+    fun `a child is removed with its parent`() {
+        val directory = anOutgoingFiles().newDirectory()
+        val child = directory.newChild()
+        val file = child.newFileNamed("photo.jpg").apply { writeText("bytes") }
+
+        directory.delete()
+
+        assertThat(file.exists()).isFalse()
+    }
+
+    @Test
+    fun `newFileNamed puts the file straight in its directory`() {
+        val child = anOutgoingFiles().newDirectory().newChild()
+
+        val file = child.newFileNamed("photo.jpg").apply { writeText("bytes") }
+
+        // No directory of its own: the files of one media sit together.
+        assertThat(file.parentFile?.listFiles()?.map { it.name }).containsExactly("photo.jpg")
+    }
+
+    @Test
     fun `newFileNamed cannot be made to climb out of the directory`() {
         val directory = anOutgoingFiles().newDirectory()
 
-        val climbing = directory.newFileNamed("../escaped.jpg")
+        val climbing = directory.newChild().newFileNamed("../escaped.jpg")
 
         assertThat(climbing.canonicalPath).startsWith(temporaryFolder.root.resolve("temp/outgoing").canonicalPath)
+    }
+
+    @Test
+    fun `newFileNamed never returns a path that is a directory`() {
+        val directory = anOutgoingFiles().newDirectory()
+
+        // A content provider is free to report any DISPLAY_NAME, and these all resolve to a directory.
+        for (name in listOf("..", ".", "", "   ", "foo/..")) {
+            val file = directory.newFileNamed(name)
+
+            assertThat(file.isDirectory).isFalse()
+            file.writeText("x")
+            assertThat(file.isFile).isTrue()
+        }
     }
 
     @Test

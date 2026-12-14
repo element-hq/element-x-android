@@ -23,7 +23,7 @@ interface MediaPreProcessor {
      *
      * @param uri the media to process.
      * @param mimeType the MIME type of that media.
-     * @param into the directory every file produced here is written to.
+     * @param into the directory every file produced here is written to; one media per directory.
      * @param mediaOptimizationConfig how aggressively the media should be compressed.
      * @return a [Result] with the [MediaUploadInfo] containing all the info needed to begin the upload.
      */

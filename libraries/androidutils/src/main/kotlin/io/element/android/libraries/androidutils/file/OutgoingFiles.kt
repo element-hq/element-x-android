@@ -39,21 +39,31 @@ class OutgoingFiles(
 class TempDirectory internal constructor(
     private val directory: File,
 ) {
+    /**
+     * A nested directory, for work that needs a space of its own. It lives and dies with this one,
+     * so only the outermost [delete] is needed.
+     */
+    fun newChild(): TempDirectory = TempDirectory(File(directory, UUID.randomUUID().toString()))
+
     /** A new, empty file inside this directory. */
     fun newFile(extension: String? = null): File {
+        // Creates the directories only if needed
         directory.mkdirs()
         return File.createTempFile(UUID.randomUUID().toString(), extension?.let { ".$it" }, directory)
     }
 
     /**
-     * A new file with exactly this [name], isolated so two of them cannot collide. Used where the
-     * name matters to the recipient, such as the file an upload is finally sent as.
+     * A new file with exactly this [name]. Used where the name matters to the recipient, such as
+     * the file an upload is finally sent as. One per directory: take a [newChild] for each.
      */
     fun newFileNamed(name: String): File {
-        // Its own subdirectory, so two files asking for the same name cannot overwrite each other.
-        val parent = File(directory, UUID.randomUUID().toString()).apply { mkdirs() }
-        // Only the last segment: a name taken from a uri must not climb out of the directory.
-        return File(parent, File(name).name)
+        // Creates the directories only if needed
+        directory.mkdirs()
+        // Only the last segment, and never one that resolves to a directory: a name taken from a
+        // uri must neither climb out of the directory nor land on it.
+        val lastSegment = File(name).name
+        val safeName = lastSegment.takeUnless { it.isBlank() || it == "." || it == ".." } ?: UUID.randomUUID().toString()
+        return File(directory, safeName)
     }
 
     /** Removes the directory and everything in it. Safe to call more than once. */

@@ -28,6 +28,7 @@ import io.element.android.features.messages.impl.attachments.video.VideoUploadEs
 import io.element.android.features.messages.impl.fixtures.aMediaAttachment
 import io.element.android.features.messages.test.attachments.video.FakeMediaOptimizationSelectorPresenterFactory
 import io.element.android.libraries.androidutils.file.OutgoingFiles
+import io.element.android.libraries.androidutils.file.TempDirectory
 import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncData
 import io.element.android.libraries.core.mimetype.MimeTypes
@@ -36,6 +37,7 @@ import io.element.android.libraries.matrix.api.media.AudioInfo
 import io.element.android.libraries.matrix.api.media.FileInfo
 import io.element.android.libraries.matrix.api.media.GalleryItemInfo
 import io.element.android.libraries.matrix.api.media.ImageInfo
+import io.element.android.libraries.matrix.api.media.MediaUploadHandler
 import io.element.android.libraries.matrix.api.media.VideoInfo
 import io.element.android.libraries.matrix.api.permalink.MentionLinkBuilder
 import io.element.android.libraries.matrix.api.room.JoinedRoom
@@ -80,11 +82,14 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
-import java.util.UUID
 import kotlin.io.path.createTempFile
 
 class AttachmentsPreviewPresenterTest : RobolectricTest() {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     @get:Rule
     val warmUpRule = WarmUpRule()
 
@@ -313,7 +318,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         val editedFile = File.createTempFile("edited", ".jpg").apply { writeText("edited bytes") }
         val presenter = createAttachmentsPreviewPresenter(
             attachments = listOf(aMediaAttachment(aLocalMedia(uri = source.toUri()))),
-            attachmentImageEditor = FakeAttachmentImageEditor {
+            attachmentImageEditor = FakeAttachmentImageEditor { _ ->
                 Result.success(
                     EditedLocalMedia(
                         localMedia = aLocalMedia(uri = editedFile.toUri()),
@@ -347,6 +352,148 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             cancelAndIgnoreRemainingEvents()
         }
         source.delete()
+    }
+
+    @Test
+    fun `present - leaving the screen while the upload runs leaves its files alone`() = runTest {
+        val uploadStarted = CompletableDeferred<Unit>()
+        val finishUpload = CompletableDeferred<Result<Unit>>()
+        var preparedFile: File? = null
+        val presenter = createAttachmentsPreviewPresenter(
+            room = FakeJoinedRoom(
+                liveTimeline = FakeTimeline().apply {
+                    sendFileLambda = { _, _, _, _, _ ->
+                        Result.success(
+                            object : MediaUploadHandler {
+                                override suspend fun await(): Result<Unit> {
+                                    uploadStarted.complete(Unit)
+                                    return finishUpload.await()
+                                }
+
+                                override fun cancel() = Unit
+                            }
+                        )
+                    }
+                }
+            ),
+            mediaPreProcessor = aFilePreProcessor { preparedFile = it },
+            onDoneListener = { },
+        )
+        presenter.test {
+            skipItems(1)
+            awaitItem().eventSink(AttachmentsPreviewEvent.SendAttachment)
+            consumeItemsUntilPredicate { it.sendActionState is SendActionState.Sending.Uploading }
+            uploadStarted.await()
+            assertThat(preparedFile?.exists()).isTrue()
+            cancelAndIgnoreRemainingEvents()
+        }
+        advanceUntilIdle()
+
+        // The screen is gone, the upload is not: cancelling does not stop it reading these files.
+        assertThat(preparedFile?.exists()).isTrue()
+        finishUpload.complete(Result.success(Unit))
+    }
+
+    @Test
+    fun `present - leaving the screen releases its temporary files`() = runTest {
+        var preparedFile: File? = null
+        val presenter = createAttachmentsPreviewPresenter(
+            mediaPreProcessor = aFilePreProcessor { preparedFile = it },
+            onDoneListener = { },
+        )
+        presenter.test {
+            consumeItemsUntilPredicate { it.sendActionState is SendActionState.Sending.ReadyToUpload }
+            assertThat(preparedFile?.exists()).isTrue()
+            cancelAndIgnoreRemainingEvents()
+        }
+        advanceUntilIdle()
+
+        assertThat(preparedFile?.exists()).isFalse()
+    }
+
+    @Test
+    fun `present - leaving the screen releases an edited image`() = runTest {
+        var editedFile: File? = null
+        val presenter = createAttachmentsPreviewPresenter(
+            displayMediaQualitySelectorViews = true,
+            onDoneListener = OnDoneListener {},
+            attachmentImageEditor = FakeAttachmentImageEditor { into ->
+                val file = into.newFile(extension = "jpeg").apply { writeText("edited") }
+                editedFile = file
+                Result.success(
+                    EditedLocalMedia(
+                        localMedia = aLocalMedia(uri = file.toUri()),
+                        file = file,
+                    )
+                )
+            },
+        )
+        presenter.test {
+            val initialState = awaitItem()
+            initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
+            val editorState = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
+
+            // Applying no edits goes back to the source instead of exporting, so crop first.
+            editorState.eventSink(
+                AttachmentsPreviewEvent.UpdateImageCropRect(NormalizedCropRect(left = 0.1f, top = 0.1f, right = 0.9f, bottom = 0.9f))
+            )
+            awaitItem().eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
+            consumeItemsUntilPredicate { !it.isApplyingImageEdits && it.imageEditorState == null }.last()
+
+            // In the screen's own directory, so leaving releases it with everything else.
+            assertThat(editedFile?.exists()).isTrue()
+            assertThat(editedFile?.canonicalPath).startsWith(temporaryFolder.root.canonicalPath)
+            cancelAndIgnoreRemainingEvents()
+        }
+        advanceUntilIdle()
+
+        assertThat(editedFile?.exists()).isFalse()
+    }
+
+    @Test
+    fun `present - each attachment is prepared in a directory of its own`() = runTest {
+        val files = mutableListOf<File>()
+        val presenter = createAttachmentsPreviewPresenter(
+            attachments = listOf(
+                aMediaAttachment(aLocalMedia(uri = mockMediaUrl)),
+                aMediaAttachment(aLocalMedia(uri = mockMediaUrl)),
+            ),
+            // Both are written under the same name, so only separate directories keep them apart.
+            mediaPreProcessor = aFilePreProcessor { files += it },
+            onDoneListener = { },
+        )
+        presenter.test {
+            consumeItemsUntilPredicate { it.sendActionState is SendActionState.Sending.ReadyToUpload }
+
+            assertThat(files).hasSize(2)
+            assertThat(files[0].path).isNotEqualTo(files[1].path)
+            assertThat(files.map { it.exists() }).containsExactly(true, true)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `present - sending a gallery reports that it is uploading`() = runTest {
+        val presenter = createAttachmentsPreviewPresenter(
+            attachments = listOf(
+                aMediaAttachment(aLocalMedia(uri = mockMediaUrl)),
+                aMediaAttachment(aLocalMedia(uri = mockMediaUrl)),
+            ),
+            room = FakeJoinedRoom(
+                liveTimeline = FakeTimeline().apply {
+                    sendGalleryLambda = { _, _, _, _ -> Result.success(FakeMediaUploadHandler()) }
+                }
+            ),
+            onDoneListener = { },
+        )
+        presenter.test {
+            skipItems(1)
+            awaitItem().eventSink(AttachmentsPreviewEvent.SendAttachment)
+
+            // Without it the screen stays interactive, and Back would delete the files being uploaded.
+            val states = consumeItemsUntilPredicate { it.sendActionState == SendActionState.Done }
+            assertThat(states.any { it.sendActionState is SendActionState.Sending.Uploading }).isTrue()
+        }
     }
 
     @Test
@@ -660,7 +807,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         val editedUri = Uri.parse("file:///tmp/edited.jpeg")
         val presenter = createAttachmentsPreviewPresenter(
             displayMediaQualitySelectorViews = true,
-            attachmentImageEditor = FakeAttachmentImageEditor {
+            attachmentImageEditor = FakeAttachmentImageEditor { _ ->
                 Result.success(
                     EditedLocalMedia(
                         localMedia = aLocalMedia(uri = editedUri),
@@ -704,7 +851,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         val presenter = createAttachmentsPreviewPresenter(
             attachments = listOf(Attachment.Media(originalLocalMedia)),
             displayMediaQualitySelectorViews = true,
-            attachmentImageEditor = FakeAttachmentImageEditor {
+            attachmentImageEditor = FakeAttachmentImageEditor { _ ->
                 Result.success(
                     EditedLocalMedia(
                         localMedia = aLocalMedia(uri = editedUri),
@@ -843,7 +990,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
                     )
                 )
             },
-            attachmentImageEditor = FakeAttachmentImageEditor {
+            attachmentImageEditor = FakeAttachmentImageEditor { _ ->
                 Result.success(
                     EditedLocalMedia(
                         localMedia = aLocalMedia(uri = editedFile.toUri()),
@@ -997,7 +1144,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
                 aMediaAttachment(secondLocalMedia),
             ),
             displayMediaQualitySelectorViews = false,
-            attachmentImageEditor = FakeAttachmentImageEditor {
+            attachmentImageEditor = FakeAttachmentImageEditor { _ ->
                 Result.success(
                     EditedLocalMedia(
                         localMedia = firstLocalMedia.copy(uri = editedUri),
@@ -1024,6 +1171,25 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         }
     }
 
+    /** A pre-processor that writes a real file into the directory it is given. */
+    private fun aFilePreProcessor(onFileCreated: (File) -> Unit) = FakeMediaPreProcessor(
+        processLambda = { into ->
+            val file = into.newFileNamed("photo.jpg").apply { writeText("bytes") }
+            onFileCreated(file)
+            Result.success(
+                MediaUploadInfo.AnyFile(
+                    file = file,
+                    fileInfo = FileInfo(
+                        mimetype = MimeTypes.Jpeg,
+                        size = file.length(),
+                        thumbnailInfo = null,
+                        thumbnailSource = null,
+                    ),
+                )
+            )
+        },
+    )
+
     private fun TestScope.createAttachmentsPreviewPresenter(
         attachments: List<Attachment> = listOf(
             aMediaAttachment(
@@ -1036,7 +1202,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         timelineMode: Timeline.Mode = Timeline.Mode.Live,
         mentionLinkBuilder: MentionLinkBuilder = FakeMentionLinkBuilder(),
         mediaPreProcessor: MediaPreProcessor = FakeMediaPreProcessor(),
-                onDoneListener: OnDoneListener = OnDoneListener { lambdaError() },
+        onDoneListener: OnDoneListener = OnDoneListener { lambdaError() },
         displayMediaQualitySelectorViews: Boolean = false,
         mediaOptimizationSelectorPresenterFactory: FakeMediaOptimizationSelectorPresenterFactory = FakeMediaOptimizationSelectorPresenterFactory(
             fakePresenter = {
@@ -1053,7 +1219,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             }
         ),
         mediaOptimizationConfigProvider: FakeMediaOptimizationConfigProvider = FakeMediaOptimizationConfigProvider(),
-        attachmentImageEditor: AttachmentImageEditor = FakeAttachmentImageEditor {
+        attachmentImageEditor: AttachmentImageEditor = FakeAttachmentImageEditor { _ ->
             val localMediaResult = (attachments.first() as? Attachment.Media)?.localMedia?.copy(uri = Uri.parse("file:///tmp/default-edited.jpeg"))
             if (localMediaResult != null) {
                 Result.success(
@@ -1067,7 +1233,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             }
         },
         videoCompressionPresetSelector: VideoCompressionPresetSelector = VideoCompressionPresetSelector(),
-        outgoingFiles: OutgoingFiles = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")),
+        outgoingFiles: OutgoingFiles = OutgoingFiles(temporaryFolder.root),
         temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter {},
     ): AttachmentsPreviewPresenter {
         return AttachmentsPreviewPresenter(
@@ -1078,7 +1244,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
                     preProcessor = mediaPreProcessor,
                     room = room,
                     timelineMode = mode,
-                    outgoingFiles = OutgoingFiles(File(System.getProperty("java.io.tmpdir"), "outgoing-${UUID.randomUUID()}")),
+                    outgoingFiles = OutgoingFiles(temporaryFolder.root),
                     mediaOptimizationConfigProvider = {
                         MediaOptimizationConfig(compressImages = true, videoCompressionPreset = VideoCompressionPreset.STANDARD)
                     }
@@ -1100,7 +1266,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
 
     private class FakeAttachmentImageEditor(
         private val canEditResult: Boolean = true,
-        private val result: () -> Result<EditedLocalMedia>,
+        private val result: (into: TempDirectory) -> Result<EditedLocalMedia>,
     ) : AttachmentImageEditor {
         override suspend fun canEdit(localMedia: LocalMedia): Boolean {
             return canEditResult
@@ -1109,8 +1275,9 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         override suspend fun exportEdits(
             localMedia: LocalMedia,
             edits: AttachmentImageEdits,
+            into: TempDirectory,
         ): Result<EditedLocalMedia> {
-            return result()
+            return result(into)
         }
     }
 

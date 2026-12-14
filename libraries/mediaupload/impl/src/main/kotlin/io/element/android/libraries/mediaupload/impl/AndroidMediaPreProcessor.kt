@@ -111,6 +111,8 @@ class AndroidMediaPreProcessor(
         val renamedFile = into.newFileNamed(name).also {
             file.safeRenameTo(it)
         }
+        // safeRenameTo swallows a failed rename, so check: the info must point at a real file.
+        if (!renamedFile.isFile) return this
         return when (this) {
             is MediaUploadInfo.AnyFile -> copy(file = renamedFile)
             is MediaUploadInfo.Audio -> copy(file = renamedFile)

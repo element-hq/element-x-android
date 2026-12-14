@@ -25,6 +25,8 @@ import kotlin.time.Duration.Companion.seconds
 
 class FakeMediaPreProcessor(
     private val processLatch: CompletableDeferred<Unit>? = null,
+    /** Lets a test produce a result from the directory it was given, to work with real files. */
+    private val processLambda: ((into: TempDirectory) -> Result<MediaUploadInfo>)? = null,
 ) : MediaPreProcessor {
     var processCallCount = 0
         private set
@@ -54,7 +56,7 @@ class FakeMediaPreProcessor(
         processLatch?.await()
         processCallCount++
         lastMediaOptimizationConfig = mediaOptimizationConfig
-        result
+        processLambda?.invoke(into) ?: result
     }
 
     fun givenResult(value: Result<MediaUploadInfo>) {

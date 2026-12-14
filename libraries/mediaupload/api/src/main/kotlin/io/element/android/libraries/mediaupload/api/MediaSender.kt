@@ -57,7 +57,8 @@ interface MediaSender {
      *
      * @param uri the media picked by the user.
      * @param mimeType the MIME type of that media.
-     * @param into the directory every file produced by pre-processing is written to; the caller deletes it.
+     * @param into the directory every file produced by pre-processing is written to, one media per
+     * directory; the caller deletes it.
      * @param mediaOptimizationConfig how aggressively the media should be compressed.
      */
     suspend fun preProcessMedia(
