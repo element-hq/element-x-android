@@ -18,7 +18,22 @@
       "timeout": 10000,
     }
   ],
+  // The registries below mirror the repositories declared in `settings.gradle.kts`, to keep the requests to Maven Central low.
+  // Rules applied later override the `registryUrls` of the earlier ones, so the catch-all rule must stay first.
   "packageRules": [
+    {
+      // Look up the dependencies in Google's mirror of Maven Central first, to avoid the HTTP 429 errors Maven Central returns
+      // when rate-limiting. Maven Central stays the fallback for the artifacts not mirrored yet.
+      // `hunt` stops at the first registry that has the dependency, while the default `merge` would query all of them.
+      // Gradle plugins are left out, so they are still looked up in the registries Renovate extracts for them.
+      "matchDatasources": [ "maven" ],
+      "matchDepTypes": [ "!plugin" ],
+      "registryUrls": [
+        "https://maven-central.storage-download.googleapis.com/maven2/",
+        "https://repo1.maven.org/maven2/",
+      ],
+      "registryStrategy": "hunt",
+    },
     {
       "matchPackageNames": [
         "org.matrix.rustcomponents:sdk-android",
@@ -30,15 +45,33 @@
       "registryUrls": [ "https://repo1.maven.org/maven2/" ],
     },
     {
-      // Fetch Android dependencies from Google's Maven repo instead of Maven Central.
+      // Fetch Android dependencies, and the Android Gradle plugins, only from Google's Maven repo.
+      // Keep in sync with the `google()` content filters in `settings.gradle.kts`.
       "matchPackageNames": [
-        "/^androidx\\./",
         "/^android\\./",
-        "/^com\\.android\\.tools/",
+        "/^androidx\\./",
+        "/^com\\.android[.:]/",
         "/^com\\.google\\.firebase/",
         "/^com\\.google\\.android/",
+        "/^com\\.google\\.gms/",
+        "/^com\\.google\\.testing\\.platform/",
       ],
       "registryUrls": [ "https://dl.google.com/android/maven2/" ],
+    },
+    {
+      // Only published on JitPack.
+      "matchPackageNames": [
+        "com.github.matrix-org:matrix-analytics-events",
+        "com.github.philburk:jsyn",
+        "com.github.jmartinesp:konsist",
+      ],
+      "registryUrls": [ "https://www.jitpack.io/" ],
+    },
+    {
+      "matchPackageNames": [
+        "org.rustls:rustls-platform-verifier",
+      ],
+      "registryUrls": [ "https://github.com/rustls/rustls-platform-verifier/raw/maven-archive/android-release-support/maven/" ],
     },
     {
       "groupName": "kotlin",
