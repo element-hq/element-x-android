@@ -6,8 +6,10 @@
   <string name="banner_new_sound_message">"Ваши уведомления были обновлены — теперь они понятнее, быстрее и менее отвлекающие."</string>
   <string name="banner_new_sound_title">"Мы обновили ваши звуки"</string>
   <string name="banner_set_up_recovery_content">"Ваши чаты автоматически резервируются с использованием сквозного шифрования. Для восстановления этой резервной копии и сохранения вашей цифровой личности в случае потери доступа ко всем вашим устройствам вам потребуется ключ восстановления."</string>
-  <string name="banner_set_up_recovery_submit">"Получить ключ восстановления"</string>
+  <string name="banner_set_up_recovery_submit">"Создать ключ восстановления"</string>
   <string name="banner_set_up_recovery_title">"Сделайте резервную копию своих чатов."</string>
+  <string name="banner_swipe_avatar_content">"Проведите пальцем вверх или вниз по своему аватару, чтобы переключаться между учетными записями, не заходя в настройки приложения."</string>
+  <string name="banner_swipe_avatar_title">"Проведите пальцем по аватару, чтобы переключиться между учетными записями."</string>
   <string name="confirm_recovery_key_banner_message">"Подтвердите ключ восстановления, чтобы сохранить доступ к хранилищу ключей и истории сообщений."</string>
   <string name="confirm_recovery_key_banner_primary_button_title">"Введите ключ восстановления"</string>
   <string name="confirm_recovery_key_banner_secondary_button_title">"Забыли ключ восстановления?"</string>
@@ -15,6 +17,7 @@
   <string name="full_screen_intent_banner_message_android">"Чтобы больше не пропускать важные звонки, разрешите приложению показывать полноэкранные уведомления на заблокированном экране телефона."</string>
   <string name="full_screen_intent_banner_title_android">"Улучшите качество звонков"</string>
   <string name="screen_home_tab_chats">"Чаты"</string>
+  <string name="screen_home_tab_search">"Поиск"</string>
   <string name="screen_home_tab_spaces">"Пространства"</string>
   <string name="screen_invites_decline_chat_message">"Вы уверены, что хотите отклонить приглашение в %1$s?"</string>
   <string name="screen_invites_decline_chat_title">"Отклонить приглашение"</string>
@@ -22,6 +25,9 @@
   <string name="screen_invites_decline_direct_chat_title">"Отклонить чат"</string>
   <string name="screen_invites_invited_you">"%1$s (%2$s) пригласил(а) Вас"</string>
   <string name="screen_migration_title">"Настройка Вашего аккаунта."</string>
+  <string name="screen_multi_account_announcement_action">"Добавить аккаунт"</string>
+  <string name="screen_multi_account_announcement_description">"Перейдите по ссылке %1$s, чтобы войти в другую учетную запись. Затем вы сможете легко переключаться между ними."</string>
+  <string name="screen_multi_account_announcement_title">"Теперь вы можете добавить несколько учетных записей"</string>
   <string name="screen_roomlist_a11y_create_message">"Создать новую беседу или комнату"</string>
   <string name="screen_roomlist_clear_filters">"Очистить фильтры"</string>
   <string name="screen_roomlist_empty_message">"Начните переписку, отправив сообщение."</string>
@@ -47,9 +53,21 @@
 У Вас нет непрочитанных сообщений!"</string>
   <string name="screen_roomlist_knock_event_sent_description">"Запрос на присоединение отправлен"</string>
   <string name="screen_roomlist_main_space_title">"Чаты"</string>
-  <string name="screen_roomlist_mark_as_read">"Пометить как прочитанное"</string>
+  <string name="screen_roomlist_mark_as_read">"Отметить как прочитанное"</string>
   <string name="screen_roomlist_mark_as_unread">"Отметить как непрочитанное"</string>
   <string name="screen_roomlist_tombstoned_room_description">"Уровень комнаты был повышен"</string>
   <string name="screen_roomlist_your_spaces">"Ваши пространства"</string>
+  <string name="screen_search_empty_state_message">"Поиск чатов и сообщений"</string>
+  <string name="screen_search_empty_state_title">"Начать поиск"</string>
+  <string name="screen_search_from_your_messages_header">"Из ваших сообщений"</string>
+  <string name="screen_search_history_limit_message">"Поиск выполняется на вашем устройстве, поэтому ваши зашифрованные сообщения остаются конфиденциальными.
+На вашем устройстве хранятся сообщения за последние 3 месяца, поэтому поиск более старых сообщений пока недоступен."</string>
+  <string name="screen_search_history_limit_title">"Поиск охватывает последние 3 месяца"</string>
+  <string name="screen_search_messages_no_results_message">"В ваших последних сообщениях нет результатов по запросу “%1$s”."</string>
+  <string name="screen_search_messages_no_results_title">"Результатов за последние 3 месяца нет"</string>
+  <string name="screen_search_no_results_message">"Результаты поиска по запросу “%1$s” отсутствуют. Попробуйте другой поисковый запрос."</string>
+  <string name="screen_search_recent_searches">"Недавние поисковые запросы"</string>
+  <string name="screen_search_tab_chats">"Чаты"</string>
+  <string name="screen_search_tab_messages">"Сообщения"</string>
   <string name="screen_space_list_empty_state_title">"Создайте пространства для организации комнат"</string>
 </resources>

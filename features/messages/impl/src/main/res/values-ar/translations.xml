@@ -83,7 +83,6 @@
   <string name="screen_room_attachment_source_files">"مرفق"</string>
   <string name="screen_room_attachment_source_gallery">"معرض الصور والفيديوهات"</string>
   <string name="screen_room_attachment_source_location">"مشاركة الموقع الجغرافي"</string>
-  <string name="screen_room_attachment_source_poll">"استفتاء"</string>
   <string name="screen_room_attachment_text_formatting">"تنسيق النص"</string>
   <string name="screen_room_encrypted_history_banner">"سجل الرسائل غير متوفر حالياً."</string>
   <string name="screen_room_encrypted_history_banner_unverified">"سجل الرسائل غير متاح في هذه الغرفة. تحقّق من هذا الجهاز لرؤية سجل رسائلك."</string>

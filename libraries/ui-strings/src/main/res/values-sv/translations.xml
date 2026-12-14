@@ -243,6 +243,7 @@ Anledning:%1$s."</string>
   <string name="common_please_wait">"Vänligen vänta …"</string>
   <string name="common_poll_end_confirmation">"Är du säker på att du vill avsluta den här omröstningen?"</string>
   <string name="common_poll_summary">"Omröstning: %1$s"</string>
+  <string name="common_poll_summary_prefix">"Omröstning"</string>
   <string name="common_poll_total_votes">"Totalt antal röster: %1$s"</string>
   <string name="common_poll_undisclosed_text">"Resultaten visas efter att omröstningen har avslutats"</string>
   <plurals name="common_poll_votes_count">

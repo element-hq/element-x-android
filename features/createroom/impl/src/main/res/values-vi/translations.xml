@@ -10,6 +10,7 @@ Bạn có thể thay đổi cài đặt phòng bất cứ lúc nào."</string>
   <string name="screen_create_room_public_option_title">"Công cộng"</string>
   <string name="screen_create_room_room_access_section_private_option_title">"Riêng tư"</string>
   <string name="screen_create_room_room_access_section_public_option_title">"Công cộng"</string>
+  <string name="screen_create_room_room_address_section_title">"Địa chỉ"</string>
   <string name="screen_create_room_topic_label">"Chủ đề (tùy chọn)"</string>
   <string name="screen_create_room_topic_placeholder">"Thêm mô tả…"</string>
 </resources>

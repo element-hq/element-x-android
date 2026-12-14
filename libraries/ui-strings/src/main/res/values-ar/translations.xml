@@ -56,7 +56,6 @@
   <string name="a11y_pinned_location">"موقع محدد"</string>
   <string name="a11y_play">"تشغيل"</string>
   <string name="a11y_playback_speed">"سرعة التشغيل"</string>
-  <string name="a11y_poll">"استفتاء"</string>
   <string name="a11y_poll_end">"استفتاء منتهٍ"</string>
   <string name="a11y_position">"الموضع: %1$s"</string>
   <string name="a11y_qr_code">"رمز QR"</string>
@@ -353,7 +352,6 @@
   <string name="common_please_wait">"يرجى الانتظار…"</string>
   <string name="common_poll_end_confirmation">"أمتأكد من رغبتك بإنهاء الاستفتاء؟"</string>
   <string name="common_poll_summary">"استفتاء: %1$s"</string>
-  <string name="common_poll_summary_prefix">"استطلاع"</string>
   <string name="common_poll_total_votes">"مجموع الأصوات: %1$s"</string>
   <string name="common_poll_undisclosed_text">"ستظهر النتائج في حين انتهاء الاستفتاء"</string>
   <plurals name="common_poll_votes_count">

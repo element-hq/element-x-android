@@ -52,6 +52,7 @@
   <string name="screen_labs_header_description">"آخرین ایده‌های در حال توسعه ما را امتحان کنید. این ویژگی‌ها هنوز نهایی نشده‌اند؛ ممکن است ناپایدار باشند، ممکن است تغییر کنند."</string>
   <string name="screen_labs_header_title">"احساس تجربی دارید؟"</string>
   <string name="screen_labs_title">"آزمایشگاه‌ها"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"دعوت‌ها"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"تنظیمات اضافی"</string>
   <string name="screen_notification_settings_call_ringtone_label">"آهنگ زنگ تماس"</string>
   <string name="screen_notification_settings_calls_label">"تماس‌های صوتی و تصویری"</string>

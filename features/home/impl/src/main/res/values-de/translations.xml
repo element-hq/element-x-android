@@ -55,7 +55,7 @@ Du hast keine ungelesenen Nachrichten!"</string>
   <string name="screen_roomlist_main_space_title">"Chats"</string>
   <string name="screen_roomlist_mark_as_read">"Als gelesen markieren"</string>
   <string name="screen_roomlist_mark_as_unread">"Als ungelesen markieren"</string>
-  <string name="screen_roomlist_tombstoned_room_description">"Die Chat-Version wurde aktualisiert"</string>
+  <string name="screen_roomlist_tombstoned_room_description">"Die Chatversion wurde aktualisiert"</string>
   <string name="screen_roomlist_your_spaces">"Deine Spaces"</string>
   <string name="screen_search_empty_state_message">"Durchsuche Chats und Nachrichten"</string>
   <string name="screen_search_empty_state_title">"Starte eine Suche …"</string>

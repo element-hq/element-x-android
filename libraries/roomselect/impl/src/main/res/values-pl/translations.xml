@@ -2,4 +2,9 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="screen_room_select_error_cannot_load_rooms">"Nie można wczytać listy pokoi powiązanej z tym kontem."</string>
   <string name="screen_room_select_search_placeholder">"Przeszukaj czaty…"</string>
+  <plurals name="screen_room_select_sent_toast">
+    <item quantity="one">"Wyślij na %1$d czat"</item>
+    <item quantity="few">"Wyślij na %1$d czaty"</item>
+    <item quantity="many">"Wyślij do %1$d czatów"</item>
+  </plurals>
 </resources>

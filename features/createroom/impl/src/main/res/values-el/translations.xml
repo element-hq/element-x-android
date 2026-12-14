@@ -25,7 +25,7 @@
   <string name="screen_create_room_room_access_section_restricted_option_title">"Πρότυπο"</string>
   <string name="screen_create_room_room_access_section_title">"Ποιος έχει πρόσβαση"</string>
   <string name="screen_create_room_room_address_section_footer">"Θα χρειαστείτε μια διεύθυνση για να την κάνετε ορατή στον δημόσιο κατάλογο."</string>
-  <string name="screen_create_room_room_address_section_title">"Διεύθυνση δωματίου"</string>
+  <string name="screen_create_room_room_address_section_title">"Διεύθυνση"</string>
   <string name="screen_create_room_room_visibility_section_title">"Ορατότητα αίθουσας"</string>
   <string name="screen_create_room_space_selection_no_space_description">"(κανένας χώρος)"</string>
   <string name="screen_create_room_space_selection_no_space_option">"Μην προσθέτετε σε χώρο"</string>

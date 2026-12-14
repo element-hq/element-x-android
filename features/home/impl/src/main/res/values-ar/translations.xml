@@ -14,7 +14,6 @@
   <string name="confirm_recovery_key_banner_title">"تخزين المفاتيح لديك غير متزامن"</string>
   <string name="full_screen_intent_banner_message_android">"للتأكد من عدم تفويت أي مكالمة مهمة، يُرجى تغيير إعداداتك للسماح بإشعارات ملء الشاشة عندما يكون هاتفك مقفلاً."</string>
   <string name="full_screen_intent_banner_title_android">"حسّن تجربة مكالماتك"</string>
-  <string name="screen_home_tab_chats">"المحادثات"</string>
   <string name="screen_home_tab_spaces">"المساحات"</string>
   <string name="screen_invites_decline_chat_message">"أمتأكد من رغبتك برفض دعوة للانضمام إلى %1$s؟"</string>
   <string name="screen_invites_decline_chat_title">"رفض الدعوة"</string>
@@ -44,7 +43,6 @@
   <string name="screen_roomlist_filter_unreads_empty_state_title">"تهانينا!
 ليست لديك أي رسائل غير مقروءة!"</string>
   <string name="screen_roomlist_knock_event_sent_description">"تم إرسال طلب الانضمام"</string>
-  <string name="screen_roomlist_main_space_title">"المحادثات"</string>
   <string name="screen_roomlist_mark_as_read">"وضع علامة كمقروء"</string>
   <string name="screen_roomlist_mark_as_unread">"وضع علامة كغير مقروء"</string>
   <string name="screen_roomlist_tombstoned_room_description">"تمت ترقية هذه الغرفة"</string>

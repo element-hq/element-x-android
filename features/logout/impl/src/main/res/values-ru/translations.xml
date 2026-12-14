@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-  <string name="screen_chat_backup_recovery_action_setup">"Получить ключ восстановления"</string>
+  <string name="screen_chat_backup_recovery_action_setup">"Создать ключ восстановления"</string>
   <string name="screen_signout_confirmation_dialog_content">"Вы уверены, что хотите удалить это устройство?"</string>
   <string name="screen_signout_confirmation_dialog_submit">"Удалить это устройство"</string>
   <string name="screen_signout_confirmation_dialog_title">"Удалить это устройство"</string>
@@ -11,9 +11,14 @@
   <string name="screen_signout_key_backup_offline_title">"Резервное копирование ключей всё ещё продолжается"</string>
   <string name="screen_signout_key_backup_ongoing_subtitle">"Пожалуйста, дождитесь завершения процесса, прежде чем выходить из системы."</string>
   <string name="screen_signout_key_backup_ongoing_title">"Резервное копирование ключей всё ещё продолжается"</string>
+  <string name="screen_signout_other_verified_device_dialog_content">"Убедитесь, что у вас всегда есть доступ к другому проверенному устройству или ключу восстановления, чтобы избежать потери зашифрованной истории чата."</string>
+  <string name="screen_signout_other_verified_device_dialog_title">"Удалить это устройство из своей учетной записи?"</string>
   <string name="screen_signout_preference_item">"Удалить это устройство"</string>
   <string name="screen_signout_recovery_disabled_subtitle">"Это ваше единственное устройство. Если вы его удалите, вам потребуется ключ восстановления, чтобы подтвердить свою цифровую личность и восстановить зашифрованные чаты при следующем входе в систему."</string>
   <string name="screen_signout_recovery_disabled_title">"Вы потеряете доступ к своим зашифрованным чатам"</string>
+  <string name="screen_signout_save_recovery_key_action_check">"Проверьте свой ключ восстановления"</string>
+  <string name="screen_signout_save_recovery_key_action_continue">"Продолжить удаление этого устройства"</string>
+  <string name="screen_signout_save_recovery_key_action_generate">"Создать новый ключ восстановления"</string>
   <string name="screen_signout_save_recovery_key_subtitle">"Это ваше единственное устройство. Если вы его удалите, вам потребуется ключ восстановления, чтобы подтвердить свою цифровую личность и восстановить зашифрованные чаты при следующем входе в систему."</string>
   <string name="screen_signout_save_recovery_key_title">"Перед тем как отключить это устройство, убедись, что у тебя есть доступ к ключу восстановления"</string>
 </resources>

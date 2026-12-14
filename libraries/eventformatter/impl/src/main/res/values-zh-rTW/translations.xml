@@ -6,7 +6,7 @@
   <string name="state_event_demoted_to_member">"%1$s 已降級為成員"</string>
   <string name="state_event_demoted_to_moderator">"%1$s 已降級為版主"</string>
   <string name="state_event_display_name_changed_from">"%1$s 將他的顯示名稱從 %2$s 變更為 %3$s"</string>
-  <string name="state_event_display_name_changed_from_by_you">"您將您的顯示名稱從 %1$s1 變更為 %2$s"</string>
+  <string name="state_event_display_name_changed_from_by_you">"您將您的顯示名稱從 %1$s 變更為 %2$s"</string>
   <string name="state_event_display_name_removed">"%1$s 的顯示名稱已被本人移除（原為 %2$s）"</string>
   <string name="state_event_display_name_removed_by_you">"您的顯示名稱已被您移除（原為 %1$s）"</string>
   <string name="state_event_display_name_set">"%1$s 將他的顯示名稱設為 %2$s"</string>

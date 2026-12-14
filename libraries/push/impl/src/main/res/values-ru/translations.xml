@@ -30,7 +30,7 @@
   <string name="notification_live_location_started_body">"Начал(а) делиться своим текущим местоположением"</string>
   <string name="notification_mentioned_you_body">"Упомянул(а) вас: %1$s"</string>
   <string name="notification_reaction_body">"Отреагировал(а) на %1$s"</string>
-  <string name="notification_room_action_mark_as_read">"Пометить как прочитанное"</string>
+  <string name="notification_room_action_mark_as_read">"Отметить как прочитанное"</string>
   <string name="notification_room_action_quick_reply">"Быстрый ответ"</string>
   <string name="notification_room_invite_body">"Пригласил(а) Вас в комнату"</string>
   <string name="notification_room_invite_body_with_sender">"%1$s пригласил(а) Вас в комнату"</string>

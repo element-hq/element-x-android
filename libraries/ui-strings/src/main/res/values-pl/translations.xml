@@ -70,6 +70,7 @@
   <string name="a11y_remove_reaction_with">"Usuń reakcję z %1$s"</string>
   <string name="a11y_room_avatar">"Awatar pokoju"</string>
   <string name="a11y_send_files">"Wyślij pliki"</string>
+  <string name="a11y_send_sticker">"Wyślij naklejkę: %1$s"</string>
   <string name="a11y_sender_location">"Lokalizacja nadawcy"</string>
   <string name="a11y_sent_by_sender_at_date">"Wysłane przez %1$s o %2$s"</string>
   <string name="a11y_session_verification_time_limited_action_required">"Wymagane jest działanie ograniczone czasowo, została jedna minuta"</string>
@@ -215,6 +216,7 @@
   <string name="action_tap_for_options">"Dotknij, by wyświetlić opcje"</string>
   <string name="action_translate">"Przetłumacz"</string>
   <string name="action_try_again">"Spróbuj ponownie"</string>
+  <string name="action_undo">"Cofnij"</string>
   <string name="action_unpin">"Odepnij"</string>
   <string name="action_video_call">"Rozmowa wideo"</string>
   <string name="action_view">"Wyświetl"</string>
@@ -437,6 +439,7 @@ Powód: %1$s."</string>
   <string name="common_spoiler">"Spoiler"</string>
   <string name="common_starting_chat">"Rozpoczynanie czatu…"</string>
   <string name="common_sticker">"Naklejka"</string>
+  <string name="common_stickers">"Naklejki"</string>
   <string name="common_success">"Sukces"</string>
   <string name="common_suggested">"Polecane"</string>
   <string name="common_suggestions">"Sugestie"</string>

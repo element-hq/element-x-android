@@ -79,6 +79,5 @@
   <string name="screen_room_notification_settings_error_setting_mode">"Kunne ikke indstille tilstanden. Prøv igen."</string>
   <string name="screen_room_notification_settings_mentions_only_disclaimer">"Din hjemmeserver understøtter ikke denne indstilling i krypterede rum, du får ikke besked i dette rum."</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"Giv mig besked i dette rum for"</string>
-  <string name="screen_roomlist_mark_as_read">"Marker som læst"</string>
   <string name="screen_roomlist_mark_as_unread">"Marker som ulæst"</string>
 </resources>

@@ -7,6 +7,7 @@
   <string name="screen_create_poll_cancel_confirmation_content_android">"Je wijzigingen zijn niet opgeslagen. Weet je zeker dat je terug wilt gaan?"</string>
   <string name="screen_create_poll_question_desc">"Vraag of onderwerp"</string>
   <string name="screen_create_poll_question_hint">"Waar gaat de peiling over?"</string>
+  <string name="screen_create_poll_settings_section_title">"Instellingen"</string>
   <string name="screen_create_poll_title">"Peiling maken"</string>
   <string name="screen_edit_poll_delete_confirmation">"Weet je zeker dat je deze peiling wilt verwijderen?"</string>
   <string name="screen_edit_poll_delete_confirmation_title">"Peiling verwijderen"</string>
