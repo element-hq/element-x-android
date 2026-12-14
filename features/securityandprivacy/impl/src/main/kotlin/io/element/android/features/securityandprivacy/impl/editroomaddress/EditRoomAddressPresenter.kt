@@ -104,10 +104,10 @@ class EditRoomAddressPresenter(
             val newRoomAlias = client.roomAliasFromName(newRoomAddress) ?: throw IllegalArgumentException("Invalid room address")
 
             // First publish the new alias in the room directory
-            room.publishRoomAliasInRoomDirectory(newRoomAlias).getOrThrow()
+            room.publishRoomAliasInRoomDirectory(newRoomAlias).map { }.getOrThrow()
             // Then try remove the old alias from the room directory
             if (savedAliasFromHomeserver != null) {
-                room.removeRoomAliasFromRoomDirectory(savedAliasFromHomeserver).getOrThrow()
+                room.removeRoomAliasFromRoomDirectory(savedAliasFromHomeserver).map { }.getOrThrow()
             }
 
             // Finally update the canonical alias state
