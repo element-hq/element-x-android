@@ -39,7 +39,10 @@
       "minimumReleaseAge": null,
       // Max default value is 6, with this we give absolute priority to our own dependencies
       "prPriority": 7,
-      "registryUrls": [ "https://repo1.maven.org/maven2/" ],
+      "registryUrls": [
+          "https://maven-central.storage-download.googleapis.com/maven2/",
+          "https://repo1.maven.org/maven2/"
+      ],
     },
     {
       // Fetch Android dependencies, and the Android Gradle plugins, only from Google's Maven repo.
