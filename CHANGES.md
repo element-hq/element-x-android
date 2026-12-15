@@ -1,3 +1,78 @@
+Changes in Element X v26.12.1
+=============================
+
+<!-- Release notes generated using configuration in .github/release.yml at v26.12.1 -->
+
+## What's Changed
+### ✨ Features
+* Enable new timeline renderer and animations by default by @jmartinesp in https://github.com/element-hq/element-x-android/pull/8223
+* Move native Element Call from developer options to Labs by @BillCarsonFr in https://github.com/element-hq/element-x-android/pull/8327
+### 🐛 Bugfixes
+* Don't display inserted items behind `TypingNotificationView` by @jmartinesp in https://github.com/element-hq/element-x-android/pull/8331
+* Expose the avatar picker as a button to screen readers by @RanjithRagavan in https://github.com/element-hq/element-x-android/pull/8318
+* Restore the Element Pro check when signing in with a QR code by @bmarty in https://github.com/element-hq/element-x-android/pull/8352
+* Make downloadStrings.sh fail when forbidden terms are found by @wykeenjenga in https://github.com/element-hq/element-x-android/pull/8184
+* Check the m.room.encrypted power level when sending messages in encrypted rooms by @bmarty in https://github.com/element-hq/element-x-android/pull/8369
+* Update room permissions when the power levels event changes by @bmarty in https://github.com/element-hq/element-x-android/pull/8370
+* Fix user selection in the invite and start chat screens when a user is selected before their profile is resolved by @bmarty in https://github.com/element-hq/element-x-android/pull/8379
+* Fix account switch being ignored when switching back quickly to the previous account by @bmarty in https://github.com/element-hq/element-x-android/pull/8380
+* Fix notification troubleshoot test failing when a sub-screen is opened by @bmarty in https://github.com/element-hq/element-x-android/pull/8378
+* Fix push registration failing with "Firebase token is not known" by @bmarty in https://github.com/element-hq/element-x-android/pull/8371
+* Fix a crash when sending a photo taken with the camera by @ganfra in https://github.com/element-hq/element-x-android/pull/8372
+### 🗣 Translations
+* Sync Strings by @ElementBot in https://github.com/element-hq/element-x-android/pull/8383
+### 🧱 Build
+* Enable code obfuscation for GPlay builds, as requested by Google Play by @bmarty in https://github.com/element-hq/element-x-android/pull/8281
+* Make the Maestro tests more robust by @bmarty in https://github.com/element-hq/element-x-android/pull/8324
+* Let the build configure the default value of the matrix: scheme links feature flag by @bmarty in https://github.com/element-hq/element-x-android/pull/8334
+* Stop the release script V2 if it is not started from an up to date develop branch by @bmarty in https://github.com/element-hq/element-x-android/pull/8350
+* Fail the Localazy strings download on forbidden terms or invalid placeholders by @bmarty in https://github.com/element-hq/element-x-android/pull/8360
+* Update Gradle Wrapper from 9.9.3 to 9.9.4 by @ElementBot in https://github.com/element-hq/element-x-android/pull/8374
+* Use the same Maven repositories in Renovate as in Gradle by @jmartinesp in https://github.com/element-hq/element-x-android/pull/8384
+* Look for matrix and element dependencies in Google's Maven Central mirror too by @jmartinesp in https://github.com/element-hq/element-x-android/pull/8386
+* Fix Renovate warning about ludeeus/action-shellcheck version by @bmarty in https://github.com/element-hq/element-x-android/pull/8388
+### 🚧 In development 🚧
+* Add a feature flag to share links and mentions using the matrix: scheme by @bmarty in https://github.com/element-hq/element-x-android/pull/8333
+### Dependency upgrades
+* Update dependency com.posthog:posthog-android to v4 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8315
+* Update dependency io.sentry:sentry-android-gradle-plugin to v6.28.0 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8336
+* Update actions/setup-java action to v6.3.0 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8228
+* Update dependency androidx.compose:compose-bom to v2026.11.01 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8277
+* Update detekt to v2.0.0-alpha.7 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8345
+* Update Matrix Rust SDK to 26.12.07-nightly by @ElementBot in https://github.com/element-hq/element-x-android/pull/8347
+* Update dependency io.mockk:mockk to v1.14.13 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8354
+* Update dependencyAnalysis to v3.21.0 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8337
+* Bump element-call-android to 0.2.0 by @BillCarsonFr in https://github.com/element-hq/element-x-android/pull/8325
+* Update dependency io.github.sergio-sastre.ComposablePreviewScanner:android to v0.11.0 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8355
+* Update dependency net.zetetic:sqlcipher-android to v4.21.0 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8357
+* Update dependency io.sentry:sentry-android to v8.66.0 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8322
+* Update metro to v1.6.1 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8364
+* Update Matrix Rust SDK to 26.12.09-nightly by @ElementBot in https://github.com/element-hq/element-x-android/pull/8363
+* Update dependency androidx.compose:compose-bom to v2026.12.00 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8365
+* Update dependency app.cash.molecule:molecule-runtime to v2.3.0 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8367
+* Update endersonmenezes/free-disk-space action to v4.1.1 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8375
+* Update dependency io.github.sergio-sastre.ComposablePreviewScanner:android to v0.11.1 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8382
+* Update dependency io.element.android:element-call-embedded to v0.30.1 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8258
+* Update kotlin by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8366
+* Update plugin ktlint to v15 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8387
+* Update dependency io.sentry:sentry-android to v8.67.0 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8368
+* Update detekt by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8389
+* Update Matrix Rust SDK to 26.12.15 by @bmarty in https://github.com/element-hq/element-x-android/pull/8391
+### 💼 Element Pro
+* Update enterprise submodule to latest main by @ElementBot in https://github.com/element-hq/element-x-android/pull/8349
+* Update enterprise submodule to latest main by @ElementBot in https://github.com/element-hq/element-x-android/pull/8356
+### Others
+* Revert "Update dependency com.posthog:posthog-android to v4" by @jmartinesp in https://github.com/element-hq/element-x-android/pull/8332
+* Fix voice playback for media from homeservers with explicit ports by @sdotter in https://github.com/element-hq/element-x-android/pull/8339
+* Do not filter out notifications sent by other accounts signed in on the same device by @bmarty in https://github.com/element-hq/element-x-android/pull/8385
+
+## New Contributors
+* @RanjithRagavan made their first contribution in https://github.com/element-hq/element-x-android/pull/8318
+* @sdotter made their first contribution in https://github.com/element-hq/element-x-android/pull/8339
+* @wykeenjenga made their first contribution in https://github.com/element-hq/element-x-android/pull/8184
+
+**Full Changelog**: https://github.com/element-hq/element-x-android/compare/v26.12.0...v26.12.1
+
 Changes in Element X v26.12.0
 =============================
 
