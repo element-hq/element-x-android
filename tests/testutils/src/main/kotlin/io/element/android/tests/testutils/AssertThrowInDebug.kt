@@ -14,7 +14,7 @@ import org.junit.Assert.assertThrows
 /**
  * Assert that the lambda throws only on debug mode.
  */
-fun assertThrowsInDebug(lambda: () -> Any?) {
+fun assertThrowsInDebug(lambda: () -> Unit) {
     if (isInDebug) {
         assertThrows(IllegalStateException::class.java) {
             lambda()
