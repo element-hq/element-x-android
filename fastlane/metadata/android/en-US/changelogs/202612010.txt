@@ -1,0 +1,2 @@
+Main changes in this version: support for matrix: links, multi-account and notification fixes, and other bug fixes.
+Full changelog: https://github.com/element-hq/element-x-android/releases
