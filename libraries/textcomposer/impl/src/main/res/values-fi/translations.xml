@@ -27,7 +27,6 @@
   <string name="rich_text_editor_quote">"Lainaus päälle/pois"</string>
   <string name="rich_text_editor_remove_link">"Poista linkki"</string>
   <string name="rich_text_editor_unindent">"Poista sisennys"</string>
-  <string name="rich_text_editor_url_placeholder">"Linkki"</string>
   <string name="screen_media_upload_preview_caption_warning">"Kuvatekstit eivät välttämättä näy ihmisille, jotka käyttävät vanhempia sovelluksia."</string>
   <string name="screen_room_voice_message_tooltip">"Pidä pohjassa nauhoittaaksesi"</string>
 </resources>

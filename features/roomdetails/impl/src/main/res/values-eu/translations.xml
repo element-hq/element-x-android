@@ -55,6 +55,5 @@
   <string name="screen_room_notification_settings_mentions_only_disclaimer">"Zure zerbitzaria ez da bateragarria enkriptatutako gelen aukerarekin; litekeena da gela batzuetako jakinarazpenak ez jasotzea."</string>
   <string name="screen_room_notification_settings_mode_all_messages">"Mezu guztiak"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"Gela honetan, jakinarazi"</string>
-  <string name="screen_roomlist_mark_as_read">"Markatu irakurritzat"</string>
   <string name="screen_roomlist_mark_as_unread">"Markatu irakurri gabetzat"</string>
 </resources>

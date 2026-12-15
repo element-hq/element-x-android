@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -114,7 +118,6 @@ fun JoinRoomView(
                     contentState = state.contentState,
                     knockMessage = state.knockMessage,
                     hideAvatarsImages = state.hideAvatarsImages,
-                    onKnockMessageUpdate = { state.eventSink(JoinRoomEvent.UpdateKnockMessage(it)) },
                 )
             },
             footer = {
@@ -370,9 +373,8 @@ private fun JoinRestrictedFooter(
 private fun JoinRoomContent(
     roomIdOrAlias: RoomIdOrAlias,
     contentState: ContentState,
-    knockMessage: String,
+    knockMessage: TextFieldState,
     hideAvatarsImages: Boolean,
-    onKnockMessageUpdate: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
@@ -409,16 +411,15 @@ private fun JoinRoomContent(
                                 }
                                 is JoinAuthorisationStatus.CanKnock -> {
                                     Spacer(modifier = Modifier.height(24.dp))
-                                    val supportingText = if (knockMessage.isNotEmpty()) {
-                                        "${knockMessage.length}/$MAX_KNOCK_MESSAGE_LENGTH"
+                                    val supportingText = if (knockMessage.text.isNotEmpty()) {
+                                        "${knockMessage.text.length}/$MAX_KNOCK_MESSAGE_LENGTH"
                                     } else {
                                         stringResource(R.string.screen_join_room_knock_message_description)
                                     }
                                     TextField(
-                                        value = knockMessage,
-                                        onValueChange = onKnockMessageUpdate,
-                                        maxLines = 3,
-                                        minLines = 3,
+                                        state = knockMessage,
+                                        inputTransformation = InputTransformation.maxLengthTrim(MAX_KNOCK_MESSAGE_LENGTH),
+                                        lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3, maxHeightInLines = 3),
                                         modifier = Modifier.fillMaxWidth(),
                                         supportingText = supportingText
                                     )

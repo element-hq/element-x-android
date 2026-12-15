@@ -45,7 +45,7 @@ private const val versionMonth = 12
  * Release number in the month. Value must be in [0,99].
  * Do not update this value. it is updated by the release script.
  */
-private const val versionReleaseNumber = 0
+private const val versionReleaseNumber = 1
 
 object Versions {
     /**
@@ -62,6 +62,11 @@ object Versions {
      * When updating COMPILE_SDK, please also update BUILD_TOOLS_VERSION.
      */
     const val COMPILE_SDK = 37
+
+    /**
+     * Compile SDK minor version. Some AndroidX libraries require a minimum minor API level.
+     */
+    const val COMPILE_SDK_MINOR = 1
 
     /**
      * Build tools version. Must be kept in sync with COMPILE_SDK.

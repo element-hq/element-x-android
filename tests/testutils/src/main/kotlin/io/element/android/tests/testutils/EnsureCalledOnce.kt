@@ -113,7 +113,7 @@ fun <T> ensureCalledOnceWithParam(param: T, block: (callback: EnsureCalledOnceWi
     ensureCalledOnceWithParam(param, block, Unit)
 }
 
-fun <T, R> ensureCalledOnceWithParam(param: T, block: (callback: EnsureCalledOnceWithParam<T, R>) -> R, result: R) {
+fun <T, R> ensureCalledOnceWithParam(param: T, block: (callback: EnsureCalledOnceWithParam<T, R>) -> Unit, result: R) {
     val callback = EnsureCalledOnceWithParam(param, result)
     block(callback)
     callback.assertSuccess()

@@ -19,7 +19,6 @@
   <string name="notification_invite_body_with_sender">"%1$s 가 채팅에 초대했습니다"</string>
   <string name="notification_mentioned_you_body">"당신을 언급했습니다: %1$s"</string>
   <string name="notification_reaction_body">"%1$s로 반응함"</string>
-  <string name="notification_room_action_mark_as_read">"읽음으로 표시"</string>
   <string name="notification_room_action_quick_reply">"빠른 답장"</string>
   <string name="notification_room_invite_body">"방에 초대받음"</string>
   <string name="notification_room_invite_body_with_sender">"%1$s 가 당신을 이 방에 초대했습니다"</string>

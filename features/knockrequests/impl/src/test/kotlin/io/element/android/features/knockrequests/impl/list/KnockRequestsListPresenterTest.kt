@@ -64,12 +64,12 @@ class KnockRequestsListPresenterTest {
         presenter.test {
             skipItems(2)
             awaitItem().also { state ->
-                val knockRequestPresentable = state.knockRequests.dataOrNull()?.first()!!
+                val knockRequestPresentable = state.knockRequests.dataOrNull()!!.first()
                 state.eventSink(KnockRequestsListEvent.Accept(knockRequestPresentable))
             }
             skipItems(1)
             awaitItem().also { state ->
-                val knockRequestPresentable = state.knockRequests.dataOrNull()?.first()!!
+                val knockRequestPresentable = state.knockRequests.dataOrNull()!!.first()
                 assertThat(state.currentAction).isEqualTo(KnockRequestsAction.Accept(knockRequestPresentable))
                 assertThat(state.asyncAction).isInstanceOf(AsyncAction.Loading::class.java)
             }
@@ -98,12 +98,12 @@ class KnockRequestsListPresenterTest {
         presenter.test {
             skipItems(2)
             awaitItem().also { state ->
-                val knockRequestPresentable = state.knockRequests.dataOrNull()?.first()!!
+                val knockRequestPresentable = state.knockRequests.dataOrNull()!!.first()
                 state.eventSink(KnockRequestsListEvent.Accept(knockRequestPresentable))
             }
             skipItems(1)
             awaitItem().also { state ->
-                val knockRequestPresentable = state.knockRequests.dataOrNull()?.first()!!
+                val knockRequestPresentable = state.knockRequests.dataOrNull()!!.first()
                 assertThat(state.currentAction).isEqualTo(KnockRequestsAction.Accept(knockRequestPresentable))
                 assertThat(state.asyncAction).isInstanceOf(AsyncAction.Loading::class.java)
             }
@@ -139,12 +139,12 @@ class KnockRequestsListPresenterTest {
         presenter.test {
             skipItems(2)
             awaitItem().also { state ->
-                val knockRequestPresentable = state.knockRequests.dataOrNull()?.first()!!
+                val knockRequestPresentable = state.knockRequests.dataOrNull()!!.first()
                 state.eventSink(KnockRequestsListEvent.Decline(knockRequestPresentable))
             }
             skipItems(1)
             awaitItem().also { state ->
-                val knockRequestPresentable = state.knockRequests.dataOrNull()?.first()!!
+                val knockRequestPresentable = state.knockRequests.dataOrNull()!!.first()
                 assertThat(state.currentAction).isEqualTo(KnockRequestsAction.Decline(knockRequestPresentable))
                 assertThat(state.asyncAction).isInstanceOf(AsyncAction.ConfirmingNoParams::class.java)
                 state.eventSink(KnockRequestsListEvent.ConfirmCurrentAction)
@@ -177,12 +177,12 @@ class KnockRequestsListPresenterTest {
         presenter.test {
             skipItems(2)
             awaitItem().also { state ->
-                val knockRequestPresentable = state.knockRequests.dataOrNull()?.first()!!
+                val knockRequestPresentable = state.knockRequests.dataOrNull()!!.first()
                 state.eventSink(KnockRequestsListEvent.DeclineAndBan(knockRequestPresentable))
             }
             skipItems(1)
             awaitItem().also { state ->
-                val knockRequestPresentable = state.knockRequests.dataOrNull()?.first()!!
+                val knockRequestPresentable = state.knockRequests.dataOrNull()!!.first()
                 assertThat(state.currentAction).isEqualTo(KnockRequestsAction.DeclineAndBan(knockRequestPresentable))
                 assertThat(state.asyncAction).isInstanceOf(AsyncAction.ConfirmingNoParams::class.java)
                 state.eventSink(KnockRequestsListEvent.ConfirmCurrentAction)

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="a11y_active">"Активный"</string>
   <string name="a11y_add_avatar">"Добавить аватар"</string>
   <string name="a11y_add_reaction">"Добавить реакцию: %1$s"</string>
   <string name="a11y_address">"Адрес"</string>
@@ -31,11 +32,13 @@
   <string name="a11y_gallery_scanning">"Галерея, сканирования %1$d"</string>
   <string name="a11y_gallery_video">"Галерея, видео %1$d"</string>
   <string name="a11y_hide_password">"Скрыть пароль"</string>
+  <string name="a11y_inactive">"Неактивный"</string>
   <string name="a11y_info">"Информация"</string>
   <string name="a11y_join_call">"Присоединиться к звонку"</string>
   <string name="a11y_jump_to_bottom">"Перейти вниз"</string>
   <string name="a11y_jump_to_unread">"Перейти к непрочитанным"</string>
   <string name="a11y_jump_to_unread_messages">"Перейти к первому непрочитанному сообщению"</string>
+  <string name="a11y_link">"Ссылка"</string>
   <string name="a11y_move_the_map_to_my_location">"Переместить карту к моему местоположению"</string>
   <string name="a11y_notifications_mentions_only">"Только упоминания"</string>
   <string name="a11y_notifications_muted">"Без звука"</string>
@@ -68,6 +71,7 @@
   <string name="a11y_remove_reaction_with">"Удалить реакцию %1$s"</string>
   <string name="a11y_room_avatar">"Аватар комнаты"</string>
   <string name="a11y_send_files">"Отправить файлы"</string>
+  <string name="a11y_send_sticker">"Отправить стикер: %1$s"</string>
   <string name="a11y_sender_location">"Местоположение отправителя"</string>
   <string name="a11y_sent_by_sender_at_date">"Отправлено пользователем %1$s в %2$s"</string>
   <string name="a11y_session_verification_time_limited_action_required">"Требуется действие, на которое есть ограничение по времени, у Вас есть одна минута для проверки"</string>
@@ -76,6 +80,8 @@
   <string name="a11y_start_call">"Начать звонок"</string>
   <string name="a11y_start_video_call">"Начать видеозвонок"</string>
   <string name="a11y_start_voice_call">"Начать голосовой вызов"</string>
+  <string name="a11y_state_collapsed">"Свернуто"</string>
+  <string name="a11y_state_expanded">"Подробнее"</string>
   <string name="a11y_status">"Статус"</string>
   <string name="a11y_thread_in_room">"Обсуждение в %1$s"</string>
   <string name="a11y_threads_in_room">"Обсуждения в %1$s"</string>
@@ -99,6 +105,7 @@
   <string name="action_choose_file">"Выберите файл"</string>
   <string name="action_choose_photo">"Выбрать фото"</string>
   <string name="action_clear">"Очистить"</string>
+  <string name="action_clear_all">"Очистить все"</string>
   <string name="action_close">"Закрыть"</string>
   <string name="action_confirm">"Подтвердить"</string>
   <string name="action_confirm_password">"Подтверждение пароля"</string>
@@ -134,9 +141,15 @@
   <string name="action_finish">"Завершить"</string>
   <string name="action_forgot_password">"Забыли пароль?"</string>
   <string name="action_forward">"Переслать"</string>
+  <plurals name="action_forward_messages">
+    <item quantity="one">"Переслать %1$d сообщение"</item>
+    <item quantity="few">"Переслать %1$d сообщения"</item>
+    <item quantity="many">"Переслать %1$d сообщений"</item>
+  </plurals>
   <string name="action_go_back">"Вернуться"</string>
   <string name="action_go_to_roles_and_permissions">"Перейти к ролям и разрешениям"</string>
   <string name="action_go_to_settings">"Перейти к настройкам"</string>
+  <string name="action_got_it">"Понятно"</string>
   <string name="action_ignore">"Игнорировать"</string>
   <string name="action_invite">"Пригласить"</string>
   <string name="action_invite_friends">"Пригласить в комнату"</string>
@@ -160,7 +173,7 @@
   <string name="action_not_now">"Не сейчас"</string>
   <string name="action_ok">"ОК"</string>
   <string name="action_open_context_menu">"Открыть меню"</string>
-  <string name="action_open_settings">"Открыть настройки"</string>
+  <string name="action_open_settings">"Настройки"</string>
   <string name="action_open_with">"Открыть с помощью"</string>
   <string name="action_pin">"Закрепить"</string>
   <string name="action_quick_reply">"Быстрый ответ"</string>
@@ -204,6 +217,7 @@
   <string name="action_tap_for_options">"Нажмите для просмотра вариантов"</string>
   <string name="action_translate">"Перевести"</string>
   <string name="action_try_again">"Повторить попытку"</string>
+  <string name="action_undo">"Отменить"</string>
   <string name="action_unpin">"Открепить"</string>
   <string name="action_video_call">"Видеозвонок"</string>
   <string name="action_view">"Просмотреть"</string>
@@ -232,6 +246,7 @@
   <string name="common_call_started">"Звонок начат"</string>
   <string name="common_call_you_declined">"Ты отклонил звонок"</string>
   <string name="common_chat_backup">"Резервная копия чатов"</string>
+  <string name="common_chats">"Чаты"</string>
   <string name="common_code_block">"Блок кода"</string>
   <string name="common_copied_to_clipboard">"Скопировано в буфер обмена"</string>
   <string name="common_copyright">"Авторское право"</string>
@@ -272,6 +287,7 @@
   <string name="common_file_saved">"Файл сохранен"</string>
   <string name="common_file_saved_on_disk_android">"Файл сохранен в «Загрузки»"</string>
   <string name="common_forward_message">"Переслать сообщение"</string>
+  <string name="common_forward_to">"Переслать:"</string>
   <string name="common_frequently_used">"Часто используемые"</string>
   <string name="common_gallery">"Галерея"</string>
   <plurals name="common_gallery_reply_attachments">
@@ -286,6 +302,7 @@
   </plurals>
   <string name="common_gif">"GIF"</string>
   <string name="common_group_call_in_progress">"Выполняется групповой звонок"</string>
+  <string name="common_header_rooms">"Комнаты"</string>
   <string name="common_image">"Изображение"</string>
   <string name="common_in_reply_to">"В ответ %1$s"</string>
   <string name="common_install_apk_android">"Установить APK"</string>
@@ -293,6 +310,7 @@
   <string name="common_leaving_room">"Покидаем комнату"</string>
   <string name="common_leaving_space">"Покидаем пространство"</string>
   <string name="common_line_copied_to_clipboard">"Строка скопирована в буфер обмена"</string>
+  <string name="common_link">"Ссылка"</string>
   <string name="common_link_copied_to_clipboard">"Ссылка скопирована в буфер обмена"</string>
   <string name="common_link_new_device">"Привязать новое устройство"</string>
   <string name="common_live_location">"Местоположение в реальном времени"</string>
@@ -322,6 +340,7 @@
   <string name="common_name">"Имя"</string>
   <string name="common_name_and_id">"%1$s (%2$s)"</string>
   <string name="common_no_results">"Ничего не найдено"</string>
+  <string name="common_no_results_for">"Результаты поиска по запросу «%1$s» отсутствуют. Попробуйте другой поисковый запрос."</string>
   <string name="common_no_room_name">"Название комнаты отсутствует"</string>
   <string name="common_no_space_name">"Нет имени пространства"</string>
   <string name="common_not_encrypted">"Не зашифровано"</string>
@@ -369,6 +388,7 @@
   <string name="common_replying_to">"Отвечает %1$s"</string>
   <string name="common_report_a_problem">"Сообщить о проблеме"</string>
   <string name="common_report_submitted">"Отчет отправлен"</string>
+  <string name="common_results_for">"Результаты по запросу \"%1$s\""</string>
   <string name="common_rich_text_editor">"Форматирование"</string>
   <string name="common_role">"Роль"</string>
   <string name="common_room">"Комната"</string>
@@ -406,6 +426,7 @@
   <string name="common_shared_live_location">"Доступ к трансляции местоположения"</string>
   <string name="common_shared_location">"Поделился местоположением"</string>
   <string name="common_shared_space">"Общее пространство"</string>
+  <string name="common_signed_in">"Вход выполнен"</string>
   <string name="common_signing_out">"Удаление устройства"</string>
   <string name="common_something_went_wrong">"Что-то пошло не так"</string>
   <string name="common_something_went_wrong_message">"Мы столкнулись с проблемой. Пожалуйста, попробуйте ещё раз."</string>
@@ -417,8 +438,10 @@
     <item quantity="few">"%1$d пространства"</item>
     <item quantity="many">"%1$d пространств"</item>
   </plurals>
+  <string name="common_spoiler">"Спойлер"</string>
   <string name="common_starting_chat">"Создаем чат…"</string>
   <string name="common_sticker">"Стикер"</string>
+  <string name="common_stickers">"Стикеры"</string>
   <string name="common_success">"Успешно"</string>
   <string name="common_suggested">"Рекомендуемые"</string>
   <string name="common_suggestions">"Предложения"</string>
@@ -472,6 +495,7 @@
   <string name="dialog_title_success">"Успешно"</string>
   <string name="dialog_title_warning">"Предупреждение"</string>
   <string name="dialog_video_quality_selector_title">"Выберите качество загружаемого видео"</string>
+  <string name="error_camera_unavailable">"Камера недоступна"</string>
   <string name="error_failed_creating_the_permalink">"Не удалось создать постоянную ссылку"</string>
   <string name="error_message_not_found">"Сообщение не найдено"</string>
   <string name="error_network_or_server_issue">"Это может быть связано с проблемами сети или сервера."</string>
@@ -487,6 +511,9 @@
   <string name="screen_room_error_failed_retrieving_user_details">"Не удалось получить данные о пользователе"</string>
   <string name="screen_room_grouped_state_events_expand">"Развернуть"</string>
   <string name="screen_room_grouped_state_events_reduce">"Уменьшить"</string>
+  <string name="screen_room_image_packs_title">"Эмодзи и стикеры"</string>
+  <string name="screen_room_image_packs_usage_emoji">"Эмодзи"</string>
+  <string name="screen_room_image_packs_usage_stickers">"Стикеры"</string>
   <string name="screen_room_live_location_banner">"Поделиться текущим местоположением…"</string>
   <string name="screen_room_title">"Чат"</string>
   <string name="screen_space_list_parent_space">"%1$s пространство"</string>

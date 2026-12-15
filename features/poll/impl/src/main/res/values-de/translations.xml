@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="screen_create_poll_add_option_btn">"Option hinzufügen"</string>
   <string name="screen_create_poll_anonymous_desc">"Ergebnisse erst nach Ende der Umfrage anzeigen"</string>
-  <string name="screen_create_poll_anonymous_headline">"Anonyme Umfrage"</string>
+  <string name="screen_create_poll_anonymous_headline">"Stimmen ausblenden"</string>
   <string name="screen_create_poll_answer_hint">"Option %1$d"</string>
   <string name="screen_create_poll_cancel_confirmation_content_android">"Deine Änderungen wurden nicht gespeichert. Bist du sicher, dass du zurückgehen willst?"</string>
   <string name="screen_create_poll_delete_option_a11y">"Lösche Option %1$s"</string>

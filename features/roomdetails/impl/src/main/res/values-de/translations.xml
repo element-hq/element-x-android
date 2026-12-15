@@ -25,6 +25,7 @@
   <string name="screen_room_details_leave_conversation_title">"Unterhaltung verlassen"</string>
   <string name="screen_room_details_leave_room_title">"Chat verlassen"</string>
   <string name="screen_room_details_media_gallery_title">"Medien und Dateien"</string>
+  <string name="screen_room_details_message_retention_title">"Aufbewahrungsfrist für Nachrichten"</string>
   <string name="screen_room_details_notification_mode_custom">"Benutzerdefiniert"</string>
   <string name="screen_room_details_notification_mode_default">"Standard"</string>
   <string name="screen_room_details_notification_title">"Benachrichtigungen"</string>
@@ -38,7 +39,7 @@
   <string name="screen_room_details_share_room_title">"Teilen"</string>
   <string name="screen_room_details_title">"Informationen"</string>
   <string name="screen_room_details_topic_title">"Thema"</string>
-  <string name="screen_room_details_updating_room">"Chat wird aktualisiert…"</string>
+  <string name="screen_room_details_updating_room">"Details werden aktualisiert …"</string>
   <string name="screen_room_member_list_banned_empty">"Es gibt keine gesperrten Nutzer."</string>
   <plurals name="screen_room_member_list_banned_header_title">
     <item quantity="one">"%1$d gesperrt"</item>
@@ -50,11 +51,11 @@
     <item quantity="one">"%1$d Person"</item>
     <item quantity="other">"%1$d Personen"</item>
   </plurals>
-  <string name="screen_room_member_list_manage_member_remove_confirmation_ban">"Mitglied entfernen und sperren"</string>
+  <string name="screen_room_member_list_manage_member_remove_confirmation_ban">"Mitglied sperren"</string>
   <string name="screen_room_member_list_manage_member_remove_confirmation_kick">"Mitglied nur entfernen"</string>
   <string name="screen_room_member_list_manage_member_unban_action">"Sperre aufheben"</string>
   <string name="screen_room_member_list_manage_member_unban_message">"Die Nutzer können dem Chat wieder beitreten, wenn sie eingeladen werden."</string>
-  <string name="screen_room_member_list_manage_member_unban_title">"Sperre für diesen Chat aufheben"</string>
+  <string name="screen_room_member_list_manage_member_unban_title">"Sperre aufheben"</string>
   <string name="screen_room_member_list_mode_banned">"Gesperrt"</string>
   <string name="screen_room_member_list_mode_members">"Mitglieder"</string>
   <plurals name="screen_room_member_list_pending_header_title">
@@ -79,7 +80,7 @@
   <string name="screen_room_notification_settings_error_setting_mode">"Fehler beim Einstellen des Modus. Bitte erneut versuchen."</string>
   <string name="screen_room_notification_settings_mentions_only_disclaimer">"Dein Kontoanbieter unterstützt diese Option in verschlüsselten Chats nicht. Du erhältst in diesem Chat keine Benachrichtigungen."</string>
   <string name="screen_room_notification_settings_mode_all_messages">"Alle Nachrichten"</string>
-  <string name="screen_room_notification_settings_mode_mentions_and_keywords">"Nur @Erwähnungen und Antworten"</string>
+  <string name="screen_room_notification_settings_mode_mentions_and_keywords">"Nur Erwähnungen und Antworten"</string>
   <string name="screen_room_notification_settings_mode_mute">"Stumm"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"Benachrichtige mich bei"</string>
   <string name="screen_roomlist_mark_as_read">"Als gelesen markieren"</string>

@@ -9,6 +9,7 @@
 package io.element.android.features.preferences.impl.user.editprofile
 
 import android.net.Uri
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -24,6 +25,7 @@ import androidx.core.net.toUri
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.architecture.Presenter
@@ -50,6 +52,7 @@ class EditUserProfilePresenter(
     private val matrixClient: MatrixClient,
     private val mediaPickerProvider: PickerProvider,
     private val mediaPreProcessor: MediaPreProcessor,
+    private val outgoingFiles: OutgoingFiles,
     private val temporaryUriDeleter: TemporaryUriDeleter,
     private val mediaOptimizationConfigProvider: MediaOptimizationConfigProvider,
     permissionsPresenterFactory: PermissionsPresenter.Factory,
@@ -69,7 +72,7 @@ class EditUserProfilePresenter(
     override fun present(): EditUserProfileState {
         val cameraPermissionState = cameraPermissionPresenter.present()
         var userAvatarUri by rememberSaveable { mutableStateOf(matrixUser.avatarUrl) }
-        var userDisplayName by rememberSaveable { mutableStateOf(matrixUser.displayName) }
+        val displayNameState = rememberTextFieldState(matrixUser.displayName.orEmpty())
         val cameraPhotoPicker = mediaPickerProvider.registerCameraPhotoPicker(
             onResult = { uri ->
                 if (uri != null) {
@@ -115,16 +118,17 @@ class EditUserProfilePresenter(
         val saveAction: MutableState<AsyncAction<Unit>> = remember { mutableStateOf(AsyncAction.Uninitialized) }
         val localCoroutineScope = rememberCoroutineScope()
 
+        val userDisplayName = displayNameState.text.toString()
         val canSave = remember(userDisplayName, userAvatarUri) {
             val hasProfileChanged = hasDisplayNameChanged(userDisplayName, matrixUser) ||
                 hasAvatarUrlChanged(userAvatarUri, matrixUser)
-            !userDisplayName.isNullOrBlank() && hasProfileChanged
+            userDisplayName.isNotBlank() && hasProfileChanged
         }
 
         fun handleEvent(event: EditUserProfileEvent) {
             when (event) {
                 is EditUserProfileEvent.Save -> localCoroutineScope.saveChanges(
-                    name = userDisplayName,
+                    name = displayNameState.text.toString(),
                     avatarUri = userAvatarUri?.toUri(),
                     currentUser = matrixUser,
                     action = saveAction,
@@ -144,7 +148,6 @@ class EditUserProfilePresenter(
                         }
                     }
                 }
-                is EditUserProfileEvent.UpdateDisplayName -> userDisplayName = event.name
                 EditUserProfileEvent.Exit -> {
                     when (saveAction.value) {
                         is AsyncAction.Confirming -> {
@@ -172,7 +175,7 @@ class EditUserProfilePresenter(
 
         return EditUserProfileState(
             userId = matrixUser.userId,
-            displayName = userDisplayName.orEmpty(),
+            displayName = displayNameState,
             userAvatarUrl = userAvatarUri,
             avatarActions = avatarActions,
             saveButtonEnabled = canSave && saveAction.value !is AsyncAction.Loading,
@@ -184,21 +187,21 @@ class EditUserProfilePresenter(
         )
     }
 
-    private fun hasDisplayNameChanged(name: String?, currentUser: MatrixUser) =
-        name?.trim() != currentUser.displayName?.trim()
+    private fun hasDisplayNameChanged(name: String, currentUser: MatrixUser) =
+        name.trim() != currentUser.displayName.orEmpty().trim()
 
     private fun hasAvatarUrlChanged(avatarUri: String?, currentUser: MatrixUser) =
         avatarUri?.trim() != currentUser.avatarUrl?.trim()
 
     private fun CoroutineScope.saveChanges(
-        name: String?,
+        name: String,
         avatarUri: Uri?,
         currentUser: MatrixUser,
         action: MutableState<AsyncAction<Unit>>,
     ) = launch {
         val results = mutableListOf<Result<Unit>>()
         suspend {
-            if (!name.isNullOrEmpty() && name.trim() != currentUser.displayName.orEmpty().trim()) {
+            if (name.isNotEmpty() && name.trim() != currentUser.displayName.orEmpty().trim()) {
                 results.add(matrixClient.setDisplayName(name).onFailure {
                     Timber.e(it, "Failed to set user's display name")
                 })
@@ -213,15 +216,22 @@ class EditUserProfilePresenter(
     }
 
     private suspend fun updateAvatar(avatarUri: Uri?): Result<Unit> {
-        return runCatchingExceptions {
+        return runCatchingExceptions<Unit> {
             if (avatarUri != null) {
-                val preprocessed = mediaPreProcessor.process(
-                    uri = avatarUri,
-                    mimeType = MimeTypes.Jpeg,
-                    deleteOriginal = false,
-                    mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
-                ).getOrThrow()
-                matrixClient.uploadAvatar(MimeTypes.Jpeg, preprocessed.file.readBytes()).getOrThrow()
+                val directory = outgoingFiles.newDirectory()
+                try {
+                    val preprocessed = mediaPreProcessor.process(
+                        uri = avatarUri,
+                        mimeType = MimeTypes.Jpeg,
+                        into = directory,
+                        mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
+                    ).getOrThrow()
+                    matrixClient.uploadAvatar(MimeTypes.Jpeg, preprocessed.file.readBytes()).getOrThrow()
+                    // The picker made this one for us, so it is ours to clear away.
+                    temporaryUriDeleter.delete(avatarUri)
+                } finally {
+                    directory.delete()
+                }
             } else {
                 matrixClient.removeAvatar().getOrThrow()
             }

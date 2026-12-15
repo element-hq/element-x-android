@@ -11,6 +11,7 @@ package io.element.android.features.userprofile.impl.root
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.lifecycleScope
 import com.bumble.appyx.core.lifecycle.subscribe
 import com.bumble.appyx.core.modality.BuildContext
 import com.bumble.appyx.core.node.Node
@@ -26,8 +27,9 @@ import io.element.android.libraries.architecture.inputs
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.UserId
-import io.element.android.libraries.matrix.api.permalink.PermalinkBuilder
+import io.element.android.libraries.matrix.api.permalink.ShareableLinkBuilder
 import io.element.android.services.analytics.api.AnalyticsService
+import kotlinx.coroutines.launch
 
 @ContributesNode(SessionScope::class)
 @AssistedInject
@@ -35,7 +37,7 @@ class UserProfileNode(
     @Assisted buildContext: BuildContext,
     @Assisted plugins: List<Plugin>,
     private val analyticsService: AnalyticsService,
-    private val permalinkBuilder: PermalinkBuilder,
+    private val shareableLinkBuilder: ShareableLinkBuilder,
     presenterFactory: UserProfilePresenter.Factory,
 ) : Node(buildContext, plugins = plugins) {
     data class UserProfileInputs(
@@ -60,7 +62,9 @@ class UserProfileNode(
         val context = LocalContext.current
 
         fun onShareUser() {
-            userProfileNodeHelper.onShareUser(context, permalinkBuilder)
+            lifecycleScope.launch {
+                userProfileNodeHelper.onShareUser(context, shareableLinkBuilder)
+            }
         }
 
         fun onStartDM(roomId: RoomId) {

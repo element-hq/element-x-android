@@ -8,6 +8,7 @@
 
 package io.element.android.features.preferences.impl.user.editprofile
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.designsystem.preview.USER_NAME_JOHN_DOE
@@ -40,7 +41,7 @@ fun aEditUserProfileState(
     eventSink: (EditUserProfileEvent) -> Unit = {},
 ) = EditUserProfileState(
     userId = userId,
-    displayName = displayName,
+    displayName = TextFieldState(displayName),
     userAvatarUrl = userAvatarUrl,
     avatarActions = avatarActions.toImmutableList(),
     saveButtonEnabled = saveButtonEnabled,

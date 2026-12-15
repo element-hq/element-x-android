@@ -12,9 +12,11 @@ import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.core.extensions.mapFailure
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.core.mimetype.MimeTypes.ensureDefaultSubtype
+import io.element.android.libraries.matrix.api.core.ProgressCallback
 import io.element.android.libraries.matrix.api.media.MatrixMediaLoader
 import io.element.android.libraries.matrix.api.media.MediaFile
 import io.element.android.libraries.matrix.api.media.MediaSource
+import io.element.android.libraries.matrix.impl.core.toProgressWatcher
 import io.element.android.libraries.matrix.impl.exception.mapClientException
 import kotlinx.coroutines.withContext
 import org.matrix.rustcomponents.sdk.Client
@@ -32,11 +34,11 @@ class RustMediaLoader(
             if (!exists()) mkdirs() // Must always ensure that this directory exists because "Clear cache" does not restart an app's process.
         }
 
-    override suspend fun loadMediaContent(source: MediaSource): Result<ByteArray> =
+    override suspend fun loadMediaContent(source: MediaSource, progressCallback: ProgressCallback?): Result<ByteArray> =
         withContext(mediaDispatcher) {
             runCatchingExceptions {
                 source.toRustMediaSource().use { mediaSource ->
-                    innerClient.getMediaContent(mediaSource)
+                    innerClient.getMediaContent(mediaSource, progressWatcher = progressCallback?.toProgressWatcher())
                 }
             }.mapFailure { it.mapClientException() }
         }
@@ -64,6 +66,7 @@ class RustMediaLoader(
         mimeType: String?,
         filename: String?,
         useCache: Boolean,
+        progressCallback: ProgressCallback?,
     ): Result<MediaFile> =
         withContext(mediaDispatcher) {
             runCatchingExceptions {
@@ -75,6 +78,7 @@ class RustMediaLoader(
                         mimeType = mimeType.ensureDefaultSubtype(),
                         useCache = useCache,
                         tempDir = cacheDirectory.path,
+                        progressWatcher = progressCallback?.toProgressWatcher(),
                     )
                     RustMediaFile(mediaFile)
                 }

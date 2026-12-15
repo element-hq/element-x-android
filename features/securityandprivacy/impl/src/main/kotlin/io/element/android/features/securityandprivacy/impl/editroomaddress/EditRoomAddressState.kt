@@ -8,12 +8,13 @@
 
 package io.element.android.features.securityandprivacy.impl.editroomaddress
 
+import androidx.compose.foundation.text.input.TextFieldState
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.matrix.ui.room.address.RoomAddressValidity
 
 data class EditRoomAddressState(
     val homeserverName: String,
-    val roomAddress: String,
+    val roomAddress: TextFieldState,
     val roomAddressValidity: RoomAddressValidity,
     val saveAction: AsyncAction<Unit>,
     val eventSink: (EditRoomAddressEvent) -> Unit

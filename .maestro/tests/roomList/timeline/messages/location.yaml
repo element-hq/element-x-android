@@ -4,4 +4,9 @@ appId: ${MAESTRO_APP_ID}
 - tapOn: "Add attachment"
 - tapOn: "Share location"
 - tapOn: "Share my location"
+# The location item has no text to assert on, so at least ensure that we are back to the timeline
+- extendedWaitUntil:
+    visible:
+      id: "text_editor"
+    timeout: 10000
 - takeScreenshot: build/maestro/521-Timeline

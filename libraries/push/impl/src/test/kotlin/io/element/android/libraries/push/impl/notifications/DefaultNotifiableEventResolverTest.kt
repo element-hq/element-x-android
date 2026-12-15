@@ -39,7 +39,6 @@ import io.element.android.libraries.matrix.test.A_REDACTION_REASON
 import io.element.android.libraries.matrix.test.A_ROOM_ID
 import io.element.android.libraries.matrix.test.A_ROOM_NAME
 import io.element.android.libraries.matrix.test.A_SESSION_ID
-import io.element.android.libraries.matrix.test.A_SESSION_ID_2
 import io.element.android.libraries.matrix.test.A_SPACE_NAME
 import io.element.android.libraries.matrix.test.A_TIMESTAMP
 import io.element.android.libraries.matrix.test.A_USER_ID_2
@@ -57,9 +56,6 @@ import io.element.android.libraries.push.impl.notifications.model.FallbackNotifi
 import io.element.android.libraries.push.impl.notifications.model.InviteNotifiableEvent
 import io.element.android.libraries.push.impl.notifications.model.NotifiableMessageEvent
 import io.element.android.libraries.push.impl.notifications.model.ResolvedPushEvent
-import io.element.android.libraries.sessionstorage.api.SessionStore
-import io.element.android.libraries.sessionstorage.test.InMemorySessionStore
-import io.element.android.libraries.sessionstorage.test.aSessionData
 import io.element.android.services.toolbox.impl.strings.AndroidStringProvider
 import io.element.android.services.toolbox.test.systemclock.A_FAKE_TIMESTAMP
 import io.element.android.services.toolbox.test.systemclock.FakeSystemClock
@@ -921,111 +917,6 @@ class DefaultNotifiableEventResolverTest : RobolectricTest() {
     }
 
     @Test
-    fun `resolve RoomMessage sent by another session on the same device is filtered out`() = runTest {
-        val sut = createDefaultNotifiableEventResolver(
-            notificationResult = Result.success(
-                mapOf(
-                    AN_EVENT_ID to Result.success(
-                        aNotificationData(
-                            content = NotificationContent.MessageLike.RoomMessage(
-                                senderId = A_SESSION_ID_2,
-                                messageType = TextMessageType("Hello world", null),
-                            )
-                        )
-                    )
-                )
-            ),
-            sessionStore = InMemorySessionStore(
-                listOf(
-                    aSessionData(sessionId = A_SESSION_ID.value),
-                    aSessionData(sessionId = A_SESSION_ID_2.value),
-                )
-            ),
-        )
-        val request = aPushRequest(A_SESSION_ID, A_ROOM_ID, AN_EVENT_ID, "firebase")
-        val result = sut.resolveEvents(A_SESSION_ID, listOf(request))
-        assertThat(result.getEvent(request)?.exceptionOrNull()).isEqualTo(NotificationResolverException.EventFilteredOut)
-    }
-
-    @Test
-    fun `resolve RtcNotification sent by another session on the same device is filtered out`() = runTest {
-        val sut = createDefaultNotifiableEventResolver(
-            notificationResult = Result.success(
-                mapOf(
-                    AN_EVENT_ID to Result.success(
-                        aNotificationData(
-                            content = NotificationContent.MessageLike.RtcNotification(
-                                senderId = A_SESSION_ID_2,
-                                type = RtcNotificationType.RING,
-                                callIntent = CallIntent.AUDIO,
-                                expirationTimestampMillis = 0,
-                            )
-                        )
-                    )
-                )
-            ),
-            sessionStore = InMemorySessionStore(
-                listOf(
-                    aSessionData(sessionId = A_SESSION_ID.value),
-                    aSessionData(sessionId = A_SESSION_ID_2.value),
-                )
-            ),
-        )
-        val request = aPushRequest(A_SESSION_ID, A_ROOM_ID, AN_EVENT_ID, "firebase")
-        val result = sut.resolveEvents(A_SESSION_ID, listOf(request))
-        assertThat(result.getEvent(request)?.exceptionOrNull()).isEqualTo(NotificationResolverException.EventFilteredOut)
-    }
-
-    @Test
-    fun `resolve RoomMessage sent by a user who is not logged in is not filtered out`() = runTest {
-        val sut = createDefaultNotifiableEventResolver(
-            notificationResult = Result.success(
-                mapOf(
-                    AN_EVENT_ID to Result.success(
-                        aNotificationData(
-                            content = NotificationContent.MessageLike.RoomMessage(
-                                senderId = A_SESSION_ID_2,
-                                messageType = TextMessageType("Hello world", null),
-                            )
-                        )
-                    )
-                )
-            ),
-            sessionStore = InMemorySessionStore(listOf(aSessionData(sessionId = A_SESSION_ID.value))),
-        )
-        val request = aPushRequest(A_SESSION_ID, A_ROOM_ID, AN_EVENT_ID, "firebase")
-        val result = sut.resolveEvents(A_SESSION_ID, listOf(request))
-        assertThat(result.getEvent(request)?.isSuccess).isTrue()
-    }
-
-    @Test
-    fun `resolve RoomMessage sent by the receiving session itself is not filtered out`() = runTest {
-        val sut = createDefaultNotifiableEventResolver(
-            notificationResult = Result.success(
-                mapOf(
-                    AN_EVENT_ID to Result.success(
-                        aNotificationData(
-                            content = NotificationContent.MessageLike.RoomMessage(
-                                senderId = A_SESSION_ID,
-                                messageType = TextMessageType("Hello world", null),
-                            )
-                        )
-                    )
-                )
-            ),
-            sessionStore = InMemorySessionStore(
-                listOf(
-                    aSessionData(sessionId = A_SESSION_ID.value),
-                    aSessionData(sessionId = A_SESSION_ID_2.value),
-                )
-            ),
-        )
-        val request = aPushRequest(A_SESSION_ID, A_ROOM_ID, AN_EVENT_ID, "firebase")
-        val result = sut.resolveEvents(A_SESSION_ID, listOf(request))
-        assertThat(result.getEvent(request)?.isSuccess).isTrue()
-    }
-
-    @Test
     fun `resolve null cases`() {
         testNoResults(NotificationContent.MessageLike.CallAnswer)
         testNoResults(NotificationContent.MessageLike.CallHangup)
@@ -1082,7 +973,6 @@ class DefaultNotifiableEventResolverTest : RobolectricTest() {
         notificationService: FakeNotificationService? = FakeNotificationService(),
         notificationResult: Result<Map<EventId, Result<NotificationData>>> = Result.success(emptyMap()),
         callNotificationEventResolver: FakeCallNotificationEventResolver = FakeCallNotificationEventResolver(),
-        sessionStore: SessionStore = InMemorySessionStore(),
     ): DefaultNotifiableEventResolver {
         val context = RuntimeEnvironment.getApplication() as Context
         notificationService?.givenGetNotificationsResult(notificationResult)
@@ -1107,7 +997,6 @@ class DefaultNotifiableEventResolverTest : RobolectricTest() {
                 clock = FakeSystemClock(),
             ),
             featureFlagService = FakeFeatureFlagService(),
-            sessionStore = sessionStore,
         )
     }
 }

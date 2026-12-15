@@ -10,7 +10,6 @@ Pots canviar-ho en qualsevol moment a la configuració de sala."</string>
   <string name="screen_create_room_room_access_section_knocking_option_title">"Permet sol·licituds d\'unió"</string>
   <string name="screen_create_room_room_access_section_public_option_description">"Tothom pot unir-s\'hi."</string>
   <string name="screen_create_room_room_address_section_footer">"És necessària una adreça perquè sigui visible al directori públic."</string>
-  <string name="screen_create_room_room_address_section_title">"Adreça"</string>
   <string name="screen_create_room_room_visibility_section_title">"Visibilitat de sala"</string>
   <string name="screen_create_room_topic_label">"Tema (opcional)"</string>
 </resources>

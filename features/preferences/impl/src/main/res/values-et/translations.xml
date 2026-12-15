@@ -51,6 +51,8 @@
   <string name="screen_labs_enable_gallery_description">"Saada korraga mitu pilti või videot. Töötab stabiilselt nutiseadmes, kuid veebirakenduses pole see veel toetatud."</string>
   <string name="screen_labs_enable_knocking">"Küsi võimalust liitumiseks"</string>
   <string name="screen_labs_enable_knocking_description">"Kasutajad saavad paluda ligipääsu jututoale, mis ei ole kõigile liitumiseks avatud. Töötab stabiilselt nutiseadmes, katseline variant on olemas ka veebirakenduse jaoks."</string>
+  <string name="screen_labs_enable_native_calls">"Kasuta Element Calli liidestust"</string>
+  <string name="screen_labs_enable_native_calls_description_android">"Saad kasutada just Androidi jaoks loodud viimaseid helistamise võimalusi ja uuendatud kasutajaliidest."</string>
   <string name="screen_labs_enable_threads">"Võta kasutusele vastamine jutulõngas"</string>
   <string name="screen_labs_enable_threads_description">"Selle muudatuse jõustamiseks käivitub rakendus uuesti."</string>
   <string name="screen_labs_header_description">"Katseta meie uusimaid arendusideid. Need funktsionaalsused pole veel lõplikud, nad ei pruugi toimida parimal viisil ning võivad veel muutuda."</string>
@@ -90,6 +92,8 @@ Kui sa jätkad muutmist, siis võivad muutuda ka need peidetud eelistused."</str
   <string name="screen_notification_settings_room_mention_label">@jututoa mainimised</string>
   <string name="screen_notification_settings_show_all_activity_subtitle">"Punktid või lugemata sõnumite arv"</string>
   <string name="screen_notification_settings_show_all_activity_title">"Kuva kogu tegevust jututubade loendis"</string>
+  <string name="screen_notification_settings_show_content_subtitle_android">"Näita selles seadmes eelvaadetes saatja teavet ja sõnumite sisu"</string>
+  <string name="screen_notification_settings_show_content_title_android">"Näita teavitustes sisu"</string>
   <string name="screen_notification_settings_sound_custom_fallback">"Kohandatud"</string>
   <string name="screen_notification_settings_sound_custom_sound_button_title">"Sinu valitud helin…"</string>
   <string name="screen_notification_settings_sound_delete_sound_error_title">"Viga faili kustutamisel"</string>
@@ -113,7 +117,7 @@ Kui sa jätkad muutmist, siis võivad muutuda ka need peidetud eelistused."</str
   <string name="screen_settings_user_status_away">"Eemal"</string>
   <string name="screen_settings_user_status_be_right_back">"Tulen kohe tagasi"</string>
   <string name="screen_settings_user_status_custom">"Kohandatud…"</string>
-  <string name="screen_settings_user_status_custom_hint">"Kohandatud olek…"</string>
+  <string name="screen_settings_user_status_custom_hint">"Olek võrgus (nõutav)"</string>
   <string name="screen_settings_user_status_focus_time">"Keskendumisaeg"</string>
   <string name="screen_settings_user_status_in_a_meeting">"Koosolekul"</string>
   <string name="screen_settings_user_status_on_the_road">"Olen liikumises"</string>

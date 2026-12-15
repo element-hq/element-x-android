@@ -47,6 +47,16 @@ sealed interface SendActionState {
     data class Failure(val error: Throwable, val mediaInfos: List<MediaUploadInfo>) : SendActionState
     data object Done : SendActionState
 
+    /** True once the upload has taken over the prepared media, so the screen must leave it alone. */
+    fun isSendStarted(): Boolean = when (this) {
+        is Sending.Uploading,
+        is Failure,
+        Done -> true
+        Idle,
+        is Sending.Processing,
+        is Sending.ReadyToUpload -> false
+    }
+
     fun mediaUploadInfoList(): List<MediaUploadInfo>? = when (this) {
         is Sending.ReadyToUpload -> mediaInfos
         is Sending.Uploading -> mediaInfos

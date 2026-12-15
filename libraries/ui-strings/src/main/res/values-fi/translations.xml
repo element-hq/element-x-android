@@ -48,7 +48,6 @@
   <string name="a11y_pinned_location">"Kiinnitetty sijainti"</string>
   <string name="a11y_play">"Toista"</string>
   <string name="a11y_playback_speed">"Toistonopeus"</string>
-  <string name="a11y_poll">"Kysely"</string>
   <string name="a11y_poll_end">"Päättynyt kysely"</string>
   <string name="a11y_position">"Sijainti: %1$s"</string>
   <string name="a11y_qr_code">"QR-koodi"</string>
@@ -341,7 +340,6 @@ Syy: %1$s."</string>
   <string name="common_please_wait">"Odota hetki…"</string>
   <string name="common_poll_end_confirmation">"Haluatko varmasti lopettaa tämän kyselyn?"</string>
   <string name="common_poll_summary">"Kysely: %1$s"</string>
-  <string name="common_poll_summary_prefix">"Kysely"</string>
   <string name="common_poll_total_votes">"Ääniä yhteensä: %1$s"</string>
   <string name="common_poll_undisclosed_text">"Tulokset näkyvät kyselyn päätyttyä"</string>
   <plurals name="common_poll_votes_count">

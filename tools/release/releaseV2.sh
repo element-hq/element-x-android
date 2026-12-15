@@ -12,6 +12,32 @@ printf "\n======================================================================
 printf "|                  Welcome to the release script (V2)!                         |\n"
 printf "================================================================================\n"
 
+# Ensure that the script is started from an up to date develop branch. Running an outdated version of
+# the release scripts is not safe, and the release would be made from an outdated develop branch.
+# Note: pulling develop later would also update this script while it is running, and bash reads the
+# script incrementally, so that must be avoided.
+printf "Checking that the script is up to date...\n"
+if ! git fetch --quiet origin develop main; then
+    printf "Fatal: unable to fetch the branches develop and main from origin.\n"
+    exit 1
+fi
+currentBranch=$(git rev-parse --abbrev-ref HEAD)
+if [[ "${currentBranch}" != "develop" ]]; then
+    printf "Fatal: the release script must be started from the branch develop (current branch: %s). Run 'git checkout develop && git pull', then start the script again.\n" "${currentBranch}"
+    exit 1
+fi
+if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+    printf "Fatal: there are uncommitted changes, they would be included in the release commits. Commit or stash them, then start the script again.\n"
+    git status --short --untracked-files=no
+    exit 1
+fi
+if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/develop)" ]]; then
+    read -r developAhead developBehind <<< "$(git rev-list --left-right --count HEAD...origin/develop)"
+    printf "Fatal: your local branch develop is not up to date with origin/develop (%s commit(s) ahead, %s commit(s) behind). Run 'git pull' and push or drop your local commits, then start the script again.\n" "${developAhead}" "${developBehind}"
+    exit 1
+fi
+printf "The script is up to date.\n\n"
+
 printf "Checking environment...\n"
 envError=0
 
@@ -122,12 +148,12 @@ fi
 printf "OK\n"
 
 printf "\n================================================================================\n"
-printf "Ensuring main and develop branches are up to date...\n"
+printf "Ensuring main branch is up to date...\n"
 
 git checkout main
 git pull
+# develop is not pulled here: it has been checked to be up to date at the beginning of the script.
 git checkout develop
-git pull
 
 printf "\n================================================================================\n"
 # Guessing version to propose a default version
@@ -286,6 +312,13 @@ while [[ $ret -ne 0 ]]; do
     gh run download "${runId}" --repo element-hq/element-x-android \
        --dir "${fdroidTargetPath}" \
        --name elementx-app-fdroid-apks-unsigned
+
+    ret=$?
+  fi
+  if [[ $ret -eq 0 ]]; then
+    gh run download "${runId}" --repo element-hq/element-x-android \
+       --dir "${gplayTargetPath}" \
+       --name elementx-app-gplay-mapping
 
     ret=$?
   fi
@@ -492,11 +525,21 @@ else
 fi
 
 printf "\n================================================================================\n"
+printf "Compressing the R8 mapping file...\n"
+
+# The mapping file is required to retrace the obfuscated stack traces (rageshakes, Sentry) of the GPlay build.
+# It is more than 200MB, but compresses well.
+mappingPath="${gplayTargetPath}/mapping.txt"
+compressedMappingPath="${gplayTargetPath}/app-gplay-release-mapping.txt.gz"
+gzip -9 -c "${mappingPath}" > "${compressedMappingPath}" || fail "unable to compress the mapping file ${mappingPath}."
+
+printf "\n================================================================================\n"
 printf "Creating the release on GitHub.\n"
 
 releaseAssets=(
   "${signedBundlePath}"
   "${universalApkPath}"
+  "${compressedMappingPath}"
   "${fdroidTargetPath}/app-fdroid-arm64-v8a-release-signed.apk"
   "${fdroidTargetPath}/app-fdroid-armeabi-v7a-release-signed.apk"
   "${fdroidTargetPath}/app-fdroid-x86-release-signed.apk"

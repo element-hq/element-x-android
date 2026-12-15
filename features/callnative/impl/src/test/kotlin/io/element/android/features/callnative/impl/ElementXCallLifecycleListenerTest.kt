@@ -10,6 +10,7 @@ package io.element.android.features.callnative.impl
 import com.google.common.truth.Truth.assertThat
 import io.element.android.call.api.ElementCallData
 import io.element.android.call.api.ElementCallEndReason
+import io.element.android.call.api.rtc.MatrixRtcCallIntent
 import io.element.android.call.api.rtc.id.RoomId
 import io.element.android.features.call.api.CurrentCall
 import io.element.android.features.call.test.FakeCurrentCallTracker
@@ -93,6 +94,6 @@ class ElementXCallLifecycleListenerTest {
     )
 
     private companion object {
-        val A_CALL = ElementCallData(roomId = RoomId(A_ROOM_ID.value), isAudioCall = true, isStartingCall = true)
+        val A_CALL = ElementCallData(roomId = RoomId(A_ROOM_ID.value), intent = MatrixRtcCallIntent.AUDIO, isStartingCall = true, isDm = false)
     }
 }

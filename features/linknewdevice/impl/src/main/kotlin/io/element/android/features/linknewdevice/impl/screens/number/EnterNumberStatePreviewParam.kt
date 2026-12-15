@@ -7,6 +7,7 @@
 
 package io.element.android.features.linknewdevice.impl.screens.number
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.matrix.api.linknewdevice.ErrorType
@@ -28,7 +29,7 @@ fun aEnterNumberState(
     sendingCode: AsyncAction<Unit> = AsyncAction.Uninitialized,
     eventSink: (EnterNumberEvent) -> Unit = {},
 ) = EnterNumberState(
-    number = number,
+    number = TextFieldState(number),
     sendingCode = sendingCode,
     eventSink = eventSink,
 )

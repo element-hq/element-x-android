@@ -25,7 +25,7 @@ Buni xona sozlamalaridan istalgan vaqtda oʻzgartirishingiz mumkin."</string>
   <string name="screen_create_room_room_access_section_restricted_option_title">"Standart"</string>
   <string name="screen_create_room_room_access_section_title">"Kimning kirish huquqi bor"</string>
   <string name="screen_create_room_room_address_section_footer">"Ommaviy katalogda ko‘rinadigan qilish uchun manzil kerak bo‘ladi."</string>
-  <string name="screen_create_room_room_address_section_title">"Xona manzili"</string>
+  <string name="screen_create_room_room_address_section_title">"Manzil"</string>
   <string name="screen_create_room_room_visibility_section_title">"Xonaning ko‘rinishi"</string>
   <string name="screen_create_room_space_selection_no_space_description">"(maydon yo‘q)"</string>
   <string name="screen_create_room_space_selection_no_space_option">"Maydonga kiritilmasin"</string>
