@@ -22,6 +22,8 @@ import io.element.android.features.createroom.impl.configureroom.JoinRuleItem
 import io.element.android.features.createroom.impl.configureroom.RoomAddress
 import io.element.android.features.createroom.impl.configureroom.RoomVisibilityState
 import io.element.android.features.enterprise.test.FakeSessionEnterpriseService
+import io.element.android.libraries.androidutils.file.OutgoingFiles
+import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.featureflag.api.FeatureFlags
 import io.element.android.libraries.featureflag.test.FakeFeatureFlagService
@@ -59,6 +61,7 @@ import io.element.android.services.analytics.api.AnalyticsService
 import io.element.android.services.analytics.test.FakeAnalyticsService
 import io.element.android.tests.testutils.WarmUpRule
 import io.element.android.tests.testutils.consumeItemsUntilPredicate
+import io.element.android.tests.testutils.fake.FakeTemporaryUriDeleter
 import io.element.android.tests.testutils.lambda.lambdaRecorder
 import io.element.android.tests.testutils.lambda.matching
 import io.element.android.tests.testutils.robolectric.RobolectricTest
@@ -72,6 +75,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.Optional
 import kotlin.jvm.optionals.getOrNull
@@ -81,6 +85,9 @@ private const val AN_URI_FROM_CAMERA_2 = "content://uri_from_camera_2"
 private const val AN_URI_FROM_GALLERY = "content://uri_from_gallery"
 
 class ConfigureRoomPresenterTest : RobolectricTest() {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     @get:Rule
     val warmUpRule = WarmUpRule()
 
@@ -685,6 +692,8 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
         matrixClient: MatrixClient = createMatrixClient(),
         pickerProvider: PickerProvider = FakePickerProvider(),
         mediaPreProcessor: MediaPreProcessor = FakeMediaPreProcessor(),
+        outgoingFiles: OutgoingFiles = OutgoingFiles(temporaryFolder.root),
+        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter {},
         analyticsService: AnalyticsService = FakeAnalyticsService(),
         permissionsPresenter: PermissionsPresenter = FakePermissionsPresenter(),
         isKnockFeatureEnabled: Boolean = true,
@@ -700,6 +709,8 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
         matrixClient = matrixClient,
         mediaPickerProvider = pickerProvider,
         mediaPreProcessor = mediaPreProcessor,
+        outgoingFiles = outgoingFiles,
+        temporaryUriDeleter = temporaryUriDeleter,
         analyticsService = analyticsService,
         permissionsPresenterFactory = FakePermissionsPresenterFactory(permissionsPresenter),
         roomAliasHelper = roomAliasHelper,

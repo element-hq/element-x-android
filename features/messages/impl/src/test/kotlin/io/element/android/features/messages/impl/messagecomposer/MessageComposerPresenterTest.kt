@@ -31,6 +31,7 @@ import io.element.android.features.messages.impl.messagecomposer.suggestions.Sug
 import io.element.android.features.messages.impl.timeline.TimelineController
 import io.element.android.features.messages.impl.utils.FakeMentionSpanFormatter
 import io.element.android.features.messages.test.timeline.FakeTextPillificator
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.core.mimetype.MimeTypes
 import io.element.android.libraries.designsystem.utils.snackbar.SnackbarDispatcher
@@ -132,10 +133,14 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import uniffi.wysiwyg_composer.MentionsState
 import java.io.File
 
 class MessageComposerPresenterTest : RobolectricTest() {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     @get:Rule
     val warmUpRule = WarmUpRule()
 
@@ -1774,6 +1779,7 @@ class MessageComposerPresenterTest : RobolectricTest() {
                 preProcessor = mediaPreProcessor,
                 room = room,
                 timelineMode = timelineMode,
+                outgoingFiles = OutgoingFiles(temporaryFolder.root),
                 mediaOptimizationConfigProvider = {
                     MediaOptimizationConfig(
                         compressImages = true,

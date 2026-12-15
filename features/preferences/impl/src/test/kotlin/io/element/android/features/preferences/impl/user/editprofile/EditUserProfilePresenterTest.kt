@@ -11,6 +11,7 @@ package io.element.android.features.preferences.impl.user.editprofile
 import android.net.Uri
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.matrix.api.MatrixClient
@@ -44,10 +45,14 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 
 @ExperimentalCoroutinesApi
 class EditUserProfilePresenterTest {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     @get:Rule
     val warmUpRule = WarmUpRule()
 
@@ -79,7 +84,8 @@ class EditUserProfilePresenterTest {
         navigator: EditUserProfileNavigator = FakeEditUserProfileNavigator(),
         matrixUser: MatrixUser = aMatrixUser(),
         permissionsPresenter: PermissionsPresenter = FakePermissionsPresenter(),
-        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter(),
+        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter {},
+        outgoingFiles: OutgoingFiles = OutgoingFiles(temporaryFolder.root),
         mediaOptimizationConfigProvider: FakeMediaOptimizationConfigProvider = FakeMediaOptimizationConfigProvider(),
     ): EditUserProfilePresenter {
         return EditUserProfilePresenter(
@@ -89,6 +95,7 @@ class EditUserProfilePresenterTest {
             mediaPickerProvider = fakePickerProvider,
             mediaPreProcessor = fakeMediaPreProcessor,
             temporaryUriDeleter = temporaryUriDeleter,
+            outgoingFiles = outgoingFiles,
             permissionsPresenterFactory = FakePermissionsPresenterFactory(permissionsPresenter),
             mediaOptimizationConfigProvider = mediaOptimizationConfigProvider,
         )
@@ -379,12 +386,11 @@ class EditUserProfilePresenterTest {
         val matrixClient = FakeMatrixClient()
         val user = aMatrixUser(id = A_USER_ID.value, displayName = "Name", avatarUrl = AN_AVATAR_URL)
         val tmpFile = givenPickerReturnsFile()
+        val deletedUris = mutableListOf<Uri?>()
         val presenter = createEditUserProfilePresenter(
             matrixClient = matrixClient,
             matrixUser = user,
-            temporaryUriDeleter = FakeTemporaryUriDeleter(
-                deleteLambda = { assertThat(it).isEqualTo(userAvatarUri) }
-            ),
+            temporaryUriDeleter = FakeTemporaryUriDeleter { deletedUris += it },
         )
         try {
             presenter.test {
@@ -393,6 +399,8 @@ class EditUserProfilePresenterTest {
                 initialState.eventSink(EditUserProfileEvent.Save)
                 consumeItemsUntilPredicate { matrixClient.uploadAvatarCalled }
                 assertThat(matrixClient.uploadAvatarCalled).isTrue()
+                // The old avatar goes when a new one is picked, the picked file once it is uploaded.
+                assertThat(deletedUris).containsExactly(userAvatarUri, anotherAvatarUri).inOrder()
             }
         } finally {
             tmpFile.delete()

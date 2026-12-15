@@ -30,6 +30,8 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import im.vector.app.features.analytics.plan.CreatedRoom
 import io.element.android.features.enterprise.api.SessionEnterpriseService
+import io.element.android.libraries.androidutils.file.OutgoingFiles
+import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.architecture.Presenter
 import io.element.android.libraries.architecture.runCatchingUpdatingState
@@ -76,6 +78,8 @@ class ConfigureRoomPresenter(
     private val matrixClient: MatrixClient,
     private val mediaPickerProvider: PickerProvider,
     private val mediaPreProcessor: MediaPreProcessor,
+    private val outgoingFiles: OutgoingFiles,
+    private val temporaryUriDeleter: TemporaryUriDeleter,
     private val analyticsService: AnalyticsService,
     permissionsPresenterFactory: PermissionsPresenter.Factory,
     private val featureFlagService: FeatureFlagService,
@@ -361,13 +365,20 @@ class ConfigureRoomPresenter(
     }
 
     private suspend fun uploadAvatar(avatarUri: Uri): String {
-        val preprocessed = mediaPreProcessor.process(
-            uri = avatarUri,
-            mimeType = MimeTypes.Jpeg,
-            deleteOriginal = false,
-            mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
-        ).getOrThrow()
-        val byteArray = preprocessed.file.readBytes()
-        return matrixClient.uploadMedia(MimeTypes.Jpeg, byteArray).getOrThrow()
+        val directory = outgoingFiles.newDirectory()
+        return try {
+            val preprocessed = mediaPreProcessor.process(
+                uri = avatarUri,
+                mimeType = MimeTypes.Jpeg,
+                into = directory,
+                mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
+            ).getOrThrow()
+            val byteArray = preprocessed.file.readBytes()
+            matrixClient.uploadMedia(MimeTypes.Jpeg, byteArray).getOrThrow()
+                // The picker made this one for us, so it is ours to clear away.
+                .also { temporaryUriDeleter.delete(avatarUri) }
+        } finally {
+            directory.delete()
+        }
     }
 }

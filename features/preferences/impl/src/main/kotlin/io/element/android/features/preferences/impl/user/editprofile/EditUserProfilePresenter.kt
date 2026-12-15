@@ -25,6 +25,7 @@ import androidx.core.net.toUri
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.architecture.Presenter
@@ -51,6 +52,7 @@ class EditUserProfilePresenter(
     private val matrixClient: MatrixClient,
     private val mediaPickerProvider: PickerProvider,
     private val mediaPreProcessor: MediaPreProcessor,
+    private val outgoingFiles: OutgoingFiles,
     private val temporaryUriDeleter: TemporaryUriDeleter,
     private val mediaOptimizationConfigProvider: MediaOptimizationConfigProvider,
     permissionsPresenterFactory: PermissionsPresenter.Factory,
@@ -214,15 +216,22 @@ class EditUserProfilePresenter(
     }
 
     private suspend fun updateAvatar(avatarUri: Uri?): Result<Unit> {
-        return runCatchingExceptions {
+        return runCatchingExceptions<Unit> {
             if (avatarUri != null) {
-                val preprocessed = mediaPreProcessor.process(
-                    uri = avatarUri,
-                    mimeType = MimeTypes.Jpeg,
-                    deleteOriginal = false,
-                    mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
-                ).getOrThrow()
-                matrixClient.uploadAvatar(MimeTypes.Jpeg, preprocessed.file.readBytes()).getOrThrow()
+                val directory = outgoingFiles.newDirectory()
+                try {
+                    val preprocessed = mediaPreProcessor.process(
+                        uri = avatarUri,
+                        mimeType = MimeTypes.Jpeg,
+                        into = directory,
+                        mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
+                    ).getOrThrow()
+                    matrixClient.uploadAvatar(MimeTypes.Jpeg, preprocessed.file.readBytes()).getOrThrow()
+                    // The picker made this one for us, so it is ours to clear away.
+                    temporaryUriDeleter.delete(avatarUri)
+                } finally {
+                    directory.delete()
+                }
             } else {
                 matrixClient.removeAvatar().getOrThrow()
             }

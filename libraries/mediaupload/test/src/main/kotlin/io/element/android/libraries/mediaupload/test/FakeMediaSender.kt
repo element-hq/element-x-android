@@ -8,6 +8,7 @@
 package io.element.android.libraries.mediaupload.test
 
 import android.net.Uri
+import io.element.android.libraries.androidutils.file.TempDirectory
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.mediaupload.api.MediaOptimizationConfig
 import io.element.android.libraries.mediaupload.api.MediaSender
@@ -20,11 +21,11 @@ class FakeMediaSender(
     private val sendMediaResult: () -> Result<Unit> = { lambdaError() },
     private val sendVoiceMessageResult: () -> Result<Unit> = { lambdaError() },
     private val sendGalleryResult: () -> Result<Unit> = { lambdaError() },
-    private val cleanUpResult: () -> Unit = { lambdaError() },
 ) : MediaSender {
     override suspend fun preProcessMedia(
         uri: Uri,
         mimeType: String,
+        into: TempDirectory,
         mediaOptimizationConfig: MediaOptimizationConfig,
     ): Result<MediaUploadInfo> {
         return preProcessMediaResult()
@@ -66,9 +67,5 @@ class FakeMediaSender(
         inReplyToEventId: EventId?,
     ): Result<Unit> {
         return sendGalleryResult()
-    }
-
-    override fun cleanUp() {
-        cleanUpResult()
     }
 }

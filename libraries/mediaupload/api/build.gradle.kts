@@ -15,7 +15,7 @@ android {
 }
 
 dependencies {
-    implementation(projects.libraries.androidutils)
+    api(projects.libraries.androidutils)
     api(projects.libraries.matrix.api)
     api(projects.libraries.preferences.api)
 }
