@@ -16,20 +16,6 @@ import org.junit.Test
 
 class PollFormStateTest {
     @Test
-    fun `with new answer`() {
-        val state = PollFormState.Empty
-        val newState = state.withNewAnswer()
-        assertThat(newState.answers).isEqualTo(listOf("", "", ""))
-    }
-
-    @Test
-    fun `with new answer, given cannot add, doesn't add`() {
-        val state = PollFormState.Empty.withBlankAnswers(PollConstants.MAX_ANSWERS)
-        val newState = state.withNewAnswer()
-        assertThat(newState).isEqualTo(state)
-    }
-
-    @Test
     fun `with answer deleted, given cannot delete, doesn't delete`() {
         val state = PollFormState.Empty
         val newState = state.withAnswerRemoved(0)
@@ -38,29 +24,9 @@ class PollFormStateTest {
 
     @Test
     fun `with answer deleted, given can delete`() {
-        val state = PollFormState.Empty.withNewAnswer()
+        val state = PollFormState.Empty.withBlankAnswers(PollConstants.MIN_ANSWERS + 1)
         val newState = state.withAnswerRemoved(0)
         assertThat(newState).isEqualTo(PollFormState.Empty)
-    }
-
-    @Test
-    fun `with answer changed`() {
-        val state = PollFormState.Empty
-        val newState = state.withAnswerChanged(1, "New answer")
-        assertThat(newState).isEqualTo(PollFormState.Empty.copy(
-            answers = listOf("", "New answer").toImmutableList()
-        ))
-    }
-
-    @Test
-    fun `with answer changed, given it is too long, truncates`() {
-        val tooLongAnswer = "a".repeat(PollConstants.MAX_ANSWER_LENGTH * 2)
-        val truncatedAnswer = "a".repeat(PollConstants.MAX_ANSWER_LENGTH)
-        val state = PollFormState.Empty
-        val newState = state.withAnswerChanged(1, tooLongAnswer)
-        assertThat(newState).isEqualTo(PollFormState.Empty.copy(
-            answers = listOf("", truncatedAnswer).toImmutableList()
-        ))
     }
 
     @Test
@@ -108,7 +74,7 @@ class PollFormStateTest {
 
     @Test
     fun `is valid is false when one answer is blank`() {
-        val state = aValidPollFormState().withNewAnswer()
+        val state = aValidPollFormState().copy(answers = listOf("answer1", "answer2", "").toImmutableList())
         assertThat(state.isValid).isFalse()
     }
 

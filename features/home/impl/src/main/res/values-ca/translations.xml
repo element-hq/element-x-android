@@ -11,7 +11,6 @@
   <string name="confirm_recovery_key_banner_title">"L\'emmagatzematge de claus no està sincronitzat"</string>
   <string name="full_screen_intent_banner_message_android">"Per assegurar que mai et perdis una trucada important, canvia la configuració per permetre les notificacions en pantalla completa quan el telèfon està bloquejat."</string>
   <string name="full_screen_intent_banner_title_android">"Millora l\'experiència de les trucades"</string>
-  <string name="screen_home_tab_chats">"Xats"</string>
   <string name="screen_invites_decline_chat_message">"Segur que vols rebutjar la invitació per unir-te a %1$s?"</string>
   <string name="screen_invites_decline_chat_title">"Rebutja invitació"</string>
   <string name="screen_invites_decline_direct_chat_message">"Segur que vols rebutjar el xat privat amb %1$s?"</string>
@@ -38,8 +37,6 @@ De moment, pots desseleccionar els filtres per veure tots els xats."</string>
   <string name="screen_roomlist_filter_unreads_empty_state_title">"Enhorabona!
 No tens missatges sense llegir!"</string>
   <string name="screen_roomlist_knock_event_sent_description">"Sol·licitud d\'unió enviada"</string>
-  <string name="screen_roomlist_main_space_title">"Xats"</string>
-  <string name="screen_roomlist_mark_as_read">"Marca com a llegit"</string>
   <string name="screen_roomlist_mark_as_unread">"Marca com a no llegit"</string>
   <string name="screen_roomlist_tombstoned_room_description">"La sala ha estat actualitzada"</string>
 </resources>

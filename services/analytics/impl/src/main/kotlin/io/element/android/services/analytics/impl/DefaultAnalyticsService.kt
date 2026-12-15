@@ -107,57 +107,57 @@ class DefaultAnalyticsService(
 
     private fun initOrStop() {
         if (userConsent.get()) {
-            analyticsProviders.onEach { it.init() }
+            analyticsProviders.forEach { it.init() }
             pendingUserProperties?.let {
-                analyticsProviders.onEach { provider -> provider.updateUserProperties(it) }
+                analyticsProviders.forEach { provider -> provider.updateUserProperties(it) }
                 pendingUserProperties = null
             }
         } else {
-            analyticsProviders.onEach { it.stop() }
+            analyticsProviders.forEach { it.stop() }
         }
     }
 
     override fun capture(event: VectorAnalyticsEvent) {
         Timber.tag(analyticsTag.value).d("capture($event)")
         if (userConsent.get()) {
-            analyticsProviders.onEach { it.capture(event) }
+            analyticsProviders.forEach { it.capture(event) }
         }
     }
 
     override fun screen(screen: VectorAnalyticsScreen) {
         Timber.tag(analyticsTag.value).d("screen($screen)")
         if (userConsent.get()) {
-            analyticsProviders.onEach { it.screen(screen) }
+            analyticsProviders.forEach { it.screen(screen) }
         }
     }
 
     override fun updateUserProperties(userProperties: UserProperties) {
         if (userConsent.get()) {
-            analyticsProviders.onEach { it.updateUserProperties(userProperties) }
+            analyticsProviders.forEach { it.updateUserProperties(userProperties) }
         } else {
             pendingUserProperties = userProperties
         }
     }
 
     override fun updateSuperProperties(updatedProperties: SuperProperties) {
-        this.analyticsProviders.onEach { it.updateSuperProperties(updatedProperties) }
+        this.analyticsProviders.forEach { it.updateSuperProperties(updatedProperties) }
     }
 
     override fun trackError(throwable: Throwable) {
         if (userConsent.get()) {
-            analyticsProviders.onEach { it.trackError(throwable) }
+            analyticsProviders.forEach { it.trackError(throwable) }
         }
     }
 
     override fun addExtraData(key: String, value: String) {
         if (userConsent.get()) {
-            analyticsProviders.onEach { it.addExtraData(key, value) }
+            analyticsProviders.forEach { it.addExtraData(key, value) }
         }
     }
 
     override fun addIndexableData(key: String, value: String) {
         if (userConsent.get()) {
-            analyticsProviders.onEach { it.addIndexableData(key, value) }
+            analyticsProviders.forEach { it.addIndexableData(key, value) }
         }
     }
 

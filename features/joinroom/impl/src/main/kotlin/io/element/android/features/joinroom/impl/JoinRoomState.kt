@@ -8,6 +8,7 @@
 
 package io.element.android.features.joinroom.impl
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Immutable
 import io.element.android.features.invite.api.InviteData
 import io.element.android.features.invite.api.acceptdecline.AcceptDeclineInviteState
@@ -25,6 +26,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 internal const val MAX_KNOCK_MESSAGE_LENGTH = 500
 
+@Immutable
 data class JoinRoomState(
     val roomIdOrAlias: RoomIdOrAlias,
     val contentState: ContentState,
@@ -34,7 +36,7 @@ data class JoinRoomState(
     val forgetAction: AsyncAction<Unit>,
     val cancelKnockAction: AsyncAction<Unit>,
     private val applicationName: String,
-    val knockMessage: String,
+    val knockMessage: TextFieldState,
     val hideInviteAvatars: Boolean,
     val canReportRoom: Boolean,
     val eventSink: (JoinRoomEvent) -> Unit

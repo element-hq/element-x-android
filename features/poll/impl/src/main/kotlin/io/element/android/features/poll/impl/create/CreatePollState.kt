@@ -8,14 +8,17 @@
 
 package io.element.android.features.poll.impl.create
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Immutable
 import io.element.android.libraries.matrix.api.poll.PollKind
 import kotlinx.collections.immutable.ImmutableList
 
+@Immutable
 data class CreatePollState(
     val mode: Mode,
     val canSave: Boolean,
     val canAddAnswer: Boolean,
-    val question: String,
+    val question: TextFieldState,
     val answers: ImmutableList<Answer>,
     val pollKind: PollKind,
     val maxSelections: Int,
@@ -32,7 +35,10 @@ data class CreatePollState(
     val canDelete: Boolean = mode == Mode.Edit
 }
 
+@Immutable
 data class Answer(
-    val text: String,
+    /** Stable identifier of the answer in the list. */
+    val id: Int,
+    val text: TextFieldState,
     val canDelete: Boolean,
 )

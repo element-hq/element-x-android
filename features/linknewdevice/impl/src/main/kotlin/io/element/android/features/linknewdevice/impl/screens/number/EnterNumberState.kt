@@ -7,15 +7,17 @@
 
 package io.element.android.features.linknewdevice.impl.screens.number
 
+import androidx.compose.foundation.text.input.TextFieldState
 import io.element.android.features.linknewdevice.impl.screens.number.model.Number
 import io.element.android.libraries.architecture.AsyncAction
 
 data class EnterNumberState(
-    val number: String,
+    val number: TextFieldState,
     val sendingCode: AsyncAction<Unit>,
     val eventSink: (EnterNumberEvent) -> Unit,
 ) {
-    val numberEntry = Number.createEmpty(Config.VERIFICATION_CODE_LENGTH).fillWith(number)
+    val numberEntry: Number
+        get() = Number.createEmpty(Config.VERIFICATION_CODE_LENGTH).fillWith(number.text.toString())
     val isContinueButtonEnabled: Boolean
         get() = numberEntry.isComplete() && !sendingCode.isLoading()
 }

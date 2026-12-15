@@ -8,6 +8,7 @@
 
 package io.element.android.features.lockscreen.impl.setup.pin
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.features.lockscreen.impl.pin.model.PinEntry
 import io.element.android.features.lockscreen.impl.setup.pin.validation.SetupPinFailure
@@ -17,33 +18,35 @@ open class SetupPinStatePreviewParam : PreviewParameterProvider<SetupPinState> {
         get() = sequenceOf(
             aSetupPinState(),
             aSetupPinState(
-                choosePinEntry = PinEntry.createEmpty(4).fillWith("12")
+                choosePinEntry = "12"
             ),
             aSetupPinState(
-                choosePinEntry = PinEntry.createEmpty(4).fillWith("1789"),
+                choosePinEntry = "1789",
                 isConfirmationStep = true,
             ),
             aSetupPinState(
-                choosePinEntry = PinEntry.createEmpty(4).fillWith("1789"),
-                confirmPinEntry = PinEntry.createEmpty(4).fillWith("1788"),
+                choosePinEntry = "1789",
+                confirmPinEntry = "1788",
                 isConfirmationStep = true,
                 creationFailure = SetupPinFailure.PinsDoNotMatch
             ),
             aSetupPinState(
-                choosePinEntry = PinEntry.createEmpty(4).fillWith("1111"),
+                choosePinEntry = "1111",
                 creationFailure = SetupPinFailure.ForbiddenPin
             ),
         )
 }
 
 fun aSetupPinState(
-    choosePinEntry: PinEntry = PinEntry.createEmpty(4),
-    confirmPinEntry: PinEntry = PinEntry.createEmpty(4),
+    choosePinEntry: String = "",
+    confirmPinEntry: String = "",
     isConfirmationStep: Boolean = false,
     creationFailure: SetupPinFailure? = null,
 ) = SetupPinState(
-    choosePinEntry = choosePinEntry,
-    confirmPinEntry = confirmPinEntry,
+    choosePinTextFieldState = TextFieldState(choosePinEntry),
+    confirmPinTextFieldState = TextFieldState(confirmPinEntry),
+    choosePinEntry = PinEntry.createEmpty(4).fillWith(choosePinEntry),
+    confirmPinEntry = PinEntry.createEmpty(4).fillWith(confirmPinEntry),
     isConfirmationStep = isConfirmationStep,
     setupPinFailure = creationFailure,
     appName = "Element",

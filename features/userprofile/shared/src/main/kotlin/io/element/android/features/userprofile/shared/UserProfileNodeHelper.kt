@@ -15,7 +15,7 @@ import io.element.android.libraries.architecture.NodeInputs
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.notification.CallIntent
-import io.element.android.libraries.matrix.api.permalink.PermalinkBuilder
+import io.element.android.libraries.matrix.api.permalink.ShareableLinkBuilder
 import io.element.android.libraries.ui.strings.CommonStrings
 import timber.log.Timber
 
@@ -29,11 +29,11 @@ class UserProfileNodeHelper(
         fun startVerifyUserFlow(userId: UserId)
     }
 
-    fun onShareUser(
+    suspend fun onShareUser(
         context: Context,
-        permalinkBuilder: PermalinkBuilder,
+        shareableLinkBuilder: ShareableLinkBuilder,
     ) {
-        val permalinkResult = permalinkBuilder.permalinkForUser(userId)
+        val permalinkResult = shareableLinkBuilder.forUser(userId)
         permalinkResult.onSuccess { permalink ->
             context.startSharePlainTextIntent(
                 activityResultLauncher = null,

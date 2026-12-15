@@ -192,7 +192,9 @@ class SecurityAndPrivacyPresenter(
                 SecurityAndPrivacyEvent.ToggleRoomVisibility -> {
                     editedVisibleInRoomDirectory = when (val edited = editedVisibleInRoomDirectory) {
                         is AsyncData.Success -> AsyncData.Success(!edited.data)
-                        else -> edited
+                        AsyncData.Uninitialized,
+                        is AsyncData.Loading,
+                        is AsyncData.Failure -> edited
                     }
                 }
                 SecurityAndPrivacyEvent.EditRoomAddress -> navigator.openEditRoomAddress()
@@ -338,7 +340,9 @@ class SecurityAndPrivacyPresenter(
         val initialSelection = when (val currentRoomAccess = editedRoomAccess.value) {
             is SecurityAndPrivacyRoomAccess.SpaceMember -> currentRoomAccess.spaceIds
             is SecurityAndPrivacyRoomAccess.AskToJoinWithSpaceMember -> currentRoomAccess.spaceIds
-            else -> savedAccess.spaceIds()
+            SecurityAndPrivacyRoomAccess.InviteOnly,
+            SecurityAndPrivacyRoomAccess.AskToJoin,
+            SecurityAndPrivacyRoomAccess.Anyone -> savedAccess.spaceIds()
         }
         spaceSelectionStateHolder.update { state ->
             state.copy(selectedSpaceIds = initialSelection, completion = SpaceSelectionState.Completion.Initial)

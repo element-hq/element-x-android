@@ -9,7 +9,6 @@
 package io.element.android.features.reportroom.impl
 
 sealed interface ReportRoomEvent {
-    data class UpdateReason(val reason: String) : ReportRoomEvent
     data object ToggleLeaveRoom : ReportRoomEvent
     data object Report : ReportRoomEvent
     data object ClearReportAction : ReportRoomEvent

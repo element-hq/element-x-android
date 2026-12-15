@@ -8,11 +8,12 @@
 
 package io.element.android.features.startchat.impl.joinbyaddress
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Immutable
 import io.element.android.libraries.matrix.api.room.alias.ResolvedRoomAlias
 
 data class JoinRoomByAddressState(
-    val address: String,
+    val address: TextFieldState,
     val addressState: RoomAddressState,
     val eventSink: (JoinRoomByAddressEvent) -> Unit
 )

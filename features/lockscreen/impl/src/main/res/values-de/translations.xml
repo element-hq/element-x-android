@@ -34,5 +34,5 @@ Wähle eine einprägsame PIN. Wenn du sie vergisst, wirst du aus der App abgemel
   </plurals>
   <string name="screen_app_lock_use_biometric_android">"Biometrie verwenden"</string>
   <string name="screen_app_lock_use_pin_android">"PIN verwenden"</string>
-  <string name="screen_signout_in_progress_dialog_content">"Gerät wird entfernt…"</string>
+  <string name="screen_signout_in_progress_dialog_content">"Gerät wird entfernt …"</string>
 </resources>

@@ -1,3 +1,6 @@
+import config.BuildTimeConfig
+import extension.buildConfigFieldBoolean
+
 /*
  * Copyright (c) 2025 Element Creations Ltd.
  * Copyright 2023-2025 New Vector Ltd.
@@ -12,6 +15,17 @@ plugins {
 
 android {
     namespace = "io.element.android.libraries.featureflag.api"
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    defaultConfig {
+        buildConfigFieldBoolean(
+            name = "MATRIX_SCHEME_LINKS_ENABLED",
+            value = BuildTimeConfig.MATRIX_SCHEME_LINKS_ENABLED,
+        )
+    }
 }
 
 dependencies {

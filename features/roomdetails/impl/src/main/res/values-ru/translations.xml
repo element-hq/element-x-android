@@ -85,6 +85,6 @@
   <string name="screen_room_notification_settings_mode_mentions_and_keywords">"Только упоминания и ответы"</string>
   <string name="screen_room_notification_settings_mode_mute">"Отключить уведомления"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"В этой комнате уведомлять меня"</string>
-  <string name="screen_roomlist_mark_as_read">"Пометить как прочитанное"</string>
+  <string name="screen_roomlist_mark_as_read">"Отметить как прочитанное"</string>
   <string name="screen_roomlist_mark_as_unread">"Отметить как непрочитанное"</string>
 </resources>

@@ -8,6 +8,7 @@
 
 package io.element.android.features.startchat.impl.joinbyaddress
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.room.alias.ResolvedRoomAlias
@@ -32,7 +33,7 @@ fun aJoinRoomByAddressState(
     addressState: RoomAddressState = RoomAddressState.Unknown,
     eventSink: (JoinRoomByAddressEvent) -> Unit = {},
 ) = JoinRoomByAddressState(
-    address = address,
+    address = TextFieldState(address),
     addressState = addressState,
     eventSink = eventSink
 )

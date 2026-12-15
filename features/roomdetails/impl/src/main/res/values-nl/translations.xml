@@ -59,6 +59,5 @@
   <string name="screen_room_notification_settings_mentions_only_disclaimer">"Je homeserver ondersteunt deze optie niet in versleutelde kamers; in deze kamer krijg je geen meldingen."</string>
   <string name="screen_room_notification_settings_mode_all_messages">"Alle berichten"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"In deze kamer, stuur me een melding voor"</string>
-  <string name="screen_roomlist_mark_as_read">"Markeren als gelezen"</string>
   <string name="screen_roomlist_mark_as_unread">"Markeren als ongelezen"</string>
 </resources>

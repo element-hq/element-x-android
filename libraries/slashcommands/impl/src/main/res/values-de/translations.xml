@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="slash_command_description_avatar">"Ändert dein Profilbild in allen Chats"</string>
+  <string name="slash_command_description_avatar_for_room">"Ändert dein Profilbild ausschließlich im aktuellen Chat"</string>
+  <string name="slash_command_description_ban_user">"Sperrt den Nutzer mit der angegebenen ID"</string>
+  <string name="slash_command_description_confetti">"Sendet die Nachricht mit Konfetti"</string>
+  <string name="slash_command_description_crash_application">"Lässt die App abstürzen."</string>
+  <string name="slash_command_description_deop_user">"Setzt die Berechtigungsstufe des Nutzers mit der angegebenen ID zurück"</string>
+  <string name="slash_command_description_devtools">"Öffnet die Entwicklerwerkzeuge"</string>
+  <string name="slash_command_description_discard_session">"Verwirft die aktuelle ausgehende Gruppensitzung in einem verschlüsselten Chat"</string>
+  <string name="slash_command_description_emote">"Zeigt eine Aktion an"</string>
+  <string name="slash_command_description_ignore_user">"Ignoriert einen Nutzer und blendet dessen Nachrichten aus"</string>
+  <string name="slash_command_description_invite_user">"Lädt den Nutzer mit der angegebenen ID in den aktuellen Chat ein"</string>
+  <string name="slash_command_description_join_room">"Tritt dem Chat mit der angegebenen Adresse bei"</string>
+  <string name="slash_command_description_leave_room">"Verlässt den aktuellen Chat"</string>
+  <string name="slash_command_description_lenny">"Stellt ( ͡° ͜ʖ ͡°) einer Klartextnachricht voran"</string>
+  <string name="slash_command_description_nick">"Ändert deinen Anzeigenamen"</string>
+  <string name="slash_command_description_nick_for_room">"Ändert den Anzeigenamen ausschließlich für den aktuellen Chat"</string>
+  <string name="slash_command_description_op_user">"Legt die Berechtigungsstufe eines Nutzers fest"</string>
+  <string name="slash_command_description_plain">"Sendet eine Nachricht als Klartext, ohne sie als Markdown darzustellen"</string>
+  <string name="slash_command_description_rainbow">"Sendet die Nachricht in Regenbogenfarben"</string>
+  <string name="slash_command_description_rainbow_emote">"Sendet die Aktion in Regenbogenfarben"</string>
+  <string name="slash_command_description_remove_user">"Entfernt den Nutzer mit der angegebenen ID aus diesem Chat"</string>
+  <string name="slash_command_description_room_avatar">"Ändert das Gruppenbild des aktuellen Chats"</string>
+  <string name="slash_command_description_room_name">"Legt den Chatnamen fest"</string>
+  <string name="slash_command_description_shrug">"Stellt ¯\\_(ツ)_/¯ einer Klartextnachricht voran"</string>
+  <string name="slash_command_description_snow">"Sendet die Nachricht mit Schneeflocken"</string>
+  <string name="slash_command_description_spoiler">"Sendet die Nachricht als Spoiler"</string>
+  <string name="slash_command_description_table_flip">"Stellt (╯°□°）╯︵ ┻━┻ einer Klartextnachricht voran"</string>
+  <string name="slash_command_description_topic">"Legt das Thema des Chats fest"</string>
+  <string name="slash_command_description_unban_user">"Hebt die Sperre für den Nutzer mit der angegebenen ID auf"</string>
+  <string name="slash_command_description_unflip">"Stellt ┬──┬ ノ( ゜-゜ノ) einer Klartextnachricht voran"</string>
+  <string name="slash_command_description_unignore_user">"Hebt das Ignorieren eines Nutzers auf und zeigt dessen Nachrichten wieder an"</string>
+  <string name="slash_command_description_upgrade_room">"Aktualisiert den Chat auf eine neue Chatversion"</string>
+  <string name="slash_command_description_whois">"Zeigt Informationen über einen Nutzer an"</string>
+  <string name="slash_command_error">"Fehler im Befehl"</string>
+  <string name="slash_command_error_discard_session_not_handled">"Nur in verschlüsselten Chats unterstützt"</string>
+  <string name="slash_command_not_supported_in_threads">"Der Befehl „%1$s“ wird erkannt, aber in Threads nicht unterstützt."</string>
+  <string name="slash_command_parameters_error">"Der Befehl „%1$s“ benötigt weitere Parameter oder einige Parameter sind falsch. Die Syntax lautet
+
+%2$s"</string>
+  <string name="slash_command_unrecognized">"Unbekannter Befehl: %1$s"</string>
+</resources>

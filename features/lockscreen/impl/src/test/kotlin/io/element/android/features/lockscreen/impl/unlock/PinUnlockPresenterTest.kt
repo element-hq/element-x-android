@@ -8,6 +8,7 @@
 
 package io.element.android.features.lockscreen.impl.unlock
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.lockscreen.impl.biometric.BiometricAuthenticatorManager
 import io.element.android.features.lockscreen.impl.biometric.FakeBiometricAuthenticatorManager
@@ -21,11 +22,14 @@ import io.element.android.features.lockscreen.impl.unlock.keypad.PinKeypadModel
 import io.element.android.features.logout.test.FakeLogoutUseCase
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.architecture.AsyncData
+import io.element.android.tests.testutils.consumeItemsUntilPredicate
 import io.element.android.tests.testutils.lambda.assert
 import io.element.android.tests.testutils.lambda.lambdaRecorder
 import io.element.android.tests.testutils.test
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Test
 
 class PinUnlockPresenterTest {
@@ -53,6 +57,7 @@ class PinUnlockPresenterTest {
             skipItems(1)
             awaitItem().also { state ->
                 state.pinEntry.assertText(halfCompletePin)
+                assertThat(state.pinTextFieldState.text.toString()).isEqualTo(halfCompletePin)
                 state.eventSink(PinUnlockEvent.OnPinKeypadPressed(PinKeypadModel.Number('3')))
                 state.eventSink(PinUnlockEvent.OnPinKeypadPressed(PinKeypadModel.Back))
                 state.eventSink(PinUnlockEvent.OnPinKeypadPressed(PinKeypadModel.Empty))
@@ -78,13 +83,20 @@ class PinUnlockPresenterTest {
             }
             val numberOfAttempts = initialState.remainingAttempts.dataOrNull() ?: 0
             repeat(numberOfAttempts) {
-                initialState.eventSink(PinUnlockEvent.OnPinKeypadPressed(PinKeypadModel.Number('1')))
-                initialState.eventSink(PinUnlockEvent.OnPinKeypadPressed(PinKeypadModel.Number('2')))
-                initialState.eventSink(PinUnlockEvent.OnPinKeypadPressed(PinKeypadModel.Number('3')))
-                initialState.eventSink(PinUnlockEvent.OnPinKeypadPressed(PinKeypadModel.Number('4')))
+                // The TextFieldState does not support nested editing: when the PIN is complete and wrong, the presenter clears it.
+                // In tests, recomposition is immediate and effects run unconfined, so the clear would happen while the last digit
+                // is still being committed. Running the edits in an Unconfined block queues the recomposition until the edits are
+                // done, like what happens in production where the recomposition happens on the next frame.
+                withContext(Dispatchers.Unconfined) {
+                    initialState.eventSink(PinUnlockEvent.OnPinKeypadPressed(PinKeypadModel.Number('1')))
+                    initialState.eventSink(PinUnlockEvent.OnPinKeypadPressed(PinKeypadModel.Number('2')))
+                    initialState.eventSink(PinUnlockEvent.OnPinKeypadPressed(PinKeypadModel.Number('3')))
+                    initialState.eventSink(PinUnlockEvent.OnPinKeypadPressed(PinKeypadModel.Number('4')))
+                }
             }
-            skipItems(4 * numberOfAttempts + 2)
-            awaitItem().also { state ->
+            consumeItemsUntilPredicate { it.remainingAttempts.dataOrNull() == 0 && it.showSignOutPrompt }.last().also { state ->
+                state.pinEntry.assertText("")
+                assertThat(state.showWrongPinTitle).isTrue()
                 assertThat(state.remainingAttempts.dataOrNull()).isEqualTo(0)
                 assertThat(state.showSignOutPrompt).isTrue()
                 assertThat(state.isSignOutPromptCancellable).isFalse()
@@ -159,12 +171,12 @@ class PinUnlockPresenterTest {
     }
 
     @Test
-    fun `present - pin entry changed event updates pin entry`() = runTest {
+    fun `present - pin text field state changes update pin entry`() = runTest {
         val presenter = createPinUnlockPresenter()
         presenter.test {
             skipItems(1)
             awaitItem().also { state ->
-                state.eventSink(PinUnlockEvent.OnPinEntryChanged(halfCompletePin))
+                state.pinTextFieldState.setTextAndPlaceCursorAtEnd(halfCompletePin)
             }
             awaitItem().also { state ->
                 state.pinEntry.assertText(halfCompletePin)
@@ -173,6 +185,7 @@ class PinUnlockPresenterTest {
     }
 
     private fun AsyncData<PinEntry>.assertText(text: String) {
+        assertThat(dataOrNull()).isNotNull()
         dataOrNull()?.assertText(text)
     }
 

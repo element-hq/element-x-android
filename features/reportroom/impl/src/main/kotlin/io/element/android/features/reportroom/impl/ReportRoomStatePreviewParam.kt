@@ -8,6 +8,7 @@
 
 package io.element.android.features.reportroom.impl
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.libraries.architecture.AsyncAction
 
@@ -32,7 +33,8 @@ fun aReportRoomState(
     reportAction: AsyncAction<Unit> = AsyncAction.Uninitialized,
     eventSink: (ReportRoomEvent) -> Unit = {}
 ) = ReportRoomState(
-    reason = reason,
+    reason = TextFieldState(reason),
+    canReport = reason.isNotBlank(),
     leaveRoom = leaveRoom,
     reportAction = reportAction,
     eventSink = eventSink,

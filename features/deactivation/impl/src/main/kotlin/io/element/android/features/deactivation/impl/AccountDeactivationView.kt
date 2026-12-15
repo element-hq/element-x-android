@@ -20,8 +20,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -38,8 +38,6 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
@@ -47,7 +45,7 @@ import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.deactivation.impl.ui.AccountDeactivationActionDialog
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.designsystem.components.button.BackButton
-import io.element.android.libraries.designsystem.components.form.textFieldState
+import io.element.android.libraries.designsystem.components.form.StripLineSeparatorsInputTransformation
 import io.element.android.libraries.designsystem.components.list.SwitchListItem
 import io.element.android.libraries.designsystem.components.visuallist.VisualList
 import io.element.android.libraries.designsystem.components.visuallist.VisualListItemData
@@ -59,8 +57,8 @@ import io.element.android.libraries.designsystem.theme.components.Button
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.PasswordVisibilityToggle
 import io.element.android.libraries.designsystem.theme.components.Scaffold
+import io.element.android.libraries.designsystem.theme.components.SecureTextField
 import io.element.android.libraries.designsystem.theme.components.Text
-import io.element.android.libraries.designsystem.theme.components.TextField
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
 import io.element.android.libraries.testtags.TestTags
 import io.element.android.libraries.testtags.testTag
@@ -152,7 +150,6 @@ private fun Content(
         }
     }
     val eraseData = state.deactivateFormState.eraseData
-    var passwordFieldState by textFieldState(stateValue = state.deactivateFormState.password)
 
     val focusManager = LocalFocusManager.current
     val eventSink = state.eventSink
@@ -258,10 +255,10 @@ private fun Content(
                 // Ensure password is hidden when user submits the form
                 passwordVisible = false
             }
-            TextField(
-                value = passwordFieldState,
+            SecureTextField(
+                state = state.deactivateFormState.password,
                 label = stringResource(CommonStrings.action_confirm_password),
-                readOnly = isLoading,
+                enabled = !isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .onTabOrEnterKeyFocusNext(focusManager)
@@ -269,13 +266,9 @@ private fun Content(
                     .semantics {
                         contentType = ContentType.Password
                     },
-                onValueChange = {
-                    val sanitized = it.sanitize()
-                    passwordFieldState = sanitized
-                    eventSink(AccountDeactivationEvent.SetPassword(sanitized))
-                },
+                inputTransformation = StripLineSeparatorsInputTransformation,
                 placeholder = stringResource(CommonStrings.common_password),
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
                 trailingIcon = {
                     PasswordVisibilityToggle(
                         visible = passwordVisible,
@@ -286,20 +279,10 @@ private fun Content(
                     keyboardType = KeyboardType.Password,
                     imeAction = ImeAction.Done,
                 ),
-                keyboardActions = KeyboardActions(
-                    onDone = { onSubmitClick() }
-                ),
-                singleLine = true,
+                onKeyboardAction = { onSubmitClick() },
             )
         }
     }
-}
-
-/**
- * Ensure that the string does not contain any line separator, which can happen when pasting values.
- */
-private fun String.sanitize(): String {
-    return filterNot { it == '\n' || it == '\r' }
 }
 
 @PreviewsDayNight

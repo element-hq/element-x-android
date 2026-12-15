@@ -156,7 +156,7 @@ class ToPlainTextTest : RobolectricTest() {
             body = "\uD83D\uDE1C",
             formatted = FormattedBody(
                 format = MessageFormat.HTML,
-                body = "<img data-mx-emoticon src=\"mxc://matrix.org/anImage\" height=\"32\" width=\"32\" alt=\"\uD83D\uDE1C\" />"
+                body = """<img data-mx-emoticon src="mxc://matrix.org/anImage" height="32" width="32" alt="😜" />"""
             )
         )
         assertThat(messageType.toPlainText(permalinkParser = FakePermalinkParser())).isEqualTo("\uD83D\uDE1C")

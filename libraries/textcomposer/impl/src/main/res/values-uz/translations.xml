@@ -27,7 +27,6 @@
   <string name="rich_text_editor_quote">"Iqtibosni almashtirish"</string>
   <string name="rich_text_editor_remove_link">"Havolani olib tashlang"</string>
   <string name="rich_text_editor_unindent">"Paragrafni bekor qilish"</string>
-  <string name="rich_text_editor_url_placeholder">"Havola"</string>
   <string name="screen_media_upload_preview_caption_warning">"Taglavhalar eski ilovalardan foydalanuvchilarga ko‘rinmasligi mumkin."</string>
   <string name="screen_room_voice_message_tooltip">"Yozib olish uchun bosib turing"</string>
 </resources>

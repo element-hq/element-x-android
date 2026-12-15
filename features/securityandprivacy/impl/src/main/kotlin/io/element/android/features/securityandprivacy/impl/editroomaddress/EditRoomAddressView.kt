@@ -58,12 +58,9 @@ fun EditRoomAddressView(
                 .consumeWindowInsets(padding)
         ) {
             RoomAddressField(
-                address = state.roomAddress,
+                state = state.roomAddress,
                 homeserverName = state.homeserverName,
                 addressValidity = state.roomAddressValidity,
-                onAddressChange = {
-                    state.eventSink(EditRoomAddressEvent.RoomAddressChanged(it))
-                },
                 label = stringResource(R.string.screen_edit_room_address_title),
                 supportingText = stringResource(R.string.screen_edit_room_address_room_address_section_footer),
                 modifier = Modifier

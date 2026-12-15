@@ -13,10 +13,8 @@ sealed interface BugReportEvent {
     data object ResetAll : BugReportEvent
     data object ClearError : BugReportEvent
 
-    data class SetDescription(val description: String) : BugReportEvent
     data class SetSendLog(val sendLog: Boolean) : BugReportEvent
     data class SetCanContact(val canContact: Boolean) : BugReportEvent
     data class SetSendScreenshot(val sendScreenshot: Boolean) : BugReportEvent
     data class SetSendPushRules(val sendPushRules: Boolean) : BugReportEvent
-    data class SetGhIssueNumber(val ghIssueNumber: Int?) : BugReportEvent
 }

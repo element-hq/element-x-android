@@ -18,7 +18,6 @@
   <string name="notification_knock_request_body">"Požiadal/a o pripojenie"</string>
   <string name="notification_mentioned_you_body">"Spomenul/a vás: %1$s"</string>
   <string name="notification_reaction_body">"Reagoval/a s %1$s"</string>
-  <string name="notification_room_action_mark_as_read">"Označiť ako prečítané"</string>
   <string name="notification_room_action_quick_reply">"Rýchla odpoveď"</string>
   <string name="notification_room_invite_body">"Vás pozval do miestnosti"</string>
   <string name="notification_room_invite_body_with_sender">"%1$s vás pozval/a, aby ste sa pripojili k miestnosti"</string>

@@ -10,6 +10,10 @@ package io.element.android.libraries.pushproviders.firebase
 
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import io.element.android.libraries.core.log.logger.LoggerTag
+import timber.log.Timber
+
+private val loggerTag = LoggerTag("FirebaseTroubleshooter", LoggerTag.PushLoggerTag)
 
 interface FirebaseTroubleshooter {
     suspend fun troubleshoot(): Result<Unit>
@@ -20,9 +24,19 @@ interface FirebaseTroubleshooter {
  */
 @ContributesBinding(AppScope::class)
 class DefaultFirebaseTroubleshooter(
+    private val firebaseStore: FirebaseStore,
+    private val registerFirebaseSession: RegisterFirebaseSession,
     private val rotateFirebaseSession: RotateFirebaseSession,
 ) : FirebaseTroubleshooter {
     override suspend fun troubleshoot(): Result<Unit> {
-        return rotateFirebaseSession()
+        return if (firebaseStore.getInstallationId() == null) {
+            // Nothing to rotate: unregistering first could fail and prevent the registration.
+            // Registering always triggers VectorFirebaseMessagingService.onRegistered with the current installation id.
+            Timber.tag(loggerTag.value).i("No Firebase installation id, registering to Firebase")
+            registerFirebaseSession()
+        } else {
+            Timber.tag(loggerTag.value).i("Rotating the Firebase session")
+            rotateFirebaseSession()
+        }
     }
 }

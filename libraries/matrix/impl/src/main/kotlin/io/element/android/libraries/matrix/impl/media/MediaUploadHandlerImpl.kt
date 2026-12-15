@@ -8,28 +8,19 @@
 
 package io.element.android.libraries.matrix.impl.media
 
-import io.element.android.libraries.androidutils.file.safeDelete
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.matrix.api.media.MediaUploadHandler
 import org.matrix.rustcomponents.sdk.SendAttachmentJoinHandle
-import java.io.File
 
 class MediaUploadHandlerImpl(
-    private val filesToUpload: List<File>,
     private val sendAttachmentJoinHandle: SendAttachmentJoinHandle,
 ) : MediaUploadHandler {
     override suspend fun await(): Result<Unit> =
         runCatchingExceptions {
             sendAttachmentJoinHandle.join()
         }
-            .also { cleanUpFiles() }
 
     override fun cancel() {
         sendAttachmentJoinHandle.cancel()
-        cleanUpFiles()
-    }
-
-    private fun cleanUpFiles() {
-        filesToUpload.forEach { file -> file.safeDelete() }
     }
 }
