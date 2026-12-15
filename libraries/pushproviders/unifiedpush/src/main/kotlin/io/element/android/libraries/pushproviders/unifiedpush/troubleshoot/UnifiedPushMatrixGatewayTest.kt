@@ -10,6 +10,7 @@ package io.element.android.libraries.pushproviders.unifiedpush.troubleshoot
 
 import dev.zacsweers.metro.ContributesIntoSet
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
+import io.element.android.libraries.core.log.logger.LoggerTag
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.pushproviders.unifiedpush.UnifiedPushApiFactory
@@ -23,6 +24,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import timber.log.Timber
+
+private val loggerTag = LoggerTag("UnifiedPushMatrixGatewayTest", LoggerTag.PushLoggerTag)
 
 @ContributesIntoSet(SessionScope::class)
 class UnifiedPushMatrixGatewayTest(
@@ -48,6 +52,7 @@ class UnifiedPushMatrixGatewayTest(
         delegate.start()
         val config = unifiedPushSessionPushConfigProvider.provide(sessionId)
         if (config == null) {
+            Timber.tag(loggerTag.value).w("No UnifiedPush config for $sessionId")
             delegate.updateState(
                 description = "No current push provider",
                 status = NotificationTroubleshootTestState.Status.Failure()
@@ -65,6 +70,7 @@ class UnifiedPushMatrixGatewayTest(
                             status = NotificationTroubleshootTestState.Status.Success
                         )
                     } else {
+                        Timber.tag(loggerTag.value).w("The push gateway is not a Matrix gateway: ${discoveryResponse.unifiedpush.gateway}")
                         delegate.updateState(
                             description = "${config.url} is not a Matrix gateway.",
                             status = NotificationTroubleshootTestState.Status.Failure()
@@ -73,6 +79,7 @@ class UnifiedPushMatrixGatewayTest(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (throwable: Throwable) {
+                    Timber.tag(loggerTag.value).e(throwable, "Failed to check the push gateway")
                     delegate.updateState(
                         description = "Fail to check the gateway ${config.url}: ${throwable.localizedMessage}",
                         status = NotificationTroubleshootTestState.Status.Failure()

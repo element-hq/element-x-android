@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.toArgb
 import dev.zacsweers.metro.ContributesIntoSet
 import io.element.android.appconfig.NotificationConfig
 import io.element.android.features.enterprise.api.EnterpriseService
+import io.element.android.libraries.core.log.logger.LoggerTag
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.push.impl.R
@@ -28,6 +29,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import kotlin.time.Duration.Companion.seconds
+
+private val loggerTag = LoggerTag("NotificationTest", LoggerTag.PushLoggerTag)
 
 @ContributesIntoSet(SessionScope::class)
 class NotificationTest(
@@ -59,6 +62,7 @@ class NotificationTest(
                 status = NotificationTroubleshootTestState.Status.WaitingForUser
             )
         } else {
+            Timber.tag(loggerTag.value).w("Cannot display the diagnostic notification")
             delegate.updateState(
                 description = stringProvider.getString(R.string.troubleshoot_notifications_test_display_notification_permission_failure),
                 status = NotificationTroubleshootTestState.Status.Failure()
@@ -72,12 +76,13 @@ class NotificationTest(
             notificationClickHandler.state.first()
         }
         if (clicked != null) {
-            Timber.d("Notification clicked!")
+            Timber.tag(loggerTag.value).i("Notification clicked!")
             delegate.updateState(
                 description = stringProvider.getString(R.string.troubleshoot_notifications_test_display_notification_success),
                 status = NotificationTroubleshootTestState.Status.Success
             )
         } else {
+            Timber.tag(loggerTag.value).w("Diagnostic notification not clicked")
             notificationDisplayer.dismissDiagnosticNotification()
             delegate.updateState(
                 description = stringProvider.getString(R.string.troubleshoot_notifications_test_display_notification_failure),
