@@ -27,7 +27,6 @@
   <string name="rich_text_editor_quote">"인용 전환"</string>
   <string name="rich_text_editor_remove_link">"링크 제거"</string>
   <string name="rich_text_editor_unindent">"들여쓰기 취소"</string>
-  <string name="rich_text_editor_url_placeholder">"링크"</string>
   <string name="screen_media_upload_preview_caption_warning">"캡션은 오래된 앱을 사용하는 사용자에게 표시되지 않을 수 있습니다."</string>
   <string name="screen_room_voice_message_tooltip">"녹음하려면 길게 누르세요."</string>
 </resources>

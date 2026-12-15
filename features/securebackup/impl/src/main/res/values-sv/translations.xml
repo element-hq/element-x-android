@@ -25,7 +25,6 @@
   <string name="screen_encryption_reset_bullet_3">"Du måste verifiera alla dina befintliga enheter och kontakter igen"</string>
   <string name="screen_encryption_reset_footer">"Återställ bara din identitet om du inte har tillgång till en annan inloggad enhet och du har tappat bort din återställningsnyckel."</string>
   <string name="screen_encryption_reset_title">"Återställ din identitet ifall du inte kan bekräfta på annat sätt"</string>
-  <string name="screen_key_backup_disable_confirmation_action_turn_off">"Stäng av"</string>
   <string name="screen_key_backup_disable_confirmation_description">"Du kommer att förlora dina krypterade meddelanden om du loggas ut från alla enheter."</string>
   <string name="screen_key_backup_disable_confirmation_title">"Är du säker på att du vill stänga av säkerhetskopiering?"</string>
   <string name="screen_key_backup_disable_description">"Om du stänger av säkerhetskopiering tas din nuvarande säkerhetskopiering av krypteringsnycklar bort och andra säkerhetsfunktioner stängs av. I det här fallet kommer du att:"</string>

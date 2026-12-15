@@ -7,7 +7,7 @@
   <string name="crypto_event_authenticity_mismatched_sender">"Der Absender des Ereignisses stimmt nicht mit dem Besitzer des Gerätes überein, das es gesendet hat."</string>
   <string name="crypto_event_authenticity_not_guaranteed">"Die Authentizität dieser verschlüsselten Nachricht kann auf diesem Gerät nicht garantiert werden."</string>
   <string name="crypto_event_authenticity_previously_verified">"Verschlüsselt von einem zuvor verifizierten Nutzer."</string>
-  <string name="crypto_event_authenticity_sent_in_clear">"Unverschlüsselt."</string>
+  <string name="crypto_event_authenticity_sent_in_clear">"Nicht verschlüsselt."</string>
   <string name="crypto_event_authenticity_unknown_device">"Verschlüsselt von einem unbekannten oder gelöschten Gerät."</string>
   <string name="crypto_event_authenticity_unsigned_device">"Verschlüsselt durch ein Gerät, das nicht von seinem Besitzer verifiziert wurde."</string>
   <string name="crypto_event_authenticity_unverified_identity">"Verschlüsselt durch einen nicht verifizierten Nutzer."</string>
@@ -44,6 +44,13 @@ Möchtest du wirklich fortfahren?"</string>
     <item quantity="other">"%1$d Grad"</item>
   </plurals>
   <string name="screen_image_edition_title">"Foto bearbeiten"</string>
+  <string name="screen_media_upload_preview_a11y_draw">"Zeichnen"</string>
+  <string name="screen_media_upload_preview_a11y_markup_blur">"Unschärfe"</string>
+  <string name="screen_media_upload_preview_a11y_markup_color">"Farbe auswählen"</string>
+  <string name="screen_media_upload_preview_a11y_markup_open">"Auf dem Bild zeichnen"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_regular">"Normaler Stift"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thick">"Dicker Stift"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thin">"Dünner Stift"</string>
   <string name="screen_media_upload_preview_caption_warning">"Bildunterschriften sind für Nutzer älterer Apps möglicherweise nicht sichtbar."</string>
   <string name="screen_media_upload_preview_change_video_quality_prompt">"Tippe, um die Qualität des Video-Uploads zu ändern"</string>
   <string name="screen_media_upload_preview_error_could_not_be_uploaded">"Die Datei konnte nicht hochgeladen werden."</string>
@@ -100,7 +107,7 @@ Möchtest du wirklich fortfahren?"</string>
   <string name="screen_room_permalink_same_room_android">"Du siehst diesen Chat bereits!"</string>
   <string name="screen_room_pinned_banner_indicator">"%1$s von %2$s"</string>
   <string name="screen_room_pinned_banner_indicator_description">"%1$s fixierte Nachrichten"</string>
-  <string name="screen_room_pinned_banner_loading_description">"Nachricht wird geladen…"</string>
+  <string name="screen_room_pinned_banner_loading_description">"Nachricht wird geladen …"</string>
   <string name="screen_room_pinned_banner_view_all_button_title">"Alle anzeigen"</string>
   <string name="screen_room_retry_send_menu_send_again_action">"Erneut senden"</string>
   <string name="screen_room_retry_send_menu_title">"Deine Nachricht konnte nicht gesendet werden"</string>
@@ -108,7 +115,7 @@ Möchtest du wirklich fortfahren?"</string>
     <item quantity="one">"%1$d Nachricht ausgewählt"</item>
     <item quantity="other">"%1$d Nachrichten ausgewählt"</item>
   </plurals>
-  <string name="screen_room_timeline_add_reaction">"Emoji hinzufügen"</string>
+  <string name="screen_room_timeline_add_reaction">"Reaktion hinzufügen"</string>
   <string name="screen_room_timeline_beginning_of_room">"Dies ist der Anfang von %1$s."</string>
   <string name="screen_room_timeline_beginning_of_room_no_name">"Dies ist der Anfang dieses Gesprächs."</string>
   <string name="screen_room_timeline_legacy_call">"Nicht unterstützter Anruf. Frag den Anrufer, ob er die neue Element X-App nutzen kann."</string>
@@ -145,8 +152,8 @@ Möchtest du wirklich fortfahren?"</string>
     <item quantity="other">"%1$s, %2$s und %3$d weitere Personen"</item>
   </plurals>
   <plurals name="screen_room_typing_notification">
-    <item quantity="one">"%1$s schreibt…"</item>
-    <item quantity="other">"%1$s schreiben…"</item>
+    <item quantity="one">"%1$s schreibt"</item>
+    <item quantity="other">"%1$s schreiben"</item>
   </plurals>
   <string name="screen_room_typing_two_members">"%1$s und %2$s"</string>
   <plurals name="screen_timeline_active_call_joined_count">
@@ -156,6 +163,10 @@ Möchtest du wirklich fortfahren?"</string>
   <string name="screen_timeline_item_menu_send_failure_changed_identity">"Die Nachricht wurde nicht gesendet, da die verifizierte digitale Identität von %1$s zurückgesetzt wurde."</string>
   <string name="screen_timeline_item_menu_send_failure_unsigned_device">"Die Nachricht wurde nicht gesendet, weil %1$s nicht alle Geräte verifiziert hat."</string>
   <string name="screen_timeline_item_menu_send_failure_you_unsigned_device">"Die Nachricht wurde nicht gesendet, weil du eines oder mehrere deiner Geräte nicht verifiziert hast."</string>
+  <string name="screen_timeline_sample_answer">"Weil ich einen 🍪 gegessen habe"</string>
+  <string name="screen_timeline_sample_question">"Ich habe ein Dutzend Kekse gebacken, aber hier sind nur 11 👀"</string>
+  <string name="screen_timeline_sample_recipient">"Sally"</string>
+  <string name="screen_timeline_sample_sender">"Bob"</string>
   <string name="timeline_decryption_failure_historical_event_no_key_backup">"Der Nachrichtenverlauf ist auf diesem Gerät nicht verfügbar"</string>
   <string name="timeline_decryption_failure_historical_event_unverified_device">"Für den Zugriff auf den Nachrichtenverlauf musst du dieses Gerät verifizieren"</string>
   <string name="timeline_decryption_failure_historical_event_user_not_joined">"Du hast keinen Zugriff auf diese Nachricht"</string>

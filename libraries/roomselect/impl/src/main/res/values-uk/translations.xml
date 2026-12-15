@@ -2,4 +2,9 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="screen_room_select_error_cannot_load_rooms">"Не вдалося завантажити список кімнат, пов\'язаний з цим обліковим записом."</string>
   <string name="screen_room_select_search_placeholder">"Пошук бесід…"</string>
+  <plurals name="screen_room_select_sent_toast">
+    <item quantity="one">"Надіслано до %1$d бесіди"</item>
+    <item quantity="few">"Надіслано до %1$d бесід"</item>
+    <item quantity="many">"Надіслано до %1$d бесід"</item>
+  </plurals>
 </resources>

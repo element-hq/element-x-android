@@ -56,6 +56,7 @@
   <string name="screen_labs_header_description">"جرّب أحدث أفكارنا قيد التطوير. هذه الميزات ليست نهائية؛ قد تكون غير مستقرة وقد تتغير."</string>
   <string name="screen_labs_header_title">"هل ترغب في التجربة؟"</string>
   <string name="screen_labs_title">"المختبرات"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"الدعوات"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"إعدادات إضافية"</string>
   <string name="screen_notification_settings_call_ringtone_label">"نغمة رنين المكالمات"</string>
   <string name="screen_notification_settings_calls_label">"المكالمات الصوتية والفيديو"</string>

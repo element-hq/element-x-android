@@ -44,6 +44,7 @@
   <string name="screen_labs_header_description">"Vyskúšajte naše najnovšie nápady vo vývoji. Tieto funkcie nie sú finalizované; môžu byť nestabilné a môžu sa zmeniť."</string>
   <string name="screen_labs_header_title">"Máte chuť experimentovať?"</string>
   <string name="screen_labs_title">"Laboratóriá"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Pozvánky"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Ďalšie nastavenia"</string>
   <string name="screen_notification_settings_calls_label">"Audio a video hovory"</string>
   <string name="screen_notification_settings_configuration_mismatch">"Nezhoda konfigurácie"</string>

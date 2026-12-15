@@ -53,7 +53,7 @@ Untuk sementara, Anda dapat membatalkan pilihan saringan untuk melihat percakapa
 Anda tidak memiliki pesan yang belum dibaca!"</string>
   <string name="screen_roomlist_knock_event_sent_description">"Permintaan untuk bergabung dikirim"</string>
   <string name="screen_roomlist_main_space_title">"Obrolan"</string>
-  <string name="screen_roomlist_mark_as_read">"Tandai sebagai dibaca"</string>
+  <string name="screen_roomlist_mark_as_read">"Tandai sudah dibaca"</string>
   <string name="screen_roomlist_mark_as_unread">"Tandai sebagai belum dibaca"</string>
   <string name="screen_roomlist_tombstoned_room_description">"Ruangan ini telah ditingkatkan"</string>
   <string name="screen_roomlist_your_spaces">"Ruang Anda"</string>

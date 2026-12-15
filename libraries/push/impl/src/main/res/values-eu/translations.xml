@@ -14,7 +14,6 @@
   <string name="notification_invite_body_with_sender">"%1$s(e)k txatera gonbidatu zaitu"</string>
   <string name="notification_mentioned_you_body">"Aipatu zaitu: %1$s"</string>
   <string name="notification_reaction_body">"%1$s (r)ekin erreakzionatu du"</string>
-  <string name="notification_room_action_mark_as_read">"Markatu irakurritzat"</string>
   <string name="notification_room_action_quick_reply">"Erantzun azkarra"</string>
   <string name="notification_room_invite_body">"Gelan sartzera gonbidatu zaitu"</string>
   <string name="notification_room_invite_body_with_sender">"%1$s(e)k gelan sartzera gonbidatu zaitu"</string>

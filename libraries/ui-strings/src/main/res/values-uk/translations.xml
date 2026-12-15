@@ -70,6 +70,7 @@
   <string name="a11y_remove_reaction_with">"Прибрати реакцію %1$s"</string>
   <string name="a11y_room_avatar">"Аватар кімнати"</string>
   <string name="a11y_send_files">"Надіслати файли"</string>
+  <string name="a11y_send_sticker">"Надіслати наліпку: %1$s"</string>
   <string name="a11y_sender_location">"Локація відправника"</string>
   <string name="a11y_sent_by_sender_at_date">"Надіслано %1$s о %2$s"</string>
   <string name="a11y_session_verification_time_limited_action_required">"Необхідно виконати дію, обмежену в часі, ви маєте одну хвилину, щоб звіритись"</string>
@@ -215,6 +216,7 @@
   <string name="action_tap_for_options">"Торкніться, щоб переглянути параметри"</string>
   <string name="action_translate">"Перекласти"</string>
   <string name="action_try_again">"Спробуйте ще раз"</string>
+  <string name="action_undo">"Скасувати"</string>
   <string name="action_unpin">"Відкріпити"</string>
   <string name="action_video_call">"Відеовиклик"</string>
   <string name="action_view">"Переглянути"</string>
@@ -437,6 +439,7 @@
   <string name="common_spoiler">"Спойлер"</string>
   <string name="common_starting_chat">"Початок бесіди…"</string>
   <string name="common_sticker">"Наліпка"</string>
+  <string name="common_stickers">"Наліпки"</string>
   <string name="common_success">"Успіх"</string>
   <string name="common_suggested">"Запропоновано"</string>
   <string name="common_suggestions">"Пропозиції"</string>

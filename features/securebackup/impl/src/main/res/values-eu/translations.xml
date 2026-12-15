@@ -20,7 +20,6 @@
   <string name="screen_encryption_reset_bullet_2">"Zerbitzarian soilik gordeta dagoen mezuen historia galduko duzu"</string>
   <string name="screen_encryption_reset_bullet_3">"Zure gailu eta kontaktu guztiak berriro egiaztatu beharko dituzu"</string>
   <string name="screen_encryption_reset_title">"Ezin duzu baieztatu? Zure identitatea berrezarri beharko duzu."</string>
-  <string name="screen_key_backup_disable_confirmation_action_turn_off">"Desaktibatu"</string>
   <string name="screen_key_backup_disable_confirmation_description">"Enkriptatutako mezuak galduko dituzu gailu guztietan saioa amaitzen baduzu."</string>
   <string name="screen_key_backup_disable_confirmation_title">"Ziur babeskopia desaktibatu nahi duzula?"</string>
   <string name="screen_key_backup_disable_description">"Gakoen biltegiratzea ezabatuz gero, zure identitate kriptografikoa eta mezuen gakoak zerbitzaritik kenduko dira eta honako segurtasun ezaugarriak desaktibatu egingo dira:"</string>

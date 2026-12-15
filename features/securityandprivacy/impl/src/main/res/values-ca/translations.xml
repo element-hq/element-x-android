@@ -20,7 +20,6 @@ No es recomana activar el xifrat a les sales que tothom pot trobar i unir-se."</
   <string name="screen_security_and_privacy_room_access_section_header">"Accés"</string>
   <string name="screen_security_and_privacy_room_access_space_members_option_unavailable_description">"Actualment els espais no són compatibles"</string>
   <string name="screen_security_and_privacy_room_address_section_footer">"És necessària una adreça perquè sigui visible al directori públic."</string>
-  <string name="screen_security_and_privacy_room_address_section_header">"Adreça"</string>
   <string name="screen_security_and_privacy_room_directory_visibility_section_footer">"Permet trobar aquesta sala cercant %1$s al directori públic de sales"</string>
   <string name="screen_security_and_privacy_room_directory_visibility_toggle_title">"Visible al directori públic"</string>
   <string name="screen_security_and_privacy_room_history_anyone_option_title">"Tothom (historial públic)"</string>

@@ -52,6 +52,7 @@
   <string name="screen_labs_header_description">"Prøv vores nyeste idéer under udvikling. Disse funktioner er ikke færdige; de ​​kan være ustabile og kan ændre sig."</string>
   <string name="screen_labs_header_title">"Er du i humør til at eksperimentere?"</string>
   <string name="screen_labs_title">"Laboratorier"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Invitationer"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Yderligere indstillinger"</string>
   <string name="screen_notification_settings_calls_label">"Lyd- og videoopkald"</string>
   <string name="screen_notification_settings_configuration_mismatch">"Uoverensstemmelse i konfigurationen"</string>
