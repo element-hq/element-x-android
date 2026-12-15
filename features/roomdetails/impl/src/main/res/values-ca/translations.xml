@@ -63,6 +63,5 @@
   <string name="screen_room_notification_settings_mode_all_messages">"Tots els missatges"</string>
   <string name="screen_room_notification_settings_mode_mentions_and_keywords">"Només mencions i respostes"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"En aquesta sala, notifica\'m en"</string>
-  <string name="screen_roomlist_mark_as_read">"Marca com a llegit"</string>
   <string name="screen_roomlist_mark_as_unread">"Marca com a no llegit"</string>
 </resources>

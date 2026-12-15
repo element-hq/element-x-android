@@ -50,6 +50,8 @@
   <string name="screen_labs_enable_gallery_description">"一次性发送多个图像或视频。此功能已在移动客户端稳定运行，但 Web 客户端尚未支持。"</string>
   <string name="screen_labs_enable_knocking">"申请加入"</string>
   <string name="screen_labs_enable_knocking_description">"用户可以申请加入一个不对任何人开放的房间。此功能已在移动客户端稳定运行，在 Web 客户端也已推出，但尚处于实验阶段。"</string>
+  <string name="screen_labs_enable_native_calls">"启用原生 Element Call"</string>
+  <string name="screen_labs_enable_native_calls_description_android">"获取最新的通话功能以及专为 Android 开发的全新界面。"</string>
   <string name="screen_labs_enable_threads">"启用消息列中的回复"</string>
   <string name="screen_labs_enable_threads_description">"App 将重启以应用此更改。"</string>
   <string name="screen_labs_header_description">"尝试我们最新的开发理念。这些功能尚未最终确定，可能不稳定，也可能会发生变化。"</string>

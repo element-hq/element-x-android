@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="emoji_picker_a11y_backspace">"Удалить символ перед курсором"</string>
   <string name="emoji_picker_category_activity">"Активности"</string>
   <string name="emoji_picker_category_flags">"Флаги"</string>
   <string name="emoji_picker_category_foods">"Еда и напитки"</string>

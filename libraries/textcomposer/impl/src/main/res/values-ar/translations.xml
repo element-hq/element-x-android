@@ -27,7 +27,6 @@
   <string name="rich_text_editor_quote">"تبديل الاقتباس"</string>
   <string name="rich_text_editor_remove_link">"حذف الرابط"</string>
   <string name="rich_text_editor_unindent">"إزالة المسافة البادئة"</string>
-  <string name="rich_text_editor_url_placeholder">"الرابط"</string>
   <string name="screen_media_upload_preview_caption_warning">"قد لا تكون التعليقات التوضيحية مرئية للأشخاص الذين يستخدمون تطبيقات أقدم."</string>
   <string name="screen_room_voice_message_tooltip">"اضغط مطولًا للتسجيل"</string>
 </resources>

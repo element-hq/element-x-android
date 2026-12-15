@@ -80,7 +80,6 @@ Haluatko varmasti jatkaa?"</string>
   <string name="screen_room_attachment_source_files">"Liite"</string>
   <string name="screen_room_attachment_source_gallery">"Kuva- ja videokirjasto"</string>
   <string name="screen_room_attachment_source_location">"Jaa sijainti"</string>
-  <string name="screen_room_attachment_source_poll">"Kysely"</string>
   <string name="screen_room_attachment_text_formatting">"Tekstin muotoilu"</string>
   <string name="screen_room_confirm_removal_reason_label">"Syy (valinnainen)"</string>
   <string name="screen_room_confirm_removal_reason_placeholder">"Kirjoita syy…"</string>

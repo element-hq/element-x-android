@@ -15,7 +15,6 @@
   <string name="notification_invite_body_with_sender">"%1$s bjöd in dig att chatta"</string>
   <string name="notification_mentioned_you_body">"Nämnde dig: %1$s"</string>
   <string name="notification_reaction_body">"Reagerade med %1$s"</string>
-  <string name="notification_room_action_mark_as_read">"Markera som läst"</string>
   <string name="notification_room_action_quick_reply">"Snabbsvar"</string>
   <string name="notification_room_invite_body">"Bjöd in dig att gå med i rummet"</string>
   <string name="notification_room_invite_body_with_sender">"%1$s bjöd in dig att gå med i rummet"</string>

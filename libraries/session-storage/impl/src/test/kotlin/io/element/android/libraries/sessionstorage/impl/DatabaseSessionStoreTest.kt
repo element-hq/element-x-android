@@ -190,6 +190,21 @@ class DatabaseSessionStoreTest {
     }
 
     @Test
+    fun `setLatestSession can switch back and forth between sessions`() = runTest {
+        databaseSessionStore.addSession(aSessionData.toApiModel())
+        databaseSessionStore.addSession(aSessionData.copy(userId = "otherUserId").toApiModel())
+        databaseSessionStore.loggedInStateFlow().test {
+            assertThat(awaitItem()).isEqualTo(LoggedInState.LoggedIn(sessionId = "otherUserId", isTokenValid = true))
+            databaseSessionStore.setLatestSession(aSessionData.userId)
+            assertThat(awaitItem()).isEqualTo(LoggedInState.LoggedIn(sessionId = aSessionData.userId, isTokenValid = true))
+            databaseSessionStore.setLatestSession("otherUserId")
+            assertThat(awaitItem()).isEqualTo(LoggedInState.LoggedIn(sessionId = "otherUserId", isTokenValid = true))
+            databaseSessionStore.setLatestSession(aSessionData.userId)
+            assertThat(awaitItem()).isEqualTo(LoggedInState.LoggedIn(sessionId = aSessionData.userId, isTokenValid = true))
+        }
+    }
+
+    @Test
     fun `test sessionsFlow()`() = runTest {
         databaseSessionStore.sessionsFlow().test {
             assertThat(awaitItem()).isEmpty()

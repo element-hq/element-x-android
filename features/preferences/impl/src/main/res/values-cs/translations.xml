@@ -53,6 +53,7 @@
   <string name="screen_labs_header_description">"Vyzkoušejte naše nejnovější nápady, které jsou ve vývoji. Tyto funkce nejsou finalizované; mohou být nestabilní a mohou se změnit."</string>
   <string name="screen_labs_header_title">"Máte chuť experimentovat?"</string>
   <string name="screen_labs_title">"Experimentální funkce"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Pozvánky"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Další nastavení"</string>
   <string name="screen_notification_settings_call_ringtone_label">"Vyzváněcí tón hovoru"</string>
   <string name="screen_notification_settings_calls_label">"Halsové a video hovory"</string>

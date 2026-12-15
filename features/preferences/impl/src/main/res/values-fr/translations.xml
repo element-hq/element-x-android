@@ -51,6 +51,8 @@
   <string name="screen_labs_enable_gallery_description">"Envoyez plusieurs images ou vidéos en un seul message. Fonctionne parfaitement sur mobile, mais pas encore supporté sur le web."</string>
   <string name="screen_labs_enable_knocking">"Demander à rejoindre"</string>
   <string name="screen_labs_enable_knocking_description">"Les utilisateurs peuvent demander l’accès à un salon privé. Stable sur mobile, une version web existe mais est encore expérimentale."</string>
+  <string name="screen_labs_enable_native_calls">"Activer Element Call natif"</string>
+  <string name="screen_labs_enable_native_calls_description_android">"Bénéficiez des dernières fonctionnalités d’appel et d’une interface mise à jour, développée spécifiquement pour Android."</string>
   <string name="screen_labs_enable_threads">"Activez les fils de discussion."</string>
   <string name="screen_labs_enable_threads_description">"Un changement entraînera le redémarrage de l’application."</string>
   <string name="screen_labs_header_description">"Découvrez nos dernières idées en cours de développement. Ces fonctionnalités ne sont pas encore finalisées; elles peuvent être instables et évoluer."</string>
@@ -113,12 +115,12 @@ Si vous continuez, il est possible que certains de vos paramètres soient modifi
   <string name="screen_settings_user_status_away">"Absent"</string>
   <string name="screen_settings_user_status_be_right_back">"Je reviens tout de suite"</string>
   <string name="screen_settings_user_status_custom">"Personnalisé…"</string>
-  <string name="screen_settings_user_status_custom_hint">"Statut personnalisé…"</string>
+  <string name="screen_settings_user_status_custom_hint">"Statut (obligatoire)"</string>
   <string name="screen_settings_user_status_focus_time">"Concentré"</string>
   <string name="screen_settings_user_status_in_a_meeting">"En réunion"</string>
   <string name="screen_settings_user_status_on_the_road">"Sur la route"</string>
   <string name="screen_settings_user_status_placeholder">"Quel est votre statut ?"</string>
-  <string name="settings_version_number">"Version : %1$s ( %2$s )"</string>
+  <string name="settings_version_number">"Version : %1$s (%2$s)"</string>
   <string name="theme_black">"Noir"</string>
   <string name="theme_dark">"Sombre"</string>
   <string name="theme_light">"Clair"</string>

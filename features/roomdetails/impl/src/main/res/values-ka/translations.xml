@@ -54,6 +54,5 @@
   <string name="screen_room_notification_settings_mentions_only_disclaimer">"თქვენი სახლის სერვერი არ უჭერს მხარს ამ პარამეტრს დაშიფრულ ოთახებში, თქვენ არ მიიღებთ შეტყობინებას ამ ოთახში."</string>
   <string name="screen_room_notification_settings_mode_all_messages">"ყველა შეტყობინება"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"ამ ოთახში, შემატყობინეთ:"</string>
-  <string name="screen_roomlist_mark_as_read">"წაკითხულად მონიშვნა"</string>
   <string name="screen_roomlist_mark_as_unread">"წაუკითხავად მონიშვნა"</string>
 </resources>

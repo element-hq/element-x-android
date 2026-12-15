@@ -45,6 +45,12 @@ Kas sa oled kindel, et soovid jätkata?"</string>
   </plurals>
   <string name="screen_image_edition_title">"Muuda fotot"</string>
   <string name="screen_media_upload_preview_a11y_draw">"Joonista"</string>
+  <string name="screen_media_upload_preview_a11y_markup_blur">"Hägusta"</string>
+  <string name="screen_media_upload_preview_a11y_markup_color">"Vali värv"</string>
+  <string name="screen_media_upload_preview_a11y_markup_open">"Joonista pildile"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_regular">"Tavaline pliiats"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thick">"Paks pliiats"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thin">"Peenike pliiats"</string>
   <string name="screen_media_upload_preview_caption_warning">"Selgitused ja alapealkirjad ei pruugi olla nähtavad vanemate rakenduste kasutajatele."</string>
   <string name="screen_media_upload_preview_change_video_quality_prompt">"Klõpsa üleslaaditava video kvaliteedi muutmiseks"</string>
   <string name="screen_media_upload_preview_error_could_not_be_uploaded">"Faili üleslaadimine ei õnnestunud."</string>
@@ -130,8 +136,8 @@ Kas sa oled kindel, et soovid jätkata?"</string>
   <string name="screen_room_timeline_reactions_show_reactions_summary">"Näita reageerimiste kokkuvõtet"</string>
   <string name="screen_room_timeline_read_marker_title">"Uus"</string>
   <plurals name="screen_room_timeline_redacted_messages">
-    <item quantity="one">"%1$d eemaldas sõnumi"</item>
-    <item quantity="other">"%1$d eemaldas sõnumid"</item>
+    <item quantity="one">"%1$d eemaldatud sõnum"</item>
+    <item quantity="other">"%1$d eemaldatud sõnumit"</item>
   </plurals>
   <plurals name="screen_room_timeline_state_changes">
     <item quantity="one">"%1$d jututoa muudatus"</item>

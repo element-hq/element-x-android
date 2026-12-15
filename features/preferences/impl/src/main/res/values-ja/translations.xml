@@ -50,6 +50,8 @@
   <string name="screen_labs_enable_gallery_description">"複数の画像や動画を一度に送信できます。モバイルアプリでは安定して動作しますが、web版では対応していません。"</string>
   <string name="screen_labs_enable_knocking">"参加の申請"</string>
   <string name="screen_labs_enable_knocking_description">"招待制のルームにおいて、参加したいユーザーが申請を送信できるようになります。モバイルアプリでは安定して動作しますが、web版では試験的にのみ実装されています。"</string>
+  <string name="screen_labs_enable_native_calls">"Element Call のネイティブ対応"</string>
+  <string name="screen_labs_enable_native_calls_description_android">"Android 専用に開発された最新の通話機能や刷新されたインターフェースを利用できます。"</string>
   <string name="screen_labs_enable_threads">"スレッドへの返信を有効化"</string>
   <string name="screen_labs_enable_threads_description">"変更を適用するためにアプリケーションは再起動します。"</string>
   <string name="screen_labs_header_description">"開発段階の最新機能を試すことができます。未完成のため、変更や不安定な挙動が生じる可能性があります。"</string>
@@ -89,6 +91,8 @@
   <string name="screen_notification_settings_room_mention_label">@ルームのメンション</string>
   <string name="screen_notification_settings_show_all_activity_subtitle">"未読メッセージのドットまたは件数"</string>
   <string name="screen_notification_settings_show_all_activity_title">"ルーム一覧に全てのアクティビティを表示する"</string>
+  <string name="screen_notification_settings_show_content_subtitle_android">"この端末上の通知に、送信者とメッセージの内容を表示します"</string>
+  <string name="screen_notification_settings_show_content_title_android">"通知にメッセージの内容を表示"</string>
   <string name="screen_notification_settings_sound_custom_fallback">"カスタム"</string>
   <string name="screen_notification_settings_sound_custom_sound_button_title">"カスタム着信音"</string>
   <string name="screen_notification_settings_sound_delete_sound_error_title">"ファイルの削除に失敗"</string>
@@ -112,7 +116,7 @@
   <string name="screen_settings_user_status_away">"離席中"</string>
   <string name="screen_settings_user_status_be_right_back">"すぐに戻る"</string>
   <string name="screen_settings_user_status_custom">"任意…"</string>
-  <string name="screen_settings_user_status_custom_hint">"任意のステータス…"</string>
+  <string name="screen_settings_user_status_custom_hint">"ステータス (必須)"</string>
   <string name="screen_settings_user_status_focus_time">"集中タイム"</string>
   <string name="screen_settings_user_status_in_a_meeting">"会議中"</string>
   <string name="screen_settings_user_status_on_the_road">"移動中"</string>

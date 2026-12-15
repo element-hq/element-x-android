@@ -42,6 +42,7 @@
   <string name="screen_labs_enable_threads_description">"Bu değişikliği uygulamak için uygulama yeniden başlatılacak."</string>
   <string name="screen_labs_header_description">"Geliştirme aşamasındaki en yeni fikirlerimizi deneyin. Bu özellikler henüz tamamlanmamıştır ve kararsız olabilir."</string>
   <string name="screen_labs_header_title">"Labs Ortamı"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Davetiyeler"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Ek ayarlar"</string>
   <string name="screen_notification_settings_calls_label">"Sesli ve Görüntülü aramalar"</string>
   <string name="screen_notification_settings_configuration_mismatch">"Yapılandırma uyuşmazlığı"</string>
