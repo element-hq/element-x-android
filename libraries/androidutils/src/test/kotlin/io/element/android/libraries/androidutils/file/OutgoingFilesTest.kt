@@ -88,9 +88,20 @@ class OutgoingFilesTest {
             val file = directory.newFileNamed(name)
 
             assertThat(file.isDirectory).isFalse()
+            assertThat(file.name).isEqualTo(FallbackFileNames.FILE)
             file.writeText("x")
             assertThat(file.isFile).isTrue()
         }
+    }
+
+    @Test
+    fun `newFileNamed uses the fallback name when there is no usable name`() {
+        val directory = anOutgoingFiles().newDirectory()
+
+        assertThat(directory.newChild().newFileNamed(null, fallbackName = "image.jpeg").name).isEqualTo("image.jpeg")
+        assertThat(directory.newChild().newFileNamed("..", fallbackName = "video.mp4").name).isEqualTo("video.mp4")
+        assertThat(directory.newChild().newFileNamed(null, fallbackName = "").name).isEqualTo(FallbackFileNames.FILE)
+        assertThat(directory.newChild().newFileNamed("holiday.jpg", fallbackName = "image.jpeg").name).isEqualTo("holiday.jpg")
     }
 
     @Test

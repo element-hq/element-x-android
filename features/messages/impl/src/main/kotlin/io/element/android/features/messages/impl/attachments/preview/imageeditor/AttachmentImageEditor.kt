@@ -18,6 +18,7 @@ import dev.zacsweers.metro.ContributesBinding
 import io.element.android.features.messages.impl.attachments.preview.resolvedImageMimeType
 import io.element.android.libraries.androidutils.bitmap.rotateToExifMetadataOrientation
 import io.element.android.libraries.androidutils.bitmap.writeBitmap
+import io.element.android.libraries.androidutils.file.FallbackFileNames
 import io.element.android.libraries.androidutils.file.TempDirectory
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.core.extensions.runCatchingExceptions
@@ -118,7 +119,10 @@ class DefaultAttachmentImageEditor(
                 transformedBitmap.recycle()
             }
 
-            val outputFile = into.newFile(extension = compressFileExtension(exportedMimeType))
+            val extension = compressFileExtension(exportedMimeType)
+            // Keep the original name: it is what the recipient sees as the body of the message.
+            // Each export gets its own directory, so the name never collides with another file.
+            val outputFile = into.newChild().newFileNamed(editedFileName(localMedia.info.filename, extension))
             outputFile.writeBitmap(
                 bitmap = croppedBitmap,
                 format = compressFormat(exportedMimeType),
@@ -129,7 +133,11 @@ class DefaultAttachmentImageEditor(
             EditedLocalMedia(
                 localMedia = localMedia.copy(
                     uri = Uri.fromFile(outputFile),
-                    info = localMedia.info.copy(mimeType = exportedMimeType),
+                    info = localMedia.info.copy(
+                        mimeType = exportedMimeType,
+                        filename = outputFile.name,
+                        fileExtension = extension,
+                    ),
                 ),
                 file = outputFile,
             )
@@ -143,6 +151,15 @@ internal fun exportedMimeTypeFor(sourceMimeType: String?): String {
     } else {
         MimeTypes.Jpeg
     }
+}
+
+/**
+ * The name of the exported image: the base name of [sourceFileName] with the [extension] of the exported format,
+ * or "image.<extension>" if [sourceFileName] has no usable base name.
+ */
+internal fun editedFileName(sourceFileName: String, extension: String): String {
+    val baseName = sourceFileName.substringBeforeLast('.').takeIf { it.isNotBlank() } ?: FallbackFileNames.IMAGE
+    return "$baseName.$extension"
 }
 
 private fun Bitmap.applyEdits(edits: AttachmentImageEdits): Bitmap {

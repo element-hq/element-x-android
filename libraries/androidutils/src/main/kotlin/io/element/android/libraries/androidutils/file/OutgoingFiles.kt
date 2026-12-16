@@ -55,15 +55,21 @@ class TempDirectory internal constructor(
     /**
      * A new file with exactly this [name]. Used where the name matters to the recipient, such as
      * the file an upload is finally sent as. One per directory: take a [newChild] for each.
+     *
+     * @param name the name of the file, usually taken from a uri.
+     * @param fallbackName the name to use when [name] is null or unusable. The recipient sees it, so keep it readable.
      */
-    fun newFileNamed(name: String): File {
+    fun newFileNamed(name: String?, fallbackName: String = FallbackFileNames.FILE): File {
         // Creates the directories only if needed
         directory.mkdirs()
         // Only the last segment, and never one that resolves to a directory: a name taken from a
         // uri must neither climb out of the directory nor land on it.
-        val lastSegment = File(name).name
-        val safeName = lastSegment.takeUnless { it.isBlank() || it == "." || it == ".." } ?: UUID.randomUUID().toString()
+        val safeName = name?.toSafeFileName() ?: fallbackName.toSafeFileName() ?: FallbackFileNames.FILE
         return File(directory, safeName)
+    }
+
+    private fun String.toSafeFileName(): String? {
+        return File(this).name.takeUnless { it.isBlank() || it == "." || it == ".." }
     }
 
     /** Removes the directory and everything in it. Safe to call more than once. */
