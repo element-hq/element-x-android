@@ -18,6 +18,8 @@ import io.element.android.features.lockscreen.api.LockScreenService
 import io.element.android.libraries.core.coroutine.mapState
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
+import io.element.android.libraries.matrix.api.encryption.EncryptionService
+import io.element.android.libraries.matrix.api.encryption.RecoveryState
 import io.element.android.libraries.matrix.api.verification.SessionVerificationService
 import io.element.android.libraries.matrix.api.verification.SessionVerifiedStatus
 import io.element.android.libraries.permissions.api.PermissionStateProvider
@@ -43,7 +45,11 @@ class DefaultFtueService(
     private val lockScreenService: LockScreenService,
     private val sessionVerificationService: SessionVerificationService,
     private val sessionPreferencesStore: SessionPreferencesStore,
+    private val encryptionService: EncryptionService,
 ) : FtueService {
+    // Element Tachyon: an invisible chat needs recovery, so the app is not usable without it.
+    // Kept until the user is done with the screen, as the key turns active before they leave it.
+    private val userNeedsToSetUpRecovery = MutableStateFlow(false)
     private val userNeedsToConfirmSessionVerificationSuccess = MutableStateFlow(false)
 
     val ftueStepStateFlow = MutableStateFlow<InternalFtueState>(InternalFtueState.Unknown)
@@ -66,8 +72,14 @@ class DefaultFtueService(
                 }
             },
             userNeedsToConfirmSessionVerificationSuccess,
+            encryptionService.recoveryStateStateFlow.onEach { recoveryState ->
+                if (recoveryState == RecoveryState.DISABLED) {
+                    userNeedsToSetUpRecovery.value = true
+                }
+            },
+            userNeedsToSetUpRecovery,
             analyticsService.didAskUserConsentFlow.distinctUntilChanged(),
-        ) {
+        ) { _, _, _, _, _ ->
             updateFtueStep()
         }
             .launchIn(sessionCoroutineScope)
@@ -93,7 +105,12 @@ class DefaultFtueService(
             } else {
                 getNextStep(FtueStep.SessionVerification)
             }
-            FtueStep.SessionVerification -> if (shouldAskNotificationPermissions()) {
+            FtueStep.SessionVerification -> if (userNeedsToSetUpRecovery.value) {
+                FtueStep.RecoverySetup
+            } else {
+                getNextStep(FtueStep.RecoverySetup)
+            }
+            FtueStep.RecoverySetup -> if (shouldAskNotificationPermissions()) {
                 FtueStep.NotificationsOptIn
             } else {
                 getNextStep(FtueStep.NotificationsOptIn)
@@ -142,6 +159,10 @@ class DefaultFtueService(
         return lockScreenService.isSetupRequired().first()
     }
 
+    fun onUserCompletedRecoverySetup() {
+        userNeedsToSetUpRecovery.value = false
+    }
+
     fun onUserCompletedSessionVerification() {
         userNeedsToConfirmSessionVerificationSuccess.value = false
     }
@@ -150,6 +171,7 @@ class DefaultFtueService(
 sealed interface FtueStep {
     data object WaitingForInitialState : FtueStep
     data object SessionVerification : FtueStep
+    data object RecoverySetup : FtueStep
     data object NotificationsOptIn : FtueStep
     data object AnalyticsOptIn : FtueStep
     data object LockscreenSetup : FtueStep

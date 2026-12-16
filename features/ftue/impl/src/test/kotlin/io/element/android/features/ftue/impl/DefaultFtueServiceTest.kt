@@ -17,8 +17,10 @@ import io.element.android.features.ftue.impl.state.FtueStep
 import io.element.android.features.ftue.impl.state.InternalFtueState
 import io.element.android.features.lockscreen.api.LockScreenService
 import io.element.android.features.lockscreen.test.FakeLockScreenService
+import io.element.android.libraries.matrix.api.encryption.RecoveryState
 import io.element.android.libraries.matrix.api.verification.SessionVerificationService
 import io.element.android.libraries.matrix.api.verification.SessionVerifiedStatus
+import io.element.android.libraries.matrix.test.encryption.FakeEncryptionService
 import io.element.android.libraries.matrix.test.verification.FakeSessionVerificationService
 import io.element.android.libraries.permissions.api.PermissionStateProvider
 import io.element.android.libraries.permissions.test.FakePermissionStateProvider
@@ -190,6 +192,28 @@ class DefaultFtueServiceTest {
             assertThat(awaitItem()).isEqualTo(InternalFtueState.Complete)
         }
     }
+
+    @Test
+    fun `recovery has to be set up before the app is usable`() = runTest {
+        val encryptionService = FakeEncryptionService()
+        val service = createDefaultFtueService(
+            sessionVerificationService = FakeSessionVerificationService().apply { emitVerifiedStatus(SessionVerifiedStatus.Verified) },
+            analyticsService = FakeAnalyticsService().apply { setDidAskUserConsent() },
+            permissionStateProvider = FakePermissionStateProvider(permissionGranted = true),
+            encryptionService = encryptionService,
+            lockScreenService = FakeLockScreenService().apply { setIsPinSetup(true) },
+        )
+        encryptionService.recoveryStateStateFlow.value = RecoveryState.DISABLED
+        service.ftueStepStateFlow.test {
+            assertThat(awaitItem()).isEqualTo(InternalFtueState.Unknown)
+            assertThat(awaitItem()).isEqualTo(InternalFtueState.Incomplete(FtueStep.RecoverySetup))
+            // The key turning active does not end the step, the user leaving the screen does.
+            encryptionService.recoveryStateStateFlow.value = RecoveryState.ENABLED
+            expectNoEvents()
+            service.onUserCompletedRecoverySetup()
+            assertThat(awaitItem()).isEqualTo(InternalFtueState.Complete)
+        }
+    }
 }
 
 internal fun TestScope.createDefaultFtueService(
@@ -198,6 +222,7 @@ internal fun TestScope.createDefaultFtueService(
     permissionStateProvider: PermissionStateProvider = FakePermissionStateProvider(permissionGranted = false),
     lockScreenService: LockScreenService = FakeLockScreenService(),
     sessionPreferencesStore: SessionPreferencesStore = InMemorySessionPreferencesStore(),
+    encryptionService: FakeEncryptionService = FakeEncryptionService(),
     // First version where notification permission is required
     sdkIntVersion: Int = Build.VERSION_CODES.TIRAMISU,
 ) = DefaultFtueService(
@@ -208,4 +233,5 @@ internal fun TestScope.createDefaultFtueService(
     permissionStateProvider = permissionStateProvider,
     lockScreenService = lockScreenService,
     sessionPreferencesStore = sessionPreferencesStore,
+    encryptionService = encryptionService,
 )

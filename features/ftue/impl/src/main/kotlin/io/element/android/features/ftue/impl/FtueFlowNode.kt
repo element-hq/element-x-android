@@ -28,10 +28,12 @@ import io.element.android.features.ftue.impl.state.DefaultFtueService
 import io.element.android.features.ftue.impl.state.FtueStep
 import io.element.android.features.ftue.impl.state.InternalFtueState
 import io.element.android.features.lockscreen.api.LockScreenEntryPoint
+import io.element.android.features.securebackup.api.SecureBackupRecoveryKeyEntryPoint
 import io.element.android.libraries.architecture.BackstackView
 import io.element.android.libraries.architecture.BaseFlowNode
 import io.element.android.libraries.architecture.createNode
 import io.element.android.libraries.di.SessionScope
+import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.libraries.ui.common.nodes.EmptyState
 import io.element.android.libraries.ui.common.nodes.emptyNode
 import kotlinx.coroutines.flow.filterIsInstance
@@ -48,6 +50,7 @@ class FtueFlowNode(
     private val defaultFtueService: DefaultFtueService,
     private val analyticsEntryPoint: AnalyticsEntryPoint,
     private val lockScreenEntryPoint: LockScreenEntryPoint,
+    private val recoveryKeyEntryPoint: SecureBackupRecoveryKeyEntryPoint,
 ) : BaseFlowNode<FtueFlowNode.NavTarget>(
     backstack = BackStack(
         initialElement = NavTarget.Placeholder,
@@ -62,6 +65,9 @@ class FtueFlowNode(
 
         @Parcelize
         data object SessionVerification : NavTarget
+
+        @Parcelize
+        data object RecoverySetup : NavTarget
 
         @Parcelize
         data object NotificationsOptIn : NavTarget
@@ -99,6 +105,17 @@ class FtueFlowNode(
                 }
                 createNode<FtueSessionVerificationFlowNode>(buildContext, listOf(callback))
             }
+            NavTarget.RecoverySetup -> recoveryKeyEntryPoint.createNode(
+                parentNode = this,
+                buildContext = buildContext,
+                inputs = SecureBackupRecoveryKeyEntryPoint.Inputs(
+                    mode = SecureBackupRecoveryKeyEntryPoint.Mode.Generate(isReplacingExistingKey = false),
+                    doneButtonText = CommonStrings.action_continue,
+                ),
+                callback = object : SecureBackupRecoveryKeyEntryPoint.Callback {
+                    override fun onDone() = defaultFtueService.onUserCompletedRecoverySetup()
+                },
+            )
             NavTarget.NotificationsOptIn -> {
                 val callback = object : NotificationsOptInNode.Callback {
                     override fun onNotificationsOptInFinished() {
@@ -133,6 +150,9 @@ class FtueFlowNode(
             }
             FtueStep.SessionVerification -> {
                 backstack.newRoot(NavTarget.SessionVerification)
+            }
+            FtueStep.RecoverySetup -> {
+                backstack.newRoot(NavTarget.RecoverySetup)
             }
             FtueStep.NotificationsOptIn -> {
                 backstack.newRoot(NavTarget.NotificationsOptIn)
