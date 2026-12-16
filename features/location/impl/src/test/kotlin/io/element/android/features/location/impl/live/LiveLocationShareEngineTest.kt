@@ -703,9 +703,7 @@ class LiveLocationShareEngineTest {
     fun `the beacon id of a share is persisted and used to detect a replacement after a restore`() = runTest {
         val session = aSession(A_SESSION_ID)
         val expiryStore = createInMemoryExpiryStore()
-        createEngine(sessions = listOf(session), expiryStore = expiryStore).let { engine ->
-            startAndEcho(engine, session, A_ROOM_ID)
-        }
+        startAndEcho(createEngine(sessions = listOf(session), expiryStore = expiryStore), session, A_ROOM_ID)
         assertThat(expiryStore.getShares(A_SESSION_ID).getValue(A_ROOM_ID).beaconId).isEqualTo(AN_EVENT_ID)
 
         // The process is restarted.

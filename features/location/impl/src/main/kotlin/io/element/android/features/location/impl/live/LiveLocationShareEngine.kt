@@ -246,7 +246,7 @@ class LiveLocationShareEngine internal constructor(
         // Starting the service while it is running has no effect.
         isInForeground
             .distinctUntilChanged()
-            .filter { isInForeground -> isInForeground && isSharing.value }
+            .filter { inForeground -> inForeground && isSharing.value }
             .onEach {
                 Timber.d("LiveLocationShareEngine app in foreground, ensuring the service is started")
                 ensureServiceStarted()
