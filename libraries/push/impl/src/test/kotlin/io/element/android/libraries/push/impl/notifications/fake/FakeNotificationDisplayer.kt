@@ -12,6 +12,7 @@ import android.app.Notification
 import io.element.android.libraries.matrix.test.A_SESSION_ID
 import io.element.android.libraries.push.api.notifications.NotificationIdProvider
 import io.element.android.libraries.push.impl.notifications.NotificationDisplayer
+import io.element.android.tests.testutils.lambda.LambdaFourParamsRecorder
 import io.element.android.tests.testutils.lambda.LambdaNoParamRecorder
 import io.element.android.tests.testutils.lambda.LambdaOneParamRecorder
 import io.element.android.tests.testutils.lambda.LambdaThreeParamsRecorder
@@ -21,6 +22,7 @@ import io.element.android.tests.testutils.lambda.value
 
 class FakeNotificationDisplayer(
     var showNotificationResult: LambdaThreeParamsRecorder<String?, Int, Notification, Boolean> = lambdaRecorder { _, _, _ -> true },
+    var replaceNotificationResult: LambdaFourParamsRecorder<String?, String?, Int, Notification, Boolean> = lambdaRecorder { _, _, _, _ -> true },
     var cancelNotificationResult: LambdaTwoParamsRecorder<String?, Int, Unit> = lambdaRecorder { _, _ -> },
     var displayDiagnosticNotificationResult: LambdaOneParamRecorder<Notification, Boolean> = lambdaRecorder { _ -> true },
     var dismissDiagnosticNotificationResult: LambdaNoParamRecorder<Unit> = lambdaRecorder { -> },
@@ -28,6 +30,10 @@ class FakeNotificationDisplayer(
 ) : NotificationDisplayer {
     override fun showNotification(tag: String?, id: Int, notification: Notification): Boolean {
         return showNotificationResult(tag, id, notification)
+    }
+
+    override fun replaceNotification(tag: String?, previousTag: String?, id: Int, notification: Notification): Boolean {
+        return replaceNotificationResult(tag, previousTag, id, notification)
     }
 
     override fun cancelNotification(tag: String?, id: Int) {

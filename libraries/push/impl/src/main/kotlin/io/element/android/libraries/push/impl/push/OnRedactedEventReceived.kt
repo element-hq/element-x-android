@@ -21,6 +21,7 @@ import io.element.android.libraries.di.annotations.ApplicationContext
 import io.element.android.libraries.push.impl.notifications.ActiveNotificationsProvider
 import io.element.android.libraries.push.impl.notifications.NotificationDisplayer
 import io.element.android.libraries.push.impl.notifications.factories.DefaultNotificationCreator
+import io.element.android.libraries.push.impl.notifications.factories.withEventId
 import io.element.android.libraries.push.impl.notifications.model.ResolvedPushEvent
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.services.toolbox.api.strings.StringProvider
@@ -73,6 +74,8 @@ class DefaultOnRedactedEventReceived(
                     oldMessage.timestamp,
                     oldMessage.person
                 )
+                    // Keep the event id, so the event is not displayed again if it is received again
+                    .withEventId(oldMessage.extras.getString(DefaultNotificationCreator.MESSAGE_EVENT_ID).orEmpty())
                 messagingStyle.messages[messageToRedactIndex] = newMessage
                 notificationDisplayer.showNotification(
                     statusBarNotification.tag,

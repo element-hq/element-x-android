@@ -204,26 +204,12 @@ class DefaultNotificationCreator(
 
         val (originalEvents, editedEvents) = events.partition { it.editedEventId == null }
 
-        if (editedEvents.isNotEmpty()) {
-            for (i in messagingStyle.messages.indices) {
-                val previousNotification = messagingStyle.messages[i]
-                val eventId = previousNotification.extras.getString(MESSAGE_EVENT_ID)
-                val editedEvent = editedEvents.firstOrNull { it.editedEventId?.value == eventId }
-                if (editedEvent != null) {
-                    val newMessage = MessagingStyle.Message(
-                        editedEvent.body,
-                        editedEvent.timestamp,
-                        previousNotification.person,
-                    )
-                    messagingStyle.messages[i] = newMessage
-                }
-            }
-        }
-
         // Always set it, since the style may have been extracted from an existing notification
         messagingStyle.conversationTitle = createConversationTitle(roomInfo, threadId)
         val newEvents = messagingStyle.filterOutAlreadyDisplayedEvents(originalEvents)
         messagingStyle.addMessagesFromEvents(newEvents, imageLoader)
+        // Apply the edits once the new messages are added, so an edit can also replace a message received in the same batch
+        messagingStyle.applyEdits(editedEvents)
         return builder
             .setCategory(category)
             .setNumber(events.size)
@@ -459,6 +445,36 @@ class DefaultNotificationCreator(
             .build()
     }
 
+    /**
+     * Replace the displayed messages edited by [editedEvents]. An edit of a message which is not displayed is ignored.
+     */
+    private fun MessagingStyle.applyEdits(editedEvents: List<NotifiableMessageEvent>) {
+        if (editedEvents.isEmpty()) return
+        for (i in messages.indices) {
+            val previousMessage = messages[i]
+            // Use the latest edit if the same message has been edited several times
+            val editedEvent = editedEvents.lastOrNull { edit ->
+                edit.editedEventId?.value == previousMessage.extras.getString(MESSAGE_EVENT_ID)
+            } ?: continue
+            val eventId = editedEvent.editedEventId?.value.orEmpty()
+            val newText = editedEvent.body?.annotateForDebug(73)
+            if (previousMessage.dataUri != null) {
+                // An image: keep it, the edit changes its caption, displayed by the next message, which has no event id
+                val captionIndex = i + 1
+                val caption = messages.getOrNull(captionIndex)
+                if (caption != null && caption.extras.getString(MESSAGE_EVENT_ID) == null) {
+                    messages[captionIndex] = MessagingStyle.Message(newText, caption.timestamp, caption.person)
+                }
+            } else {
+                messages[i] = MessagingStyle.Message(
+                    newText,
+                    editedEvent.timestamp,
+                    previousMessage.person,
+                ).withEventId(eventId)
+            }
+        }
+    }
+
     private fun MessagingStyle.filterOutAlreadyDisplayedEvents(
         events: List<NotifiableMessageEvent>,
     ): List<NotifiableMessageEvent> {
@@ -521,7 +537,7 @@ class DefaultNotificationCreator(
                             senderPerson,
                         )
                             .setData(event.imageMimeType, event.imageUri)
-                        message.extras.putString(MESSAGE_EVENT_ID, event.eventId.value)
+                            .withEventId(event.eventId.value)
                         addMessage(message)
                         // Add additional message for captions
                         if (event.body != null) {
@@ -539,8 +555,7 @@ class DefaultNotificationCreator(
                             event.body?.annotateForDebug(71),
                             event.timestamp,
                             senderPerson
-                        )
-                        message.extras.putString(MESSAGE_EVENT_ID, event.eventId.value)
+                        ).withEventId(event.eventId.value)
                         addMessage(message)
                     }
                 }
@@ -603,3 +618,18 @@ private fun NotificationCompat.Builder.configureWith(notificationAccountParams: 
 }
 
 fun NotifiableMessageEvent.isSmartReplyError() = outGoingMessage && outGoingMessageFailed
+
+/**
+ * Store the id of the event displayed by this message, so it can later be found to apply an edit or a redaction, and not be added twice.
+ */
+fun MessagingStyle.Message.withEventId(eventId: String): MessagingStyle.Message = apply {
+    extras.putString(DefaultNotificationCreator.MESSAGE_EVENT_ID, eventId)
+}
+
+/**
+ * The ids of the events displayed by the messages of this notification, empty if it is not a messages notification.
+ */
+fun Notification.displayedMessageEventIds(): Set<String> {
+    val messagingStyle = MessagingStyle.extractMessagingStyleFromNotification(this) ?: return emptySet()
+    return messagingStyle.messages.mapNotNullTo(mutableSetOf()) { it.extras.getString(DefaultNotificationCreator.MESSAGE_EVENT_ID) }
+}

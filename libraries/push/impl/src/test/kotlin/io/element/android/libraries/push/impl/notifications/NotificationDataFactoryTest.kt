@@ -8,6 +8,9 @@
 
 package io.element.android.libraries.push.impl.notifications
 
+import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat
+import androidx.core.app.Person
 import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.user.MatrixUser
@@ -16,6 +19,7 @@ import io.element.android.libraries.matrix.test.A_ROOM_ID
 import io.element.android.libraries.matrix.test.A_SESSION_ID
 import io.element.android.libraries.matrixmedia.test.FakeImageLoader
 import io.element.android.libraries.push.impl.notifications.factories.aNotificationAccountParams
+import io.element.android.libraries.push.impl.notifications.factories.withEventId
 import io.element.android.libraries.push.impl.notifications.fake.FakeActiveNotificationsProvider
 import io.element.android.libraries.push.impl.notifications.fake.FakeNotificationCreator
 import io.element.android.libraries.push.impl.notifications.fake.FakeRoomGroupMessageCreator
@@ -25,8 +29,11 @@ import io.element.android.libraries.push.impl.notifications.fixtures.aNotifiable
 import io.element.android.libraries.push.impl.notifications.fixtures.aSimpleNotifiableEvent
 import io.element.android.libraries.push.impl.notifications.fixtures.anInviteNotifiableEvent
 import io.element.android.tests.testutils.robolectric.RobolectricTest
+import io.mockk.every
+import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import org.robolectric.RuntimeEnvironment
 
 private val MY_AVATAR_URL: String? = null
 
@@ -194,6 +201,62 @@ class NotificationDataFactoryTest : RobolectricTest() {
         assertThat(result.first().isDataEqualTo(expectedNotification)).isTrue()
         assertThat(fakeImageLoader.getExecutedRequestsData()).isEmpty()
     }
+
+    @Test
+    fun `given only an edit of a message which is not displayed when mapping to notification then is Empty`() = testWith(notificationDataFactory) {
+        val result = toNotifications(
+            messages = listOf(anEditOf(AN_EVENT_ID)),
+            imageLoader = FakeImageLoader(),
+            notificationAccountParams = aNotificationAccountParams(),
+        )
+        assertThat(result).isEmpty()
+        fakeRoomGroupMessageCreator.createRoomMessageResult.assertions().isNeverCalled()
+    }
+
+    @Test
+    fun `given an edit received with its original message when mapping to notification then both are rendered`() = testWith(notificationDataFactory) {
+        val result = toNotifications(
+            messages = listOf(A_MESSAGE_EVENT, anEditOf(AN_EVENT_ID), anEditOf(EventId("\$notDisplayed"), eventId = EventId("\$anotherEdit"))),
+            imageLoader = FakeImageLoader(),
+            notificationAccountParams = aNotificationAccountParams(),
+        )
+        assertThat(result.single().messageCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `given an edit of a displayed message when mapping to notification then it is rendered`() {
+        val existingNotification = NotificationCompat.Builder(RuntimeEnvironment.getApplication(), "aChannel")
+            .setStyle(
+                NotificationCompat.MessagingStyle(Person.Builder().setName("me").build())
+                    .addMessage(NotificationCompat.MessagingStyle.Message("A message", 0L, null as Person?).withEventId(AN_EVENT_ID.value))
+            )
+            .build()
+        val statusBarNotification = mockk<StatusBarNotification> {
+            every { notification } returns existingNotification
+        }
+        val factory = DefaultNotificationDataFactory(
+            notificationCreator = notificationCreator,
+            roomGroupMessageCreator = fakeRoomGroupMessageCreator,
+            summaryGroupMessageCreator = fakeSummaryGroupMessageCreator,
+            activeNotificationsProvider = FakeActiveNotificationsProvider(
+                getMessageNotificationsForRoomResult = { _, _, _ -> listOf(statusBarNotification) },
+            ),
+        )
+        testWith(factory) {
+            val result = toNotifications(
+                messages = listOf(anEditOf(AN_EVENT_ID)),
+                imageLoader = FakeImageLoader(),
+                notificationAccountParams = aNotificationAccountParams(),
+            )
+            assertThat(result.single().messageCount).isEqualTo(1)
+        }
+    }
+
+    private fun anEditOf(editedEventId: EventId, eventId: EventId = EventId("\$anEdit")) = A_MESSAGE_EVENT.copy(
+        eventId = eventId,
+        editedEventId = editedEventId,
+        body = "An edited message",
+    )
 }
 
 fun <T> testWith(receiver: T, block: suspend T.() -> Unit) {

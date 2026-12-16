@@ -8,6 +8,7 @@
 
 package io.element.android.libraries.matrix.test.notification
 
+import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.ThreadId
 import io.element.android.libraries.matrix.api.notification.NotificationContent
 import io.element.android.libraries.matrix.api.notification.NotificationData
@@ -32,6 +33,7 @@ fun aNotificationData(
     roomJoinRule: JoinRule? = null,
     isNoisy: Boolean = false,
     canSendMessage: Boolean = true,
+    replacesEvent: EventId? = null,
 ): NotificationData {
     return NotificationData(
         sessionId = A_SESSION_ID,
@@ -53,5 +55,6 @@ fun aNotificationData(
         hasMention = hasMention,
         roomJoinRule = roomJoinRule,
         canSendMessage = canSendMessage,
+        replacesEvent = replacesEvent,
     )
 }

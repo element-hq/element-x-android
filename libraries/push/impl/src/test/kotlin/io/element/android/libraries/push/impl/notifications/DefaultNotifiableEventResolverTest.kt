@@ -987,16 +987,18 @@ class DefaultNotifiableEventResolverTest : RobolectricTest() {
             FakeNotificationMediaRepo()
         }
         return DefaultNotifiableEventResolver(
-            stringProvider = AndroidStringProvider(context.resources),
             matrixClientProvider = matrixClientProvider,
-            notificationMediaRepoFactory = notificationMediaRepoFactory,
-            context = context,
-            permalinkParser = FakePermalinkParser(),
-            callNotificationEventResolver = callNotificationEventResolver,
-            fallbackNotificationFactory = FallbackNotificationFactory(
-                clock = FakeSystemClock(),
-            ),
             featureFlagService = FakeFeatureFlagService(),
+            notificationDataToEventMapper = NotificationDataToEventMapper(
+                context = context,
+                notificationMediaRepoFactory = notificationMediaRepoFactory,
+                stringProvider = AndroidStringProvider(context.resources),
+                callNotificationEventResolver = callNotificationEventResolver,
+                fallbackNotificationFactory = FallbackNotificationFactory(
+                    clock = FakeSystemClock(),
+                ),
+                permalinkParser = FakePermalinkParser(),
+            ),
         )
     }
 }

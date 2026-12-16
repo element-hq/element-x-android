@@ -17,10 +17,12 @@ import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.matrix.api.core.ThreadId
 import io.element.android.libraries.push.impl.notifications.factories.NotificationAccountParams
 import io.element.android.libraries.push.impl.notifications.factories.NotificationCreator
+import io.element.android.libraries.push.impl.notifications.factories.displayedMessageEventIds
 import io.element.android.libraries.push.impl.notifications.model.FallbackNotifiableEvent
 import io.element.android.libraries.push.impl.notifications.model.InviteNotifiableEvent
 import io.element.android.libraries.push.impl.notifications.model.NotifiableMessageEvent
 import io.element.android.libraries.push.impl.notifications.model.SimpleNotifiableEvent
+import timber.log.Timber
 
 interface NotificationDataFactory {
     suspend fun toNotifications(
@@ -72,15 +74,21 @@ class DefaultNotificationDataFactory(
     ): List<RoomNotification> {
         val messagesToDisplay = messages.filterNot { it.canNotBeDisplayed() }
             .groupBy { it.roomId }
-        return messagesToDisplay.flatMap { (roomId, events) ->
-            val eventsByThreadId = events.groupBy { it.threadId }
-            eventsByThreadId.map { (threadId, events) ->
+        return messagesToDisplay.flatMap { (roomId, roomEvents) ->
+            val eventsByThreadId = roomEvents.groupBy { it.threadId }
+            eventsByThreadId.mapNotNull { (threadId, threadEvents) ->
+                val existingNotification = getExistingNotificationForMessages(notificationAccountParams.user.userId, roomId, threadId)
+                val events = threadEvents.withoutEditsOfNotDisplayedMessages(existingNotification)
+                if (events.isEmpty()) {
+                    // Only edits of messages which are not displayed, there is nothing to render
+                    return@mapNotNull null
+                }
                 val notification = roomGroupMessageCreator.createRoomMessage(
                     events = events,
                     roomId = roomId,
                     threadId = threadId,
                     imageLoader = imageLoader,
-                    existingNotification = getExistingNotificationForMessages(notificationAccountParams.user.userId, roomId, threadId),
+                    existingNotification = existingNotification,
                     notificationAccountParams = notificationAccountParams,
                 )
                 RoomNotification(
@@ -96,6 +104,21 @@ class DefaultNotificationDataFactory(
     }
 
     private fun NotifiableMessageEvent.canNotBeDisplayed() = isRedacted
+
+    /**
+     * An edit can only replace a message of the notification: remove the edits of messages which are neither displayed
+     * in [existingNotification] nor part of these events, else they would render a notification without any message.
+     */
+    private fun List<NotifiableMessageEvent>.withoutEditsOfNotDisplayedMessages(existingNotification: Notification?): List<NotifiableMessageEvent> {
+        val editableEventIds = existingNotification?.displayedMessageEventIds().orEmpty() +
+            filter { it.editedEventId == null }.map { it.eventId.value }
+        return filter { event ->
+            val editedEventId = event.editedEventId ?: return@filter true
+            (editedEventId.value in editableEventIds).also { isEditable ->
+                if (!isEditable) Timber.d("Ignoring edit ${event.eventId} of not displayed event $editedEventId")
+            }
+        }
+    }
 
     private fun getExistingNotificationForMessages(sessionId: SessionId, roomId: RoomId, threadId: ThreadId?): Notification? {
         return activeNotificationsProvider.getMessageNotificationsForRoom(sessionId, roomId, threadId).firstOrNull()?.notification

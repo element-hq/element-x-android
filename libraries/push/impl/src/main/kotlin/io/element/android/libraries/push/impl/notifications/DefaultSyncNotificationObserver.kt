@@ -43,7 +43,12 @@ class DefaultSyncNotificationObserver(
     override suspend fun onSyncNotification(sessionId: SessionId, notificationData: List<NotificationData>) {
         val pushProvider = pushProvider.getCurrentPushProvider(sessionId)
 
-        if (pushProvider != "BackgroundSync") return
+        if (pushProvider != "BackgroundSync") {
+            // The other events of this session are received through its push provider: only use the sync to apply the edits
+            // to the messages already displayed, the edits of messages which are not displayed are ignored when rendering.
+            applyEditsToExistingNotifications(notificationData.filter { it.replacesEvent != null })
+            return
+        }
 
         val client = matrixClientProvider.getOrRestore(sessionId).getOrNull() ?: return
         val isThreadsEnabled = featureFlagService.isFeatureEnabled(FeatureFlags.Threads)
@@ -77,6 +82,20 @@ class DefaultSyncNotificationObserver(
         val ids = notifiableEvents.joinToString(", ") { it.eventId.value }
         Timber.d("onSyncNotification: sessionId=$sessionId, notifiableEvents=[$ids]")
         onNotifiableEventReceived.onNotifiableEventsReceived(notifiableEvents)
+    }
+
+    private suspend fun applyEditsToExistingNotifications(editedEvents: List<NotificationData>) {
+        if (editedEvents.isEmpty()) return
+
+        val client = matrixClientProvider.getOrRestore(editedEvents.first().sessionId).getOrNull() ?: return
+        val isThreadsEnabled = featureFlagService.isFeatureEnabled(FeatureFlags.Threads)
+
+        for (editedEvent in editedEvents) {
+            val resolvedEditedEvent = notificationDataToEventMapper.map(editedEvent, client, isThreadsEnabled).getOrNull()
+            if (resolvedEditedEvent is ResolvedPushEvent.Event) {
+                onNotifiableEventReceived.onNotifiableEventsReceived(listOf(resolvedEditedEvent.notifiableEvent))
+            }
+        }
     }
 
     private suspend fun handleRingingCallEvent(notifiableEvent: NotifiableRingingCallEvent) {

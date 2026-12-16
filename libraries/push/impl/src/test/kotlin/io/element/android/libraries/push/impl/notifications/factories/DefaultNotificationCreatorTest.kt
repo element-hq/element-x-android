@@ -19,6 +19,7 @@ import io.element.android.features.enterprise.api.EnterpriseService
 import io.element.android.features.enterprise.test.FakeEnterpriseService
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.core.meta.BuildMeta
+import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.matrix.test.AN_EVENT_ID
 import io.element.android.libraries.matrix.test.AN_EVENT_ID_2
@@ -438,6 +439,65 @@ class DefaultNotificationCreatorTest : RobolectricTest() {
     }
 
     @Test
+    fun `test createMessagesListNotification applies successive edits to a displayed message`() = runTest {
+        val sut = createNotificationCreator()
+        val original = aNotifiableMessageEvent(eventId = AN_EVENT_ID, body = "A message")
+        val existingNotification = sut.createRoomNotification(events = listOf(original))
+        val firstEdit = sut.createRoomNotification(
+            events = listOf(anEdit(of = original, eventId = AN_EVENT_ID_2, body = "An edited message")),
+            existingNotification = existingNotification,
+        )
+        assertThat(firstEdit.messageTexts()).containsExactly("An edited message")
+        // The edited message keeps the id of the original event, so it can be edited again
+        val secondEdit = sut.createRoomNotification(
+            events = listOf(anEdit(of = original, eventId = EventId("\$anotherEdit"), body = "Edited twice")),
+            existingNotification = firstEdit,
+        )
+        assertThat(secondEdit.messageTexts()).containsExactly("Edited twice")
+        // And the original event is not added again
+        val originalAgain = sut.createRoomNotification(events = listOf(original), existingNotification = secondEdit)
+        assertThat(originalAgain.messageTexts()).containsExactly("Edited twice")
+    }
+
+    @Test
+    fun `test createMessagesListNotification applies an edit received with its original event`() = runTest {
+        val sut = createNotificationCreator()
+        val original = aNotifiableMessageEvent(eventId = AN_EVENT_ID, body = "A message")
+        val result = sut.createRoomNotification(
+            events = listOf(original, anEdit(of = original, eventId = AN_EVENT_ID_2, body = "An edited message")),
+        )
+        assertThat(result.messageTexts()).containsExactly("An edited message")
+    }
+
+    @Test
+    fun `test createMessagesListNotification ignores an edit of a message which is not displayed`() = runTest {
+        val sut = createNotificationCreator()
+        val existingNotification = sut.createRoomNotification(events = listOf(aNotifiableMessageEvent(eventId = AN_EVENT_ID, body = "A message")))
+        val result = sut.createRoomNotification(
+            events = listOf(anEdit(of = aNotifiableMessageEvent(eventId = EventId("\$notDisplayed")), eventId = AN_EVENT_ID_2, body = "Edited")),
+            existingNotification = existingNotification,
+        )
+        assertThat(result.messageTexts()).containsExactly("A message")
+    }
+
+    @Test
+    fun `test createMessagesListNotification edits the caption of a displayed image and keeps the image`() = runTest {
+        val sut = createNotificationCreator()
+        val original = aNotifiableMessageEvent(eventId = AN_EVENT_ID, body = "A caption").copy(
+            imageUriString = "aUri",
+            imageMimeType = "image/jpeg",
+        )
+        val existingNotification = sut.createRoomNotification(events = listOf(original))
+        val result = sut.createRoomNotification(
+            events = listOf(anEdit(of = original, eventId = AN_EVENT_ID_2, body = "An edited caption")),
+            existingNotification = existingNotification,
+        )
+        assertThat(result.messageTexts()).containsExactly("test", "An edited caption").inOrder()
+        val messages = checkNotNull(NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(result)).messages
+        assertThat(messages.first().dataUri).isNotNull()
+    }
+
+    @Test
     fun `test createMessagesListNotification for a room not joined by another account is a conversation without account info`() = runTest {
         val sut = createNotificationCreator()
         val result = sut.createRoomNotification(
@@ -513,6 +573,14 @@ class DefaultNotificationCreatorTest : RobolectricTest() {
         existingNotification = existingNotification,
         imageLoader = FakeImageLoader(),
         events = events,
+    )
+
+    private fun anEdit(of: NotifiableMessageEvent, eventId: EventId, body: String) = of.copy(
+        eventId = eventId,
+        editedEventId = of.eventId,
+        body = body,
+        imageUriString = null,
+        imageMimeType = null,
     )
 
     private fun Notification.conversationTitle(): String? =
