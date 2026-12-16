@@ -8,12 +8,14 @@
 
 package io.element.android.features.licenses.impl.list
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Immutable
 import io.element.android.features.licenses.impl.model.DependencyLicenseItem
 import io.element.android.libraries.architecture.AsyncData
 import kotlinx.collections.immutable.ImmutableList
 
+@Immutable
 data class DependencyLicensesListState(
     val licenses: AsyncData<ImmutableList<DependencyLicenseItem>>,
-    val filter: String,
-    val eventSink: (DependencyLicensesListEvent) -> Unit,
+    val filter: TextFieldState,
 )

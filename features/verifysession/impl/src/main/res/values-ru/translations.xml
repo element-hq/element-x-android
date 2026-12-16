@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="screen_identity_confirmation_cannot_confirm">"Не можете подтвердить?"</string>
+  <string name="screen_identity_confirmation_sign_out">"Выйти"</string>
   <string name="screen_identity_confirmation_subtitle">"Выберите способ подтверждения для настройки защищенного обмена сообщениями."</string>
   <string name="screen_identity_confirmation_title">"Подтвердите личность"</string>
   <string name="screen_identity_confirmation_use_another_device">"Использовать другое устройство"</string>
@@ -32,6 +33,7 @@
   <string name="screen_session_verification_use_another_device_title">"Откройте приложение на другом проверенном устройстве"</string>
   <string name="screen_session_verification_user_initiator_subtitle">"Для дополнительной безопасности проверьте этого пользователя, сравнив набор эмодзи на ваших устройствах. Сделайте это, используя надежный способ коммуникации."</string>
   <string name="screen_session_verification_user_initiator_title">"Проверить этого пользователя?"</string>
+  <string name="screen_session_verification_user_requesting_verification">"Пользователь запрашивает подтверждение:"</string>
   <string name="screen_session_verification_user_responder_subtitle">"Для дополнительной безопасности пользователь хочет проверить вашу личность. Вам будет показан набор эмодзи для сравнения."</string>
   <string name="screen_session_verification_waiting_another_device_title">"Начать проверку на другом устройстве"</string>
   <string name="screen_session_verification_waiting_other_device_title">"Начать проверку на другом устройстве"</string>

@@ -34,6 +34,7 @@
   <string name="a11y_jump_to_bottom">"一番下へ"</string>
   <string name="a11y_jump_to_unread">"未読に移動"</string>
   <string name="a11y_jump_to_unread_messages">"最初の未読のメッセージに移動"</string>
+  <string name="a11y_link">"リンク"</string>
   <string name="a11y_move_the_map_to_my_location">"現在地に移動"</string>
   <string name="a11y_notifications_mentions_only">"メンションのみ"</string>
   <string name="a11y_notifications_muted">"ミュート有効"</string>
@@ -64,6 +65,7 @@
   <string name="a11y_remove_reaction_with">"%1$s リアクションを削除"</string>
   <string name="a11y_room_avatar">"ルームのアバター"</string>
   <string name="a11y_send_files">"ファイルを送信"</string>
+  <string name="a11y_send_sticker">"ステッカーを送信: %1$s"</string>
   <string name="a11y_sender_location">"送信者の位置情報"</string>
   <string name="a11y_sent_by_sender_at_date">"%2$s に %1$s が送信"</string>
   <string name="a11y_session_verification_time_limited_action_required">"1分以内に検証を完了してください"</string>
@@ -77,6 +79,7 @@
   <string name="a11y_status">"ステータス"</string>
   <string name="a11y_thread_in_room">"%1$s のスレッド"</string>
   <string name="a11y_threads_in_room">"%1$s のスレッド"</string>
+  <string name="a11y_timeline_jumped_to_bottom">"最新のメッセージに移動"</string>
   <string name="a11y_tombstoned_room">"埋没したルーム"</string>
   <string name="a11y_user_avatar">"ユーザーのアバター"</string>
   <string name="a11y_user_menu">"ユーザーメニュー"</string>
@@ -207,6 +210,7 @@
   <string name="action_tap_for_options">"タップしてオプションを表示"</string>
   <string name="action_translate">"翻訳"</string>
   <string name="action_try_again">"もう一度やり直してください"</string>
+  <string name="action_undo">"元に戻す"</string>
   <string name="action_unpin">"ピン留めを解除"</string>
   <string name="action_video_call">"ビデオ通話"</string>
   <string name="action_view">"表示"</string>
@@ -275,6 +279,7 @@
   <string name="common_file_deleted">"ファイルを削除しました"</string>
   <string name="common_file_saved">"ファイルを保存しました"</string>
   <string name="common_file_saved_on_disk_android">"ファイルはダウンロードに保存されました"</string>
+  <string name="common_forever">"永遠に"</string>
   <string name="common_forward_message">"メッセージを転送"</string>
   <string name="common_forward_to">"転送先"</string>
   <string name="common_frequently_used">"頻繁に使用"</string>
@@ -295,6 +300,7 @@
   <string name="common_leaving_room">"ルームを退出しています"</string>
   <string name="common_leaving_space">"スペースを退出しています"</string>
   <string name="common_line_copied_to_clipboard">"行をクリップボードにコピーしました"</string>
+  <string name="common_link">"リンク"</string>
   <string name="common_link_copied_to_clipboard">"リンクをクリップボードにコピーしました"</string>
   <string name="common_link_new_device">"新しい端末から接続"</string>
   <string name="common_live_location">"ライブ位置情報"</string>
@@ -411,6 +417,7 @@
   <string name="common_spoiler">"ネタバレ"</string>
   <string name="common_starting_chat">"チャットを開始しています…"</string>
   <string name="common_sticker">"ステッカー"</string>
+  <string name="common_stickers">"ステッカー"</string>
   <string name="common_success">"成功"</string>
   <string name="common_suggested">"推奨される"</string>
   <string name="common_suggestions">"提案"</string>
@@ -480,6 +487,9 @@
   <string name="screen_room_error_failed_retrieving_user_details">"ユーザーの詳細を取得できませんでした"</string>
   <string name="screen_room_grouped_state_events_expand">"展開"</string>
   <string name="screen_room_grouped_state_events_reduce">"縮小"</string>
+  <string name="screen_room_image_packs_title">"絵文字とステッカー"</string>
+  <string name="screen_room_image_packs_usage_emoji">"絵文字"</string>
+  <string name="screen_room_image_packs_usage_stickers">"ステッカー"</string>
   <string name="screen_room_live_location_banner">"ライブ位置情報を共有中"</string>
   <string name="screen_room_title">"チャット"</string>
   <string name="screen_space_list_parent_space">"%1$s スペース"</string>

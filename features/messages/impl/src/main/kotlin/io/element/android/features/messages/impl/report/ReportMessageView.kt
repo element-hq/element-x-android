@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
@@ -81,10 +82,9 @@ fun ReportMessageView(
             Spacer(modifier = Modifier.height(20.dp))
 
             TextField(
-                value = state.reason,
-                onValueChange = { state.eventSink(ReportMessageEvent.UpdateReason(it)) },
+                state = state.reason,
                 placeholder = stringResource(R.string.screen_report_content_hint),
-                minLines = 3,
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
                 enabled = !isSending,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -119,7 +119,7 @@ fun ReportMessageView(
 
             Button(
                 text = stringResource(CommonStrings.action_send),
-                enabled = state.reason.isNotBlank() && !isSending,
+                enabled = state.reason.text.isNotBlank() && !isSending,
                 showProgress = isSending,
                 onClick = {
                     focusManager.clearFocus(force = true)

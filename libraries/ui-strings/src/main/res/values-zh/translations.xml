@@ -34,6 +34,7 @@
   <string name="a11y_jump_to_bottom">"跳转到底部"</string>
   <string name="a11y_jump_to_unread">"跳转到未读"</string>
   <string name="a11y_jump_to_unread_messages">"跳转到首条未读消息"</string>
+  <string name="a11y_link">"链接"</string>
   <string name="a11y_move_the_map_to_my_location">"将地图移动到我的位置"</string>
   <string name="a11y_notifications_mentions_only">"仅提及"</string>
   <string name="a11y_notifications_muted">"通知已关闭"</string>
@@ -64,6 +65,7 @@
   <string name="a11y_remove_reaction_with">"移除反应：%1$s"</string>
   <string name="a11y_room_avatar">"房间头像"</string>
   <string name="a11y_send_files">"发送文件"</string>
+  <string name="a11y_send_sticker">"发送贴纸：%1$s"</string>
   <string name="a11y_sender_location">"发送方位置"</string>
   <string name="a11y_sent_by_sender_at_date">"由 %1$s 发送于 %2$s"</string>
   <string name="a11y_session_verification_time_limited_action_required">"请求的操作有时间限制，你有 1 分钟的时间来验证"</string>
@@ -77,6 +79,7 @@
   <string name="a11y_status">"状态"</string>
   <string name="a11y_thread_in_room">"位于 %1$s 中的消息列"</string>
   <string name="a11y_threads_in_room">"位于 %1$s 中的消息列"</string>
+  <string name="a11y_timeline_jumped_to_bottom">"已跳转到最新消息"</string>
   <string name="a11y_tombstoned_room">"已封存的房间"</string>
   <string name="a11y_user_avatar">"用户头像"</string>
   <string name="a11y_user_menu">"用户菜单"</string>
@@ -207,6 +210,7 @@
   <string name="action_tap_for_options">"点按查看选项"</string>
   <string name="action_translate">"翻译"</string>
   <string name="action_try_again">"重试"</string>
+  <string name="action_undo">"撤销"</string>
   <string name="action_unpin">"取消置顶"</string>
   <string name="action_video_call">"视频通话"</string>
   <string name="action_view">"查看"</string>
@@ -295,6 +299,7 @@
   <string name="common_leaving_room">"正在离开房间"</string>
   <string name="common_leaving_space">"正在离开空间"</string>
   <string name="common_line_copied_to_clipboard">"链接已复制到剪贴板"</string>
+  <string name="common_link">"链接"</string>
   <string name="common_link_copied_to_clipboard">"链接已复制到剪贴板"</string>
   <string name="common_link_new_device">"关联新设备"</string>
   <string name="common_live_location">"实时位置"</string>
@@ -411,6 +416,7 @@
   <string name="common_spoiler">"剧透"</string>
   <string name="common_starting_chat">"开始聊天…"</string>
   <string name="common_sticker">"贴纸"</string>
+  <string name="common_stickers">"贴纸"</string>
   <string name="common_success">"成功"</string>
   <string name="common_suggested">"建议"</string>
   <string name="common_suggestions">"建议"</string>
@@ -480,7 +486,7 @@
   <string name="screen_room_error_failed_retrieving_user_details">"无法获取用户信息"</string>
   <string name="screen_room_grouped_state_events_expand">"展开"</string>
   <string name="screen_room_grouped_state_events_reduce">"折叠"</string>
-  <string name="screen_room_image_packs_title">"Emoji 与 贴纸"</string>
+  <string name="screen_room_image_packs_title">"Emoji 与贴纸"</string>
   <string name="screen_room_image_packs_usage_emoji">"Emoji"</string>
   <string name="screen_room_image_packs_usage_stickers">"贴纸"</string>
   <string name="screen_room_live_location_banner">"正在共享实时位置"</string>

@@ -19,7 +19,7 @@
   <string name="screen_session_verification_device_verified">"Gerät verifiziert"</string>
   <string name="screen_session_verification_enter_recovery_key">"Wiederherstellungsschlüssel eingeben"</string>
   <string name="screen_session_verification_failed_subtitle">"Entweder ist die Anfrage abgelaufen, oder die Anfrage wurde abgelehnt, oder es gab eine Unstimmigkeit bei der Überprüfung."</string>
-  <string name="screen_session_verification_positive_button_verifying_ongoing">"Warten auf eine Übereinstimmung"</string>
+  <string name="screen_session_verification_positive_button_verifying_ongoing">"Warten auf eine Übereinstimmung …"</string>
   <string name="screen_session_verification_ready_subtitle">"Vergleiche eine spezielle Reihe von Emojis."</string>
   <string name="screen_session_verification_request_details_timestamp">"Angemeldet"</string>
   <string name="screen_session_verification_request_failure_subtitle">"Entweder ist die Anfrage abgelaufen, oder die Anfrage wurde abgelehnt, oder es gab eine Unstimmigkeit bei der Überprüfung."</string>

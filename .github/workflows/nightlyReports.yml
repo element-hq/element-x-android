@@ -11,7 +11,7 @@ permissions: {}
 # Enrich gradle.properties for CI/CD
 env:
   GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8 -XX:+HeapDumpOnOutOfMemoryError -XX:+UseG1GC -Dkotlin.daemon.jvm.options=-Xmx4g
-  CI_GRADLE_ARG_PROPERTIES: --stacktrace --no-configuration-cache
+  CI_GRADLE_ARG_PROPERTIES: --stacktrace
 
 jobs:
   nightlyReports:
@@ -59,7 +59,8 @@ jobs:
       - name: Setup build environment
         uses: $/.github/actions/setup-build
       - name: Dependency analysis
-        run: ./gradlew dependencyCheckAnalyze $CI_GRADLE_ARG_PROPERTIES
+        # The OWASP dependency check plugin does not support the configuration cache, which project isolation requires.
+        run: ./gradlew dependencyCheckAnalyze $CI_GRADLE_ARG_PROPERTIES --no-configuration-cache -Dorg.gradle.unsafe.isolated-projects=false
       - name: Upload dependency analysis
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -52,6 +52,7 @@
   <string name="screen_labs_header_description">"Δοκιμάστε τις τελευταίες μας ιδέες που βρίσκονται σε φάση ανάπτυξης. Αυτές οι λειτουργίες δεν είναι τελικές, ενδέχεται να είναι ασταθείς ή να αλλάξουν."</string>
   <string name="screen_labs_header_title">"Έχετε διάθεση για πειραματισμούς;"</string>
   <string name="screen_labs_title">"Εργαστήρια"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Προσκλήσεις"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Πρόσθετες ρυθμίσεις"</string>
   <string name="screen_notification_settings_call_ringtone_label">"Ήχος κλήσης"</string>
   <string name="screen_notification_settings_calls_label">"Κλήσεις ήχου και βίντεο"</string>

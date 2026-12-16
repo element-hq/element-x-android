@@ -11,5 +11,4 @@ package io.element.android.features.securityandprivacy.impl.editroomaddress
 sealed interface EditRoomAddressEvent {
     data object Save : EditRoomAddressEvent
     data object DismissError : EditRoomAddressEvent
-    data class RoomAddressChanged(val roomAddress: String) : EditRoomAddressEvent
 }

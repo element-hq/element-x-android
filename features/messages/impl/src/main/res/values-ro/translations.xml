@@ -46,6 +46,12 @@ Sigur doriți să continuați?"</string>
   </plurals>
   <string name="screen_image_edition_title">"Editați poza"</string>
   <string name="screen_media_upload_preview_a11y_draw">"Desen"</string>
+  <string name="screen_media_upload_preview_a11y_markup_blur">"Blur"</string>
+  <string name="screen_media_upload_preview_a11y_markup_color">"Alegeți o culoare"</string>
+  <string name="screen_media_upload_preview_a11y_markup_open">"Desenați pe imagine"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_regular">"Stilou normal"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thick">"Stilou gros"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thin">"Stilou subțire"</string>
   <string name="screen_media_upload_preview_caption_warning">"Este posibil ca descrierile să nu fie vizibile pentru persoanele care folosesc aplicații mai vechi."</string>
   <string name="screen_media_upload_preview_change_video_quality_prompt">"Atingeți pentru a modifica calitatea încărcării videoclipului"</string>
   <string name="screen_media_upload_preview_error_could_not_be_uploaded">"Fișierul nu a putut fi încărcat."</string>
@@ -168,6 +174,10 @@ Sigur doriți să continuați?"</string>
   <string name="screen_timeline_item_menu_send_failure_changed_identity">"Mesajul nu a fost trimis deoarece identitatea digitală verificată a lui %1$s a fost resetată."</string>
   <string name="screen_timeline_item_menu_send_failure_unsigned_device">"Mesajul nu a fost trimis deoarece %1$s nu și-a verificat toate dispozitivele."</string>
   <string name="screen_timeline_item_menu_send_failure_you_unsigned_device">"Mesajul nu a fost trimis deoarece nu ați verificat unul sau mai multe dispozitive."</string>
+  <string name="screen_timeline_sample_answer">"Asta pentru că am mâncat unul 🍪"</string>
+  <string name="screen_timeline_sample_question">"Am copt o duzină de fursecuri, dar sunt doar 11 aici 👀"</string>
+  <string name="screen_timeline_sample_recipient">"Sally"</string>
+  <string name="screen_timeline_sample_sender">"Bob"</string>
   <string name="timeline_decryption_failure_historical_event_no_key_backup">"Mesajele anterioare nu sunt disponibile pe acest dispozitiv."</string>
   <string name="timeline_decryption_failure_historical_event_unverified_device">"Trebuie să verificați acest dispozitiv pentru a avea acces la mesajele anterioare."</string>
   <string name="timeline_decryption_failure_historical_event_user_not_joined">"Nu aveți acces la acest mesaj"</string>

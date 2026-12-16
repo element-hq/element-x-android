@@ -61,7 +61,7 @@ class MediaViewerNode(
     private val sessionId: SessionId,
     private val enterpriseService: EnterpriseService,
     contentScannerService: ContentScannerService,
-    private val contentValidationCache: EventContentValidationCache,
+    contentValidationCache: EventContentValidationCache,
 ) : Node(buildContext, plugins = plugins),
     MediaViewerNavigator {
     private val callback: MediaViewerEntryPoint.Callback = callback()
@@ -81,7 +81,7 @@ class MediaViewerNode(
 
     private val mediaGallerySource = when (inputs) {
         is MediaViewerEntryPoint.Params.Avatar ->
-            SingleMediaGalleryDataSource.createFrom(inputs, contentValidationCache)
+            SingleMediaGalleryDataSource.createFrom(inputs)
         is MediaViewerEntryPoint.Params.EventGallery ->
             GalleryMediaGalleryDataSource.createFrom(
                 eventId = inputs.eventId,

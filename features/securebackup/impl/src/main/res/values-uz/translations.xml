@@ -26,7 +26,7 @@
   <string name="screen_encryption_reset_bullet_3">"Barcha mavjud qurilma va kontaktlarni qayta tasdiqlashingiz kerak boʻladi"</string>
   <string name="screen_encryption_reset_footer">"Agar boshqa tasdiqlangan qurilmaga kira olmasangiz va zaxira kalitingiz bo‘lmasa, raqamli identifikatoringizni asliga qaytaring."</string>
   <string name="screen_encryption_reset_title">"Tasdiqlay olmayapsizmi? Raqamli identifikatoringizni asliga qaytarishingiz kerak."</string>
-  <string name="screen_key_backup_disable_confirmation_action_turn_off">"O\'chirish"</string>
+  <string name="screen_key_backup_disable_confirmation_action_turn_off">"Oʻchirish"</string>
   <string name="screen_key_backup_disable_confirmation_description">"Agar barcha qurilmalaringizni olib tashlasangiz, shifrlangan chat tarixingizni yo‘qotasiz va raqamli identifikatoringizni asliga qaytarishingiz kerak bo‘ladi."</string>
   <string name="screen_key_backup_disable_confirmation_title">"Kalitlar omborini o‘chirib tashlashni xohlaysizmi?"</string>
   <string name="screen_key_backup_disable_description">"Kalit xotirasini o‘chirish raqamli identifikatsiya va xabar kalitlaringizni serverdan olib tashlaydi hamda quyidagi xavfsizlik funksiyalarini faolsizlantiradi:"</string>

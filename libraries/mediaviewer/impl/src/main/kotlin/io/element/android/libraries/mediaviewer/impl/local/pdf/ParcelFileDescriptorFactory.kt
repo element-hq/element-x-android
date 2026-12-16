@@ -19,7 +19,7 @@ class ParcelFileDescriptorFactory(private val context: Context) {
         when (model) {
             is File -> ParcelFileDescriptor.open(model, ParcelFileDescriptor.MODE_READ_ONLY)
             is Uri -> checkNotNull(context.contentResolver.openFileDescriptor(model, "r"))
-            else -> error(RuntimeException("Can't handle this model"))
+            else -> error("Can't handle this model")
         }
     }
 }

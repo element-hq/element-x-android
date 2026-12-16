@@ -2,4 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="screen_room_select_error_cannot_load_rooms">"无法加载与此账户关联的房间列表。"</string>
   <string name="screen_room_select_search_placeholder">"搜索聊天…"</string>
+  <plurals name="screen_room_select_sent_toast">
+    <item quantity="other">"已发送到 %1$d 个聊天"</item>
+  </plurals>
 </resources>

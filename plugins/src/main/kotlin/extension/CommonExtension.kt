@@ -21,6 +21,7 @@ import java.io.File
 
 fun ApplicationExtension.androidAppConfig(project: Project) {
     compileSdk = Versions.COMPILE_SDK
+    compileSdkMinor = Versions.COMPILE_SDK_MINOR
 
     defaultConfig { defaultApplicationConfig(this, project) }
     compileOptions(::defaultCompileOptions)
@@ -33,6 +34,7 @@ fun ApplicationExtension.androidAppConfig(project: Project) {
 
 fun LibraryExtension.androidLibraryConfig(project: Project) {
     compileSdk = Versions.COMPILE_SDK
+    compileSdkMinor = Versions.COMPILE_SDK_MINOR
 
     defaultConfig { defaultLibraryConfig(this, project) }
     compileOptions(::defaultCompileOptions)

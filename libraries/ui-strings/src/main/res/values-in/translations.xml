@@ -48,7 +48,7 @@
   <string name="a11y_pinned_location">"Lokasi yang ditandai"</string>
   <string name="a11y_play">"Putar"</string>
   <string name="a11y_playback_speed">"Kecepatan pemutaran"</string>
-  <string name="a11y_poll">"Jajak pendapat"</string>
+  <string name="a11y_poll">"Pemungutan suara"</string>
   <string name="a11y_poll_end">"Jajak pendapat berakhir"</string>
   <string name="a11y_position">"Posisi: %1$s"</string>
   <string name="a11y_qr_code">"Kode QR"</string>
@@ -338,7 +338,7 @@ Alasan: %1$s."</string>
   <string name="common_please_wait">"Mohon tunggu…"</string>
   <string name="common_poll_end_confirmation">"Apakah Anda yakin ingin mengakhiri jajak pendapat ini?"</string>
   <string name="common_poll_summary">"Jajak pendapat: %1$s"</string>
-  <string name="common_poll_summary_prefix">"Polling"</string>
+  <string name="common_poll_summary_prefix">"Pemungutan suara"</string>
   <string name="common_poll_total_votes">"Total suara: %1$s"</string>
   <string name="common_poll_undisclosed_text">"Hasil akan terlihat setelah jajak pendapat berakhir."</string>
   <plurals name="common_poll_votes_count">

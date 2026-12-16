@@ -16,6 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.matrix.ui.room.address.RoomAddressValidity
 import io.element.android.libraries.testtags.TestTags
@@ -60,8 +61,8 @@ class EditRoomAddressViewTest : RobolectricTest() {
     }
 
     @Test
-    fun `text changes on text field emits the expected event`() = runAndroidComposeUiTest {
-        val recorder = EventsRecorder<EditRoomAddressEvent>()
+    fun `text changes on text field updates the state`() = runAndroidComposeUiTest {
+        val recorder = EventsRecorder<EditRoomAddressEvent>(expectEvents = false)
         val state = anEditRoomAddressState(
             roomAddress = "",
             eventSink = recorder
@@ -69,7 +70,7 @@ class EditRoomAddressViewTest : RobolectricTest() {
         setEditRoomAddressView(state)
 
         onNodeWithTag(TestTags.roomAddressField.value).performTextInput("alias")
-        recorder.assertSingle(EditRoomAddressEvent.RoomAddressChanged("alias"))
+        assertThat(state.roomAddress.text.toString()).isEqualTo("alias")
     }
 
     @Test

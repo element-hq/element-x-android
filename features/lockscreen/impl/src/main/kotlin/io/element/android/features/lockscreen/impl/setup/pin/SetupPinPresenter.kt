@@ -8,6 +8,8 @@
 
 package io.element.android.features.lockscreen.impl.setup.pin
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,12 +40,11 @@ class SetupPinPresenter(
 ) : Presenter<SetupPinState> {
     @Composable
     override fun present(): SetupPinState {
-        var choosePinEntry by remember {
-            mutableStateOf(PinEntry.createEmpty(lockScreenConfig.pinSize))
-        }
-        var confirmPinEntry by remember {
-            mutableStateOf(PinEntry.createEmpty(lockScreenConfig.pinSize))
-        }
+        // Note: do not use rememberTextFieldState, we do not want the PIN to be saved in the instance state.
+        val choosePinTextFieldState = remember { TextFieldState() }
+        val confirmPinTextFieldState = remember { TextFieldState() }
+        val choosePinEntry = PinEntry.createEmpty(lockScreenConfig.pinSize).fillWith(choosePinTextFieldState.text.toString())
+        val confirmPinEntry = PinEntry.createEmpty(lockScreenConfig.pinSize).fillWith(confirmPinTextFieldState.text.toString())
         var isConfirmationStep by remember {
             mutableStateOf(false)
         }
@@ -76,22 +77,14 @@ class SetupPinPresenter(
 
         fun handleEvent(event: SetupPinEvent) {
             when (event) {
-                is SetupPinEvent.OnPinEntryChanged -> {
-                    // Use the fromConfirmationStep flag from ui to avoid race condition.
-                    if (event.fromConfirmationStep) {
-                        confirmPinEntry = confirmPinEntry.fillWith(event.entryAsText)
-                    } else {
-                        choosePinEntry = choosePinEntry.fillWith(event.entryAsText)
-                    }
-                }
                 SetupPinEvent.ClearFailure -> {
                     when (setupPinFailure) {
                         is SetupPinFailure.PinsDoNotMatch -> {
-                            choosePinEntry = choosePinEntry.clear()
-                            confirmPinEntry = confirmPinEntry.clear()
+                            choosePinTextFieldState.clearText()
+                            confirmPinTextFieldState.clearText()
                         }
                         is SetupPinFailure.ForbiddenPin -> {
-                            choosePinEntry = choosePinEntry.clear()
+                            choosePinTextFieldState.clearText()
                         }
                         null -> Unit
                     }
@@ -102,6 +95,8 @@ class SetupPinPresenter(
         }
 
         return SetupPinState(
+            choosePinTextFieldState = choosePinTextFieldState,
+            confirmPinTextFieldState = confirmPinTextFieldState,
             choosePinEntry = choosePinEntry,
             confirmPinEntry = confirmPinEntry,
             isConfirmationStep = isConfirmationStep,

@@ -16,7 +16,11 @@ jobs:
     # Skip in forks
     if: github.repository == 'element-hq/element-x-android'
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The screenshots are stored with Git LFS. Paparazzi compares the new screenshots with the existing ones
+      # (see `app.cash.paparazzi.overwriteOnMaxPercentDifference`), and generateAllScreenshots.py compares the
+      # translated screenshots with the English ones, so the real images are needed, not the LFS pointers.
+      - name: ⏬ Checkout with LFS
+        uses: nschloe/action-cached-lfs-checkout@385a8ecc719e50b8c71af6ab01a624b486b7c3bc # v1.2.5
         with:
           persist-credentials: false
       - name: Setup build environment

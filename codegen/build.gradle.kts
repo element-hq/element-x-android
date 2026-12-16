@@ -7,6 +7,7 @@
  */
 
 plugins {
+    id("io.element.android-common")
     alias(libs.plugins.kotlin.jvm)
 }
 

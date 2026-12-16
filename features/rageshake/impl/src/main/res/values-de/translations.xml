@@ -5,9 +5,9 @@
   <string name="screen_bug_report_contact_me_title">"Kontaktiere mich"</string>
   <string name="screen_bug_report_edit_screenshot">"Bildschirmfoto bearbeiten"</string>
   <string name="screen_bug_report_editor_description">"Bitte beschreibe das Problem. Was hast du getan? Was hast du erwartet, was passiert? Was ist tatsächlich passiert? Bitte gehe so detailliert wie möglich vor."</string>
-  <string name="screen_bug_report_editor_placeholder">"Beschreibe den Fehler…"</string>
+  <string name="screen_bug_report_editor_placeholder">"Beschreibe den Fehler …"</string>
   <string name="screen_bug_report_editor_supporting">"Wenn möglich, verfasse die Beschreibung bitte auf Englisch."</string>
-  <string name="screen_bug_report_error_description_too_short">"Die Beschreibung ist zu kurz. Bitte gib weitere Informationen darüber an, was passiert ist."</string>
+  <string name="screen_bug_report_error_description_too_short">"Die Beschreibung ist zu kurz. Bitte gib weitere Informationen darüber an, was passiert ist. Danke!"</string>
   <string name="screen_bug_report_github_issue_description">"Du kannst die Nummer eines zugehörigen GitHub-Issues angeben, falls vorhanden."</string>
   <string name="screen_bug_report_github_issue_label">"GitHub-Issue"</string>
   <string name="screen_bug_report_include_crash_logs">"Absturzprotokolle senden"</string>
@@ -16,7 +16,7 @@
   <string name="screen_bug_report_include_screenshot">"Bildschirmfoto senden"</string>
   <string name="screen_bug_report_logs_description">"Die Protokolle werden deiner Nachricht beigefügt, um sicherzustellen, dass alles ordnungsgemäß funktioniert. Um deine Nachricht ohne Protokolle zu senden, deaktiviere diese Einstellung."</string>
   <string name="screen_bug_report_rash_logs_alert_title">"%1$s ist bei der letzten Nutzung abgestürzt. Möchtest du einen Absturzbericht mit uns teilen?"</string>
-  <string name="screen_bug_report_send_notification_settings_description">"Wenn du Probleme mit Benachrichtigungen hast, kann das Hochladen der Einstellungen für Benachrichtigungen uns helfen, die Ursache zu finden."</string>
+  <string name="screen_bug_report_send_notification_settings_description">"Wenn du Probleme mit Benachrichtigungen hast, kann das Hochladen deiner Push-Regeln für Benachrichtigungen uns helfen, die Ursache zu finden. Beachte, dass diese Regeln private Informationen enthalten können, z. B. deinen Anzeigenamen oder Stichwörter, bei denen du benachrichtigt wirst."</string>
   <string name="screen_bug_report_send_notification_settings_title">"Einstellungen für Benachrichtigungen senden"</string>
   <string name="screen_bug_report_view_logs">"Logs ansehen"</string>
 </resources>

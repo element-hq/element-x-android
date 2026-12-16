@@ -27,7 +27,7 @@ runs:
   steps:
     - name: Free Disk Space (Ubuntu)
       if: ${{ inputs.free-disk-space == 'true' }}
-      uses: endersonmenezes/free-disk-space@24d3e2af1fe79ccdde8844605337a8835e20d012 # v4.1.0
+      uses: endersonmenezes/free-disk-space@4516616667e257a13e9a7738695253958f4bb4c6 # v4.1.1
       with:
         # Keep the tool cache, it contains the JDK used by actions/setup-java. Removing it took ~45 seconds, and the JDK then
         # had to be downloaded again.
@@ -81,7 +81,7 @@ runs:
         git submodule update --init --recursive
     - name: Use JDK 21
       if: ${{ inputs.setup-gradle == 'true' }}
-      uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
         distribution: 'temurin' # See 'Supported distributions' for available options
         java-version: '21'
@@ -90,6 +90,19 @@ runs:
       uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       with:
         cache-read-only: ${{ inputs.gradle-cache-read-only }}
+    - name: Retry rate-limited dependency downloads
+      shell: bash
+      # Maven Central answers with HTTP 429 when too many requests come from the shared IPs of the GitHub runners.
+      # Gradle retries these requests, by default only 3 times with a 1s then 2s backoff, then fails the build.
+      # Retry them up to 8 times instead, with a backoff doubling from 2s (about 4 minutes in total). These are CI only
+      # settings: GRADLE_USER_HOME/gradle.properties is not part of the repository.
+      run: |
+        GRADLE_PROPERTIES="${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
+        mkdir -p "$(dirname "$GRADLE_PROPERTIES")"
+        {
+          echo "systemProp.org.gradle.internal.repository.max.tentatives=8"
+          echo "systemProp.org.gradle.internal.repository.initial.backoff=2000"
+        } >> "$GRADLE_PROPERTIES"
     - name: Set up Python
       if: ${{ inputs.python-version != '' }}
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

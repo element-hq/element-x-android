@@ -11,6 +11,7 @@ package io.element.android.libraries.troubleshoot.impl
 import dev.zacsweers.metro.Inject
 import im.vector.app.features.analytics.plan.NotificationTroubleshoot
 import io.element.android.libraries.architecture.AsyncAction
+import io.element.android.libraries.core.log.logger.LoggerTag
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.push.api.GetCurrentPushProvider
 import io.element.android.libraries.troubleshoot.api.test.NotificationTroubleshootNavigator
@@ -22,8 +23,12 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import timber.log.Timber
+
+private val loggerTag = LoggerTag("TroubleshootTestSuite", LoggerTag.PushLoggerTag)
 
 @Inject
 class TroubleshootTestSuite(
@@ -49,15 +54,25 @@ class TroubleshootTestSuite(
         tests = notificationTroubleshootTests
             .filter { it.isRelevant(testFilterData) }
             .sortedBy { it.order }
-        tests.forEach {
+        Timber.tag(loggerTag.value).i(
+            "Start for $sessionId, current push provider: ${testFilterData.currentPushProviderName}, " +
+                "tests: ${tests.joinToString { it.logName() }}"
+        )
+        tests.forEach { test ->
             // Observe the state of the tests
-            it.state.onEach {
+            test.state.onEach {
                 emitState()
             }.launchIn(coroutineScope)
+            // Log the status changes of the tests
+            test.state
+                .distinctUntilChangedBy { it.status }
+                .onEach { state -> logState(test, state) }
+                .launchIn(coroutineScope)
         }
     }
 
     suspend fun runTestSuite(coroutineScope: CoroutineScope) {
+        Timber.tag(loggerTag.value).i("Running ${tests.size} tests")
         tests.forEach {
             it.reset()
         }
@@ -69,6 +84,9 @@ class TroubleshootTestSuite(
     suspend fun retryFailedTest(coroutineScope: CoroutineScope) {
         tests
             .filter { it.state.value.status is NotificationTroubleshootTestState.Status.Failure }
+            .also { failedTests ->
+                Timber.tag(loggerTag.value).i("Retrying failed tests: ${failedTests.joinToString { it.logName() }}")
+            }
             .forEach {
                 it.run(coroutineScope)
             }
@@ -101,8 +119,17 @@ class TroubleshootTestSuite(
         coroutineScope: CoroutineScope,
         navigator: NotificationTroubleshootNavigator,
     ) {
-        tests[testIndex].quickFix(coroutineScope, navigator)
+        val test = tests[testIndex]
+        Timber.tag(loggerTag.value).i("Quick fix started for ${test.logName()}")
+        test.quickFix(coroutineScope, navigator)
+        Timber.tag(loggerTag.value).i("Quick fix returned for ${test.logName()}, status: ${test.state.value.status}")
     }
+
+    private fun logState(test: NotificationTroubleshootTest, state: NotificationTroubleshootTestState) {
+        Timber.tag(loggerTag.value).i("${test.logName()}: ${state.status}")
+    }
+
+    private fun NotificationTroubleshootTest.logName(): String = javaClass.simpleName
 }
 
 fun List<NotificationTroubleshootTestState>.computeMainState(): AsyncAction<Unit> {

@@ -16,7 +16,6 @@
   <string name="notification_invite_body_with_sender">"%1$s te convidou para conversar"</string>
   <string name="notification_mentioned_you_body">"Mencionou você: %1$s"</string>
   <string name="notification_reaction_body">"Reagiu com %1$s"</string>
-  <string name="notification_room_action_mark_as_read">"Marcar como lida"</string>
   <string name="notification_room_action_quick_reply">"Resposta rápida"</string>
   <string name="notification_room_invite_body">"Convidou você para entrar na sala"</string>
   <string name="notification_room_invite_body_with_sender">"%1$s te convidou para entrar na sala"</string>

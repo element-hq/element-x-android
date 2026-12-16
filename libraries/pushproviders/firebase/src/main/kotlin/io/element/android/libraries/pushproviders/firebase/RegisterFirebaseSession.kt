@@ -11,12 +11,14 @@ package io.element.android.libraries.pushproviders.firebase
 import com.google.firebase.messaging.FirebaseMessaging
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import io.element.android.libraries.core.extensions.flatMap
 import io.element.android.libraries.pushproviders.firebase.util.runFirebaseTask
 import timber.log.Timber
 
 fun interface RegisterFirebaseSession {
     /**
      * Register the device to Firebase Messaging.
+     * Never throws: any error, including Google Play Services not being available, is returned as a failure.
      */
     suspend operator fun invoke(): Result<Unit>
 }
@@ -27,8 +29,9 @@ class DefaultRegisterFirebaseSession(
 ) : RegisterFirebaseSession {
     override suspend operator fun invoke(): Result<Unit> {
         // 'app should always check the device for a compatible Google Play services APK before accessing Google Play services features'
-        isPlayServiceAvailable.checkAvailableOrThrow()
-        return runFirebaseTask { FirebaseMessaging.getInstance().register() }
+        return isPlayServiceAvailable.checkAvailable()
+            .flatMap { runFirebaseTask { FirebaseMessaging.getInstance().register() } }
+            .onSuccess { Timber.i("## registerFirebaseMessaging() : done, waiting for onRegistered") }
             .onFailure { Timber.e(it, "## registerFirebaseMessaging() : failed") }
             // Change return type from Void! to Unit
             .map {}

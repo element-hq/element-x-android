@@ -67,9 +67,8 @@ private fun Content(
             .padding(top = 52.dp, bottom = 32.dp),
         state = state.recoveryKeyViewState,
         onClick = null,
-        onChange = {
-            state.eventSink.invoke(SecureBackupEnterRecoveryKeyEvent.OnRecoveryKeyChange(it))
-        },
+        recoveryKey = state.recoveryKey,
+        recoveryKeyInputTransformation = state.recoveryKeyInputTransformation,
         onSubmit = {
             state.eventSink.invoke(SecureBackupEnterRecoveryKeyEvent.Submit)
         },

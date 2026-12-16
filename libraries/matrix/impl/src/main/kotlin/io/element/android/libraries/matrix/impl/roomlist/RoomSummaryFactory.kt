@@ -54,7 +54,6 @@ class RoomSummaryFactory(
                     isOwn = event.isOwn,
                 )
                 is RustLatestEventValue.RemoteInvite -> LatestEventValue.RoomInvite(
-                    timestamp = event.timestamp.toLong(),
                     inviterId = event.inviter?.let(::UserId),
                     invitedProfile = event.inviterProfile.map(),
                 )

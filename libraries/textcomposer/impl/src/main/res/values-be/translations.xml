@@ -28,7 +28,6 @@
   <string name="rich_text_editor_quote">"Пераключыць цытату"</string>
   <string name="rich_text_editor_remove_link">"Выдаліць спасылку"</string>
   <string name="rich_text_editor_unindent">"Без водступу"</string>
-  <string name="rich_text_editor_url_placeholder">"Спасылка"</string>
   <string name="screen_media_upload_preview_caption_warning">"Подпісы могуць быць нябачныя для людзей, якія карыстаюцца старымі версіямі праграм."</string>
   <string name="screen_room_voice_message_tooltip">"Утрымлівайце для запісу"</string>
 </resources>

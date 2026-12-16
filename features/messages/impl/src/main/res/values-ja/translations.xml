@@ -44,6 +44,12 @@
   </plurals>
   <string name="screen_image_edition_title">"写真を編集"</string>
   <string name="screen_media_upload_preview_a11y_draw">"描画"</string>
+  <string name="screen_media_upload_preview_a11y_markup_blur">"ぼかし"</string>
+  <string name="screen_media_upload_preview_a11y_markup_color">"色を選択"</string>
+  <string name="screen_media_upload_preview_a11y_markup_open">"画像に描画"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_regular">"普通のペン"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thick">"太いペン"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thin">"細いペン"</string>
   <string name="screen_media_upload_preview_caption_warning">"古いアプリケーションを使用しているユーザーはキャプションを見られない可能性があります。"</string>
   <string name="screen_media_upload_preview_change_video_quality_prompt">"動画のアップロード画質を変更するにはタップしてください"</string>
   <string name="screen_media_upload_preview_error_could_not_be_uploaded">"ファイルをアップロードに失敗しました。"</string>

@@ -150,11 +150,9 @@ private fun PinUnlockPage(
                         focusRequester.requestFocus()
                     }
                     PinEntryTextField(
-                        pinEntry = pinEntry,
+                        state = state.pinTextFieldState,
+                        pinSize = pinEntry.size,
                         isSecured = true,
-                        onValueChange = {
-                            state.eventSink(PinUnlockEvent.OnPinEntryChanged(it))
-                        },
                         modifier = Modifier
                             .focusRequester(focusRequester)
                             .fillMaxWidth()

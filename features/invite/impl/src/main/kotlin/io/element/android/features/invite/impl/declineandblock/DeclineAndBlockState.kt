@@ -8,14 +8,16 @@
 
 package io.element.android.features.invite.impl.declineandblock
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.runtime.Immutable
 import io.element.android.libraries.architecture.AsyncAction
 
+@Immutable
 data class DeclineAndBlockState(
     val reportRoom: Boolean,
-    val reportReason: String,
+    val reportReason: TextFieldState,
     val blockUser: Boolean,
     val declineAction: AsyncAction<Unit>,
+    val canDecline: Boolean,
     val eventSink: (DeclineAndBlockEvent) -> Unit
-) {
-    val canDecline = blockUser || reportRoom && reportReason.isNotEmpty()
-}
+)

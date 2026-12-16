@@ -17,7 +17,6 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.apply
 import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.configure
-import java.io.File
 
 enum class KoverVariant(val variantName: String) {
     Presenters("presenters"),
@@ -110,7 +109,7 @@ fun Project.setupKover() {
         // If it's the root project, set up kover for subprojects
         if (project.path == ":") {
             for (project in project.subprojects) {
-                if (project.path !in excludedKoverSubProjects && File(project.projectDir, "build.gradle.kts").exists()) {
+                if (project.path !in excludedKoverSubProjects && project.isolated.projectDirectory.file("build.gradle.kts").asFile.exists()) {
                     kover(project)
                 }
             }
