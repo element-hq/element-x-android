@@ -152,7 +152,6 @@ import timber.log.Timber
 import java.io.File
 import java.util.Optional
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.collections.flatten
 import kotlin.io.encoding.Base64
 import kotlin.jvm.optionals.getOrNull
 import kotlin.time.Duration
@@ -400,7 +399,7 @@ class RustMatrixClient(
 
         innerClient.setNotificationEventListener(object : NotificationEventListener {
             override fun onNotifications(notifications: Map<String, List<NotificationItem>>) {
-                val items = notifications.entries.map { [roomId, items] ->
+                val items = notifications.entries.flatMap { (roomId, items) ->
                     val parsedRoomId = RoomId(roomId)
                     items.mapNotNull { item ->
                         val eventId = when (item.event) {
@@ -411,7 +410,7 @@ class RustMatrixClient(
                         }
                         notificationMapper.map(sessionId, eventId, parsedRoomId, item).getOrNull()
                     }
-                }.flatten()
+                }
                 sessionCoroutineScope.launch { syncNotificationObserver.onSyncNotification(sessionId, items) }
             }
         })

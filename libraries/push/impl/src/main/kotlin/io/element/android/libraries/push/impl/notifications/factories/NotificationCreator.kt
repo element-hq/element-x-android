@@ -201,9 +201,28 @@ class DefaultNotificationCreator(
             isThread = threadId != null,
             roomIsGroup = !roomInfo.isDm,
         )
+
+        val (originalEvents, editedEvents) = events.partition { it.editedEventId == null }
+
+        if (editedEvents.isNotEmpty()) {
+            for (i in messagingStyle.messages.indices) {
+                val previousNotification = messagingStyle.messages[i]
+                val eventId = previousNotification.extras.getString(MESSAGE_EVENT_ID)
+                val editedEvent = editedEvents.firstOrNull { it.editedEventId?.value == eventId }
+                if (editedEvent != null) {
+                    val newMessage = MessagingStyle.Message(
+                        editedEvent.body,
+                        editedEvent.timestamp,
+                        previousNotification.person,
+                    )
+                    messagingStyle.messages[i] = newMessage
+                }
+            }
+        }
+
         // Always set it, since the style may have been extracted from an existing notification
         messagingStyle.conversationTitle = createConversationTitle(roomInfo, threadId)
-        val newEvents = messagingStyle.filterOutAlreadyDisplayedEvents(events)
+        val newEvents = messagingStyle.filterOutAlreadyDisplayedEvents(originalEvents)
         messagingStyle.addMessagesFromEvents(newEvents, imageLoader)
         return builder
             .setCategory(category)

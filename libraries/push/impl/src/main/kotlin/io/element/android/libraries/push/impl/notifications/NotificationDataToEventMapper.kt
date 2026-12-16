@@ -94,6 +94,7 @@ class NotificationDataToEventMapper(
                     roomId = roomId,
                     eventId = eventId,
                     threadId = threadId.takeIf { isThreadsEnabled },
+                    editedEventId = replacesEvent,
                     noisy = isNoisy,
                     timestamp = this.timestamp,
                     senderDisambiguatedDisplayName = senderDisambiguatedDisplayName,

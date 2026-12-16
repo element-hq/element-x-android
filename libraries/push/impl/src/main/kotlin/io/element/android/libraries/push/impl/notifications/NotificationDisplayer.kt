@@ -21,6 +21,7 @@ import timber.log.Timber
 
 interface NotificationDisplayer {
     fun showNotification(tag: String?, id: Int, notification: Notification): Boolean
+    fun replaceNotification(tag: String?, previousTag: String?, id: Int, notification: Notification): Boolean
     fun cancelNotification(tag: String?, id: Int)
     fun displayDiagnosticNotification(notification: Notification): Boolean
     fun dismissDiagnosticNotification()
@@ -40,6 +41,11 @@ class DefaultNotificationDisplayer(
         notificationManager.notify(tag, id, notification)
         Timber.d("Notifying with tag: $tag, id: $id")
         return true
+    }
+
+    override fun replaceNotification(tag: String?, previousTag: String?, id: Int, notification: Notification): Boolean {
+        cancelNotification(previousTag, id)
+        return showNotification(tag, id, notification)
     }
 
     override fun cancelNotification(tag: String?, id: Int) {

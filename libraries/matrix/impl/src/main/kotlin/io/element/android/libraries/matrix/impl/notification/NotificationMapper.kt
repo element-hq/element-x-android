@@ -57,6 +57,7 @@ class NotificationMapper(
                     hasMention = item.hasMention.orFalse(),
                     roomJoinRule = item.roomInfo.joinRule?.map(),
                     canSendMessage = item.roomInfo.canSendMessage,
+                    replacesEvent = (item.event as? NotificationEvent.Timeline)?.replacesEvent?.let(::EventId),
                 )
             }
         }

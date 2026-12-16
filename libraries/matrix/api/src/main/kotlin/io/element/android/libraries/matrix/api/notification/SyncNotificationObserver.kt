@@ -7,7 +7,6 @@
 
 package io.element.android.libraries.matrix.api.notification
 
-import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.SessionId
 
 fun interface SyncNotificationObserver {

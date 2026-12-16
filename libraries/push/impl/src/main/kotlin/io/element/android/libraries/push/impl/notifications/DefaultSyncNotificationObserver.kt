@@ -48,7 +48,7 @@ class DefaultSyncNotificationObserver(
         val client = matrixClientProvider.getOrRestore(sessionId).getOrNull() ?: return
         val isThreadsEnabled = featureFlagService.isFeatureEnabled(FeatureFlags.Threads)
 
-        val [allNotifications, redactedEvents] = notificationData.partition { it.content !is NotificationContent.MessageLike.RoomRedaction }
+        val (allNotifications, redactedEvents) = notificationData.partition { it.content !is NotificationContent.MessageLike.RoomRedaction }
 
         for (redactedEvent in redactedEvents) {
             val resolvedRedaction = notificationDataToEventMapper.map(redactedEvent, client, isThreadsEnabled).getOrNull()
@@ -57,7 +57,7 @@ class DefaultSyncNotificationObserver(
             }
         }
 
-        val [ringingCallEvents, otherNotifications] = allNotifications.partition {
+        val (ringingCallEvents, otherNotifications) = allNotifications.partition {
             it.content is NotificationContent.MessageLike.RtcNotification
         }
 
@@ -69,7 +69,6 @@ class DefaultSyncNotificationObserver(
         }
 
         val notifiableEvents = otherNotifications.mapNotNull {
-            // TODO: handle editions.
             (notificationDataToEventMapper.map(it, client, isThreadsEnabled).getOrNull() as? ResolvedPushEvent.Event)?.notifiableEvent
         }
 
