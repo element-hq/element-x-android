@@ -111,6 +111,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -370,6 +371,16 @@ class RustMatrixClient(
     init {
         // Make sure the session delegate has a reference to the client to be able to logout on auth error
         sessionDelegate.bindClient(this)
+
+        // Invisible chats have no server to catch a device up: each device tells the others what it holds,
+        // publishes its key packages and (once it has the recovery key) takes up the account's saved rooms.
+        sessionCoroutineScope.launch(sessionDispatcher) {
+            while (true) {
+                runCatchingExceptions { innerClient.photonResync() }
+                    .onFailure { Timber.w(it, "Invisible chats resync failed") }
+                delay(60.seconds)
+            }
+        }
 
         // The SDK does not restore the ignored users list from its store at startup, and the sync will usually not send
         // the account data again if it has not changed, so the list would stay empty. Fetch it from the server instead.
