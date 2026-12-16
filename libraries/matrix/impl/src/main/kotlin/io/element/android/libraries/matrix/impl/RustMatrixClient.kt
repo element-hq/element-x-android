@@ -37,6 +37,7 @@ import io.element.android.libraries.matrix.api.linknewdevice.LinkDesktopHandler
 import io.element.android.libraries.matrix.api.linknewdevice.LinkMobileHandler
 import io.element.android.libraries.matrix.api.media.MatrixMediaLoader
 import io.element.android.libraries.matrix.api.media.MediaSource
+import io.element.android.libraries.matrix.api.notification.SyncNotificationObserver
 import io.element.android.libraries.matrix.api.oauth.AccountManagementAction
 import io.element.android.libraries.matrix.api.paths.SessionPaths
 import io.element.android.libraries.matrix.api.room.BaseRoom
@@ -65,6 +66,7 @@ import io.element.android.libraries.matrix.impl.linknewdevice.RustLinkMobileHand
 import io.element.android.libraries.matrix.impl.linknewdevice.RustQrCodeDataParser
 import io.element.android.libraries.matrix.impl.media.RustMediaLoader
 import io.element.android.libraries.matrix.impl.media.RustMediaPreviewService
+import io.element.android.libraries.matrix.impl.notification.NotificationMapper
 import io.element.android.libraries.matrix.impl.notification.RustNotificationService
 import io.element.android.libraries.matrix.impl.notificationsettings.RustNotificationSettingsService
 import io.element.android.libraries.matrix.impl.oauth.toRustAction
@@ -134,6 +136,9 @@ import org.matrix.rustcomponents.sdk.Client
 import org.matrix.rustcomponents.sdk.ClientException
 import org.matrix.rustcomponents.sdk.IgnoredUsersListener
 import org.matrix.rustcomponents.sdk.Membership
+import org.matrix.rustcomponents.sdk.NotificationEvent
+import org.matrix.rustcomponents.sdk.NotificationEventListener
+import org.matrix.rustcomponents.sdk.NotificationItem
 import org.matrix.rustcomponents.sdk.NotificationProcessSetup
 import org.matrix.rustcomponents.sdk.PowerLevels
 import org.matrix.rustcomponents.sdk.ProfileListener
@@ -147,6 +152,7 @@ import timber.log.Timber
 import java.io.File
 import java.util.Optional
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.collections.flatten
 import kotlin.io.encoding.Base64
 import kotlin.jvm.optionals.getOrNull
 import kotlin.time.Duration
@@ -179,6 +185,7 @@ class RustMatrixClient(
     analyticsService: AnalyticsService,
     private val workManagerScheduler: WorkManagerScheduler,
     searchBackfillServiceFactory: RustSearchBackfillService.Factory,
+    syncNotificationObserver: SyncNotificationObserver,
 ) : MatrixClient {
     @AssistedFactory
     interface Factory {
@@ -365,6 +372,8 @@ class RustMatrixClient(
             initialValue = runCatchingExceptions { innerClient.totalUnreadNotifications().toLong() }.getOrDefault(0L),
         )
 
+    private val notificationMapper = NotificationMapper(clock)
+
     init {
         // Make sure the session delegate has a reference to the client to be able to logout on auth error
         sessionDelegate.bindClient(this)
@@ -388,6 +397,24 @@ class RustMatrixClient(
 
         // Schedule background search backfill if needed
         scheduleBackgroundSearchBackfill()
+
+        innerClient.setNotificationEventListener(object : NotificationEventListener {
+            override fun onNotifications(notifications: Map<String, List<NotificationItem>>) {
+                val items = notifications.entries.map { [roomId, items] ->
+                    val parsedRoomId = RoomId(roomId)
+                    items.mapNotNull { item ->
+                        val eventId = when (item.event) {
+                            is NotificationEvent.Timeline -> (item.event as NotificationEvent.Timeline).event.eventId().let(::EventId)
+                            // Add a placeholder event id for invite events, since they don't have an event id.
+                            // This is needed to be able to map the notification item to a notification data object.
+                            is NotificationEvent.Invite -> EventId($$"$invite")
+                        }
+                        notificationMapper.map(sessionId, eventId, parsedRoomId, item).getOrNull()
+                    }
+                }.flatten()
+                sessionCoroutineScope.launch { syncNotificationObserver.onSyncNotification(sessionId, items) }
+            }
+        })
     }
 
     private suspend fun setupUserProfile() {
