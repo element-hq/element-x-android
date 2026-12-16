@@ -28,6 +28,8 @@ class DefaultAttachmentImageEditorTest {
         assertThat(editedFileName("IMG_1234.heic", "jpeg")).isEqualTo("IMG_1234.jpeg")
         assertThat(editedFileName("a.b.png", "png")).isEqualTo("a.b.png")
         assertThat(editedFileName("noext", "png")).isEqualTo("noext.png")
+        assertThat(editedFileName("foo.v2/photo", "jpeg")).isEqualTo("photo.jpeg")
+        assertThat(editedFileName("foo.v2/photo.heic", "jpeg")).isEqualTo("photo.jpeg")
     }
 
     @Test

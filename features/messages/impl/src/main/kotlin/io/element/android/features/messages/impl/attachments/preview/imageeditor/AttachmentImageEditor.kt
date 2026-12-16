@@ -158,7 +158,8 @@ internal fun exportedMimeTypeFor(sourceMimeType: String?): String {
  * or "image.<extension>" if [sourceFileName] has no usable base name.
  */
 internal fun editedFileName(sourceFileName: String, extension: String): String {
-    val baseName = sourceFileName.substringBeforeLast('.').takeIf { it.isNotBlank() } ?: FallbackFileNames.IMAGE
+    // Only the last segment: a dot in a parent directory must not be taken for the extension.
+    val baseName = File(sourceFileName).name.substringBeforeLast('.').takeIf { it.isNotBlank() } ?: FallbackFileNames.IMAGE
     return "$baseName.$extension"
 }
 
