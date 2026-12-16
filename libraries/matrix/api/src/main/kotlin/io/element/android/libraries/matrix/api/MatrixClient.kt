@@ -281,6 +281,12 @@ interface MatrixClient {
     fun enableAutomaticCallStatus(enabled: Boolean)
 
     /**
+     * Open the direct route to the devices in our invisible chats (local network only), and set whether this
+     * device advertises its user id there and meets others that do, as on Bluetooth.
+     */
+    suspend fun setP2pDiscoverable(enabled: Boolean)
+
+    /**
      * Joins a room the client already knows about, then waits briefly for the new membership to arrive through sync.
      * The returned [RoomInfo] is `null` when that wait times out, which is not treated as a failure: the join itself succeeded.
      *

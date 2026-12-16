@@ -9,6 +9,7 @@
 package io.element.android.x
 
 import android.app.Application
+import android.net.wifi.WifiManager
 import android.os.StrictMode
 import androidx.compose.material3.ComposeMaterial3Flags.isAnchoredDraggableComponentsStrictOffsetCheckEnabled
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -62,6 +63,10 @@ class ElementXApplication private constructor(
         bindings<ApplicationBindings>().inject(this)
         elementCallActivityHost.bind { bindings<AppBindings>().nativeCallScreenHost() }
         applicationInfoLogger.log()
+
+        // Invisible chats find their peers on the local network by mDNS, which Wi-Fi drops without this lock.
+        // ponytail: held for the life of the process (costs some battery); hold it only while a direct route is open if that matters.
+        (getSystemService(WIFI_SERVICE) as? WifiManager)?.createMulticastLock("hadron")?.acquire()
 
         // Disable the strict offset check for anchored draggable components, as it can cause issues with bottom sheets.
         // Remove once https://issuetracker.google.com/issues/477038695 is fixed.

@@ -339,6 +339,7 @@ class MessagesPresenter(
         return MessagesState(
             roomId = room.roomId,
             roomName = roomInfo.name,
+            isInvisible = roomInfo.isInvisible,
             roomAvatar = roomAvatar,
             heroes = heroes,
             userEventPermissions = userEventPermissions,

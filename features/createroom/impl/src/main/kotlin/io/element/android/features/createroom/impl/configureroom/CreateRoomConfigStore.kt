@@ -58,6 +58,10 @@ class CreateRoomConfigStore(
         }
     }
 
+    fun setInvisible(isInvisible: Boolean) {
+        createRoomConfigFlow.getAndUpdate { it.copy(isInvisible = isInvisible) }
+    }
+
     fun setAvatarUri(uri: Uri?, cached: Boolean = false) {
         cachedAvatarUri = uri.takeIf { cached }
         createRoomConfigFlow.getAndUpdate { config ->

@@ -36,6 +36,10 @@ class ModerationAndSafetyPresenter(
             sessionPreferencesStore.isSharePresenceEnabled()
         }.collectAsState(initial = true)
 
+        val isP2pDiscoverable by remember {
+            sessionPreferencesStore.isP2pDiscoverable()
+        }.collectAsState(initial = false)
+
         val mediaPreviewConfigState = mediaPreviewConfigStateStore.state()
 
         val numberOfBlockedUsers by produceState(initialValue = 0) {
@@ -49,6 +53,9 @@ class ModerationAndSafetyPresenter(
                 is ModerationAndSafetyEvent.SetSharePresenceEnabled -> sessionCoroutineScope.launch {
                     sessionPreferencesStore.setSharePresence(event.enabled)
                 }
+                is ModerationAndSafetyEvent.SetP2pDiscoverable -> sessionCoroutineScope.launch {
+                    sessionPreferencesStore.setP2pDiscoverable(event.enabled)
+                }
                 is ModerationAndSafetyEvent.SetHideInviteAvatars -> mediaPreviewConfigStateStore.setHideInviteAvatars(event.value)
                 is ModerationAndSafetyEvent.SetTimelineMediaPreviewValue -> mediaPreviewConfigStateStore.setTimelineMediaPreviewValue(event.value)
             }
@@ -56,6 +63,7 @@ class ModerationAndSafetyPresenter(
 
         return ModerationAndSafetyState(
             isSharePresenceEnabled = isSharePresenceEnabled,
+            isP2pDiscoverable = isP2pDiscoverable,
             mediaPreviewConfigState = mediaPreviewConfigState,
             numberOfBlockedUsers = numberOfBlockedUsers,
             eventSink = ::handleEvent,

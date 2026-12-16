@@ -264,6 +264,7 @@ class ConfigureRoomPresenter(
                 is ConfigureRoomEvent.SetParentSpace -> {
                     dataStore.setParentSpace(event.space, false)
                 }
+                is ConfigureRoomEvent.SetInvisible -> dataStore.setInvisible(event.isInvisible)
                 ConfigureRoomEvent.CancelCreateRoom -> {
                     createRoomAction.value = AsyncAction.Uninitialized
                 }
@@ -299,7 +300,20 @@ class ConfigureRoomPresenter(
         config: CreateRoomConfig,
         createRoomAction: MutableState<AsyncAction<RoomId>>
     ) = launch {
-        suspend {
+        suspend create@{
+            if (config.isInvisible) {
+                // Topic, avatar, access and address belong to rooms on the server.
+                val params = CreateRoomParameters(
+                    name = config.roomName,
+                    isEncrypted = true,
+                    visibility = RoomVisibility.Private,
+                    preset = RoomPreset.PRIVATE_CHAT,
+                    isInvisible = true,
+                )
+                return@create matrixClient.createRoom(params)
+                    .onSuccess { dataStore.clearCachedData() }
+                    .getOrThrow()
+            }
             val avatarUrl = config.avatarUri?.let { uploadAvatar(it.toUri()) }
             val params = when (config.visibilityState) {
                 is RoomVisibilityState.Public -> {

@@ -26,6 +26,7 @@ open class ModerationAndSafetyStatePreviewParam : PreviewParameterProvider<Moder
 
 fun aModerationAndSafetyState(
     isSharePresenceEnabled: Boolean = false,
+    isP2pDiscoverable: Boolean = false,
     hideInviteAvatars: Boolean = false,
     timelineMediaPreviewValue: MediaPreviewValue = MediaPreviewValue.On,
     setTimelineMediaPreviewAction: AsyncAction<Unit> = AsyncAction.Uninitialized,
@@ -34,6 +35,7 @@ fun aModerationAndSafetyState(
     eventSink: (ModerationAndSafetyEvent) -> Unit = {},
 ) = ModerationAndSafetyState(
     isSharePresenceEnabled = isSharePresenceEnabled,
+    isP2pDiscoverable = isP2pDiscoverable,
     mediaPreviewConfigState = MediaPreviewConfigState(
         hideInviteAvatars = hideInviteAvatars,
         timelineMediaPreviewValue = timelineMediaPreviewValue,

@@ -75,6 +75,8 @@ data class RoomInfo(
     val creators: ImmutableList<UserId>,
     val historyVisibility: RoomHistoryVisibility,
     val successorRoom: SuccessorRoom?,
+    /** An invisible chat (Hadron): held by its members' devices, with no room on the server. */
+    val isInvisible: Boolean = false,
     val roomVersion: String?,
     val privilegedCreatorRole: Boolean,
     val isLowPriority: Boolean,

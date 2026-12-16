@@ -106,6 +106,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
@@ -499,6 +501,10 @@ class RustMatrixClient(
 
     override suspend fun createRoom(createRoomParams: CreateRoomParameters): Result<RoomId> = withContext(sessionDispatcher) {
         runCatchingExceptions {
+            if (createRoomParams.isInvisible) {
+                // Nothing to wait for: the room is made on this device, not by the server.
+                return@runCatchingExceptions RoomId(innerClient.photonCreateRoom(createRoomParams.name))
+            }
             val hasPublicAccess = createRoomParams.preset == RoomPreset.PUBLIC_CHAT || createRoomParams.joinRuleOverride == JoinRule.Public
             val powerLevels = defaultRoomCreationPowerLevels(isSpace = createRoomParams.isSpace, isPublic = hasPublicAccess)
 
@@ -647,6 +653,18 @@ class RustMatrixClient(
 
     override fun enableAutomaticCallStatus(enabled: Boolean) {
         innerClient.enableAutomaticCallStatus(enabled)
+    }
+
+    private val directRoute = sessionCoroutineScope.async(sessionDispatcher, start = CoroutineStart.LAZY) {
+        runCatchingExceptions { innerClient.photonConnectDirect(relay = false) }
+            .onFailure { Timber.e(it, "Failed opening the direct route") }
+    }
+
+    override suspend fun setP2pDiscoverable(enabled: Boolean) = withContext(sessionDispatcher) {
+        directRoute.await()
+        Timber.i("P2P discoverable: $enabled")
+        innerClient.photonSetDirectDiscoverable(enabled)
+        Unit
     }
 
     override suspend fun joinRoom(roomId: RoomId): Result<RoomInfo?> = withContext(sessionDispatcher) {

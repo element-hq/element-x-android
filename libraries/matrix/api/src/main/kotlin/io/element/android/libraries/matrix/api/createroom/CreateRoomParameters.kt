@@ -27,4 +27,6 @@ data class CreateRoomParameters(
     val historyVisibilityOverride: RoomHistoryVisibility? = null,
     val roomAliasName: Optional<String> = Optional.empty(),
     val isSpace: Boolean = false,
+    /** An invisible chat (Hadron): held by its members' devices, with no room on the server. */
+    val isInvisible: Boolean = false,
 )

@@ -36,7 +36,7 @@ import org.matrix.rustcomponents.sdk.RoomNotificationMode as RustRoomNotificatio
 import org.matrix.rustcomponents.sdk.RoomPowerLevels as RustRoomPowerLevels
 
 class RoomInfoMapper {
-    fun map(rustRoomInfo: RustRoomInfo): RoomInfo = rustRoomInfo.let {
+    fun map(rustRoomInfo: RustRoomInfo, isInvisible: Boolean = false): RoomInfo = rustRoomInfo.let {
         return RoomInfo(
             id = RoomId(it.id),
             creators = it.creators.orEmpty().map(::UserId).toImmutableList(),
@@ -76,6 +76,7 @@ class RoomInfoMapper {
             numUnreadNotifications = it.numUnreadNotifications.toLong(),
             historyVisibility = it.historyVisibility.map(),
             successorRoom = it.successorRoom?.map(),
+            isInvisible = isInvisible,
             roomVersion = it.roomVersion,
             privilegedCreatorRole = it.privilegedCreatorsRole,
             isLowPriority = it.isLowPriority,

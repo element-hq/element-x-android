@@ -24,7 +24,7 @@ class RoomSummaryFactory(
     private val roomInfoMapper: RoomInfoMapper = RoomInfoMapper(),
 ) {
     suspend fun create(room: Room): RoomSummary {
-        val roomInfo = roomInfoMapper.map(room.roomInfo())
+        val roomInfo = roomInfoMapper.map(room.roomInfo(), isInvisible = room.isPhoton())
         val latestEvent = room.latestEvent().use { event ->
             when (event) {
                 is RustLatestEventValue.None -> LatestEventValue.None

@@ -20,4 +20,6 @@ data class CreateRoomConfig(
     val invites: ImmutableList<MatrixUser> = persistentListOf(),
     val visibilityState: RoomVisibilityState = RoomVisibilityState.Private(JoinRuleItem.PrivateVisibility.Private),
     val parentSpace: SpaceRoom? = null,
+    /** An invisible chat (Hadron) instead of a room on the server. */
+    val isInvisible: Boolean = false,
 )

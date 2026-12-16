@@ -40,6 +40,7 @@ class DefaultSessionPreferencesStore(
     }
 
     private val sharePresenceKey = booleanPreferencesKey("sharePresence")
+    private val p2pDiscoverableKey = booleanPreferencesKey("p2pDiscoverable")
     private val sendPublicReadReceiptsKey = booleanPreferencesKey("sendPublicReadReceipts")
     private val renderReadReceiptsKey = booleanPreferencesKey("renderReadReceipts")
     private val sendTypingNotificationsKey = booleanPreferencesKey("sendTypingNotifications")
@@ -71,6 +72,9 @@ class DefaultSessionPreferencesStore(
     override fun isSharePresenceEnabled(): Flow<Boolean> {
         return get(sharePresenceKey) { true }
     }
+
+    override suspend fun setP2pDiscoverable(enabled: Boolean) = update(p2pDiscoverableKey, enabled)
+    override fun isP2pDiscoverable(): Flow<Boolean> = get(p2pDiscoverableKey) { false }
 
     override suspend fun setSendPublicReadReceipts(enabled: Boolean) = update(sendPublicReadReceiptsKey, enabled)
     override fun isSendPublicReadReceiptsEnabled(): Flow<Boolean> = get(sendPublicReadReceiptsKey) { true }

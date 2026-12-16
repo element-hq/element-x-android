@@ -29,6 +29,7 @@ import io.element.android.libraries.architecture.AsyncData
 import io.element.android.libraries.architecture.Presenter
 import io.element.android.libraries.core.log.logger.LoggerTag
 import io.element.android.libraries.matrix.api.MatrixClient
+import io.element.android.libraries.preferences.api.store.SessionPreferencesStore
 import io.element.android.libraries.matrix.api.encryption.EncryptionService
 import io.element.android.libraries.matrix.api.encryption.RecoveryState
 import io.element.android.libraries.matrix.api.roomlist.RoomListService
@@ -61,6 +62,7 @@ class LoggedInPresenter(
     private val encryptionService: EncryptionService,
     private val networkMonitor: NetworkMonitor,
     private val localNetworkPermissionAdvisor: LocalNetworkPermissionAdvisor,
+    private val sessionPreferencesStore: SessionPreferencesStore,
     permissionsPresenterFactory: PermissionsPresenter.Factory,
 ) : Presenter<LoggedInState> {
     private val localNetworkPermissionsPresenter: PermissionsPresenter =
@@ -122,6 +124,10 @@ class LoggedInPresenter(
             ) { verificationState, recoveryState ->
                 reportCryptoStatusToAnalytics(verificationState, recoveryState)
             }.launchIn(this)
+        }
+
+        LaunchedEffect(Unit) {
+            sessionPreferencesStore.isP2pDiscoverable().collect { matrixClient.setP2pDiscoverable(it) }
         }
 
         LaunchedEffect(Unit) {

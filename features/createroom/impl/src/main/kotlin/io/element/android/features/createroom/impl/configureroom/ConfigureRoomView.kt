@@ -32,6 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
+import io.element.android.libraries.designsystem.utils.CommonDrawables
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -117,6 +120,13 @@ fun ConfigureRoomView(
                 onAvatarClick = ::onAvatarClick,
             )
             Spacer(modifier = Modifier.height(16.dp))
+            if (!state.isSpace) {
+                RoomTypeOptions(
+                    isInvisible = state.config.isInvisible,
+                    onSelect = { state.eventSink(ConfigureRoomEvent.SetInvisible(it)) },
+                )
+            }
+            if (state.config.isInvisible) return@Column
             RoomTopic(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 topic = state.topic,
@@ -274,6 +284,44 @@ internal fun ConfigureRoomOptions(
     ) {
         ListSectionHeader(title = title, hasDivider = hasDivider)
         content()
+    }
+}
+
+@Composable
+private fun RoomTypeOptions(
+    isInvisible: Boolean,
+    onSelect: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ConfigureRoomOptions(
+        title = "Room type",
+        modifier = modifier,
+    ) {
+        listOf(false, true).forEach { invisible ->
+            val isSelected = invisible == isInvisible
+            ListItem(
+                leadingContent = ListItemContent.Custom {
+                    RoundedIconAtom(
+                        size = RoundedIconAtomSize.Big,
+                        imageVector = if (invisible) ImageVector.vectorResource(CommonDrawables.ic_invisible) else CompoundIcons.Chat(),
+                        tint = if (isSelected) ElementTheme.colors.iconPrimary else ElementTheme.colors.iconSecondary,
+                        backgroundTint = Color.Transparent,
+                    )
+                },
+                content = { Text(text = if (invisible) "Invisible chats (Hadron)" else "Standard") },
+                supportingContent = {
+                    Text(
+                        text = if (invisible) {
+                            "Kept only on its members' devices. No server sees the room, or who is in it."
+                        } else {
+                            "A room on your homeserver."
+                        }
+                    )
+                },
+                trailingContent = ListItemContent.RadioButton(selected = isSelected),
+                onClick = { onSelect(invisible) },
+            )
+        }
     }
 }
 

@@ -36,6 +36,7 @@ import kotlinx.collections.immutable.ImmutableList
 data class MessagesState(
     val roomId: RoomId,
     val roomName: String?,
+    val isInvisible: Boolean = false,
     val roomAvatar: AvatarData,
     val heroes: ImmutableList<AvatarData>,
     val userEventPermissions: UserEventPermissions,

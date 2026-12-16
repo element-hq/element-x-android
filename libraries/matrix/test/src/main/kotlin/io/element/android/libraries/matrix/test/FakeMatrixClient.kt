@@ -437,6 +437,8 @@ class FakeMatrixClient(
         return getAccountDataLambda(eventType)
     }
 
+    override suspend fun setP2pDiscoverable(enabled: Boolean) = Unit
+
     override suspend fun setAccountData(eventType: String, content: String): Result<Unit> {
         return setAccountDataLambda(eventType, content)
     }

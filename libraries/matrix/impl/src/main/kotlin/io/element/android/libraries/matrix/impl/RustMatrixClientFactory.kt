@@ -39,6 +39,7 @@ import org.matrix.rustcomponents.sdk.Session
 import org.matrix.rustcomponents.sdk.SlidingSyncVersion
 import org.matrix.rustcomponents.sdk.SlidingSyncVersionBuilder
 import org.matrix.rustcomponents.sdk.use
+import io.element.android.libraries.core.extensions.runCatchingExceptions
 import timber.log.Timber
 import uniffi.matrix_sdk_base.DmRoomDefinition
 import uniffi.matrix_sdk_base.MediaRetentionPolicy
@@ -128,6 +129,11 @@ class RustMatrixClientFactory(
         val (anonymizedAccessToken, anonymizedRefreshToken) = client.session().anonymizedTokens()
 
         client.setUtdDelegate(UtdTracker(analyticsService))
+
+        // Invisible chats (Hadron) live on their members' devices and arrive as to-device
+        // messages, so start handling them before the first sync delivers any.
+        runCatchingExceptions { client.photonEnable(requireCrossSignedDevices = true) }
+            .onFailure { Timber.e(it, "Failed enabling invisible chats") }
 
         // Each builder method returns a new builder instance, so all of them need to be closed
         val syncService = client.syncService()

@@ -317,6 +317,7 @@ fun MessagesView(
                                 heroes = state.heroes,
                                 dmUserIdentityState = state.dmUserVerificationState,
                                 sharedHistoryIcon = state.topBarSharedHistoryIcon,
+                                isInvisible = state.isInvisible,
                                 dmUserStatus = state.dmUserStatus,
                                 onBackClick = { hidingKeyboard { onBackClick() } },
                                 onRoomDetailsClick = { hidingKeyboard { onRoomDetailsClick() } },

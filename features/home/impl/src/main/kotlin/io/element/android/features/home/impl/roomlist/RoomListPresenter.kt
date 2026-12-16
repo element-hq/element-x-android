@@ -261,7 +261,8 @@ class RoomListPresenter(
         val loadingState by roomListDataSource.loadingState.collectAsState()
         val showEmpty by remember {
             derivedStateOf {
-                (loadingState as? RoomList.LoadingState.Loaded)?.numberOfRooms == 0
+                // The server's count leaves out invisible chats, which it never sees.
+                (loadingState as? RoomList.LoadingState.Loaded)?.numberOfRooms == 0 && roomSummaries.dataOrNull().isNullOrEmpty()
             }
         }
         val showSkeleton by remember {

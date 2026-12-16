@@ -64,6 +64,7 @@ fun ModerationAndSafetyView(
         }
     ) {
         PresenceSection(state)
+        P2pDiscoverableSection(state)
         InvitesSection(state)
         MediaSection(state)
         if (state.showBlockedUsersItem) {
@@ -88,6 +89,29 @@ private fun BlockedUsersSection(
             leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Block())),
             onClick = onOpenBlockedUsers,
             trailingContent = ListItemContent.Text(numberOfBlockedUsers.toString()),
+        )
+    }
+}
+
+@Composable
+private fun P2pDiscoverableSection(state: ModerationAndSafetyState) {
+    PreferenceCategory(
+        title = "Nearby",
+    ) {
+        ListItem(
+            content = {
+                Text(text = "P2P discoverable")
+            },
+            supportingContent = {
+                Text(
+                    text = "While on, this device announces your user ID on the local network, so people nearby can start " +
+                        "an invisible chat with you with no server. Anyone on the network can see it."
+                )
+            },
+            trailingContent = ListItemContent.Switch(
+                checked = state.isP2pDiscoverable,
+            ),
+            onClick = { state.eventSink(ModerationAndSafetyEvent.SetP2pDiscoverable(!state.isP2pDiscoverable)) }
         )
     }
 }

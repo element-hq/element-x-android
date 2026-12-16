@@ -26,6 +26,14 @@ interface SessionPreferencesStore {
     fun isSharePresenceEnabled(): Flow<Boolean>
 
     /**
+     * @param enabled true to advertise this user's id on the local network and meet others that do.
+     */
+    suspend fun setP2pDiscoverable(enabled: Boolean)
+
+    /** Whether this device is discoverable on the local network; defaults to `false`. */
+    fun isP2pDiscoverable(): Flow<Boolean>
+
+    /**
      * @param enabled true to send read receipts that other members can see.
      */
     suspend fun setSendPublicReadReceipts(enabled: Boolean)

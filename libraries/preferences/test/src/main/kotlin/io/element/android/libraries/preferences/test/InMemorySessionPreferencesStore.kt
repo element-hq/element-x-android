@@ -40,6 +40,14 @@ class InMemorySessionPreferencesStore(
 
     override fun isSharePresenceEnabled(): Flow<Boolean> = isSharePresenceEnabled
 
+    private val isP2pDiscoverable = MutableStateFlow(false)
+
+    override suspend fun setP2pDiscoverable(enabled: Boolean) {
+        isP2pDiscoverable.tryEmit(enabled)
+    }
+
+    override fun isP2pDiscoverable(): Flow<Boolean> = isP2pDiscoverable
+
     override suspend fun setSendPublicReadReceipts(enabled: Boolean) {
         isSendPublicReadReceiptsEnabled.tryEmit(enabled)
     }

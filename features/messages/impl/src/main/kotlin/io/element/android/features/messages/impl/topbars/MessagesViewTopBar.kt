@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
+import io.element.android.libraries.designsystem.components.InvisibleBadge
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.MessagesMenuActions
 import io.element.android.features.messages.impl.SharedHistoryIcon
@@ -72,6 +73,7 @@ internal fun MessagesViewTopBar(
     onRoomDetailsClick: () -> Unit,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isInvisible: Boolean = false,
     menuActions: @Composable RowScope.() -> Unit,
 ) {
     TopAppBar(
@@ -122,6 +124,10 @@ internal fun MessagesViewTopBar(
                     IdentityState.Pinned,
                     IdentityState.PinViolation,
                     null -> Unit
+                }
+
+                if (isInvisible) {
+                    InvisibleBadge()
                 }
 
                 when (sharedHistoryIcon) {
