@@ -294,6 +294,7 @@ dependencies {
     if (ModulesConfig.pushProvidersConfig.includeUnifiedPush) {
         implementation(projects.libraries.pushproviders.unifiedpush)
     }
+    implementation(projects.libraries.pushproviders.backgroundsync)
 
     // The native call's PostHog client. F-Droid builds must not include PostHog, see https://github.com/element-hq/element-x-android/issues/7801
     "gplayImplementation"(projects.features.callnative.posthog)

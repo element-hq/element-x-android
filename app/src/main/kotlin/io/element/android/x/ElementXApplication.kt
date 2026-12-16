@@ -25,6 +25,7 @@ import io.element.android.x.call.ElementCallActivityHostDelegate
 import io.element.android.x.di.AppBindings
 import io.element.android.x.di.AppGraph
 import io.element.android.x.di.ApplicationBindings
+import io.element.android.x.initializer.BackgroundSyncInitializer
 import io.element.android.x.initializer.CacheCleanerInitializer
 import io.element.android.x.initializer.CrashInitializer
 import io.element.android.x.initializer.PlatformInitializer
@@ -57,6 +58,7 @@ class ElementXApplication private constructor(
             initializeComponent(CrashInitializer::class.java)
             initializeComponent(PlatformInitializer::class.java)
             initializeComponent(CacheCleanerInitializer::class.java)
+            initializeComponent(BackgroundSyncInitializer::class.java)
         }
 
         bindings<ApplicationBindings>().inject(this)

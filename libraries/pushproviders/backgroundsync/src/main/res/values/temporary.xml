@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="push_provider_background_sync_distributor_name_android">Background sync</string>
+    <string name="push_provider_background_sync_notification_channel_name_android">Background sync</string>
+    <string name="push_provider_background_sync_notification_title_android">Listening for new messages</string>
+    <string name="push_provider_background_sync_notification_message_android">%1$s keeps a connection to your homeserver to receive notifications.</string>
+</resources>

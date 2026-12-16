@@ -18,6 +18,7 @@ import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.core.coroutine.childScope
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.sync.SyncState
+import io.element.android.libraries.pushproviders.api.BackgroundSyncSessions
 import io.element.android.services.analytics.api.AnalyticsService
 import io.element.android.services.analytics.api.recordTransaction
 import io.element.android.services.analyticsproviders.api.AnalyticsUserData
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -47,6 +49,7 @@ class SyncOrchestrator(
     private val networkMonitor: NetworkMonitor,
     dispatchers: CoroutineDispatchers,
     private val analyticsService: AnalyticsService,
+    private val backgroundSyncSessions: BackgroundSyncSessions,
 ) {
     @AssistedFactory
     interface Factory {
@@ -118,6 +121,8 @@ class SyncOrchestrator(
             appForegroundStateService.isSyncingNotificationEvent,
             appForegroundStateService.hasRingingCall,
             appForegroundStateService.isSharingLiveLocation,
+            // The session receives its notifications from the sync, which must keep running in background
+            backgroundSyncSessions.sessionIds.map { matrixClient.sessionId in it },
         )
         val isAppActiveFlow = combine(isAppActiveFlows) { actives -> actives.any { it } }
         combine(

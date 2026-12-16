@@ -15,8 +15,10 @@ import io.element.android.appnav.session.SyncOrchestrator
 import io.element.android.features.networkmonitor.api.NetworkStatus
 import io.element.android.features.networkmonitor.test.FakeNetworkMonitor
 import io.element.android.libraries.matrix.api.sync.SyncState
+import io.element.android.libraries.matrix.test.A_SESSION_ID
 import io.element.android.libraries.matrix.test.FakeMatrixClient
 import io.element.android.libraries.matrix.test.sync.FakeSyncService
+import io.element.android.libraries.pushproviders.test.FakeBackgroundSyncSessions
 import io.element.android.services.analytics.test.FakeAnalyticsService
 import io.element.android.services.appnavstate.test.FakeAppForegroundStateService
 import io.element.android.tests.testutils.WarmUpRule
@@ -194,6 +196,40 @@ class SyncOrchestratorTest {
         syncService.emitSyncState(SyncState.Running)
         appForegroundStateService.updateIsSyncingNotificationEvent(false)
 
+        advanceTimeBy(10.seconds)
+        stopSyncRecorder.assertions().isCalledOnce()
+    }
+
+    @Test
+    fun `when the session uses background sync, the sync keeps running in background until it stops using it`() = runTest {
+        val startSyncRecorder = lambdaRecorder<Result<Unit>> { Result.success(Unit) }
+        val stopSyncRecorder = lambdaRecorder<Result<Unit>> { Result.success(Unit) }
+        val syncService = FakeSyncService(initialSyncState = SyncState.Idle).apply {
+            startSyncLambda = startSyncRecorder
+            stopSyncLambda = stopSyncRecorder
+        }
+        val appForegroundStateService = FakeAppForegroundStateService(initialForegroundValue = false)
+        val backgroundSyncSessions = FakeBackgroundSyncSessions(initialSessionIds = setOf(A_SESSION_ID))
+        val syncOrchestrator = createSyncOrchestrator(
+            matrixClient = FakeMatrixClient(sessionId = A_SESSION_ID, syncService = syncService),
+            networkMonitor = FakeNetworkMonitor(initialStatus = NetworkStatus.Connected),
+            appForegroundStateService = appForegroundStateService,
+            backgroundSyncSessions = backgroundSyncSessions,
+        )
+
+        syncOrchestrator.observeStates()
+
+        // The app is in background, but the sync is started for the background sync
+        advanceTimeBy(200.milliseconds)
+        startSyncRecorder.assertions().isCalledOnce()
+
+        // And it is not stopped while the session uses background sync
+        syncService.emitSyncState(SyncState.Running)
+        advanceTimeBy(10.seconds)
+        stopSyncRecorder.assertions().isNeverCalled()
+
+        // Once the session stops using background sync, the sync stops after a delay
+        backgroundSyncSessions.sessionIds.value = emptySet()
         advanceTimeBy(10.seconds)
         stopSyncRecorder.assertions().isCalledOnce()
     }
@@ -546,6 +582,7 @@ class SyncOrchestratorTest {
         matrixClient: FakeMatrixClient = FakeMatrixClient(),
         networkMonitor: FakeNetworkMonitor = FakeNetworkMonitor(),
         appForegroundStateService: FakeAppForegroundStateService = FakeAppForegroundStateService(),
+        backgroundSyncSessions: FakeBackgroundSyncSessions = FakeBackgroundSyncSessions(),
     ) = SyncOrchestrator(
         matrixClient = matrixClient,
         sessionCoroutineScope = backgroundScope,
@@ -553,5 +590,6 @@ class SyncOrchestratorTest {
         appForegroundStateService = appForegroundStateService,
         dispatchers = testCoroutineDispatchers(),
         analyticsService = FakeAnalyticsService(),
+        backgroundSyncSessions = backgroundSyncSessions,
     )
 }

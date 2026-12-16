@@ -25,6 +25,7 @@ import io.element.android.libraries.matrix.test.A_USER_ID_3
 import io.element.android.libraries.matrix.test.FakeMatrixClient
 import io.element.android.libraries.matrix.test.auth.FakeMatrixAuthenticationService
 import io.element.android.libraries.matrix.test.verification.FakeSessionVerificationService
+import io.element.android.libraries.pushproviders.test.FakeBackgroundSyncSessions
 import io.element.android.services.analytics.test.FakeAnalyticsService
 import io.element.android.services.appnavstate.test.FakeAppForegroundStateService
 import io.element.android.tests.testutils.testCoroutineDispatchers
@@ -168,6 +169,7 @@ class IncomingVerificationRequestObserverTest {
                     networkMonitor = FakeNetworkMonitor(),
                     dispatchers = testCoroutineDispatchers(),
                     analyticsService = FakeAnalyticsService(),
+                    backgroundSyncSessions = FakeBackgroundSyncSessions(),
                 )
             },
             analyticsService = FakeAnalyticsService(),

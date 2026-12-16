@@ -20,6 +20,7 @@ import io.element.android.libraries.matrix.api.notification.CallIntent
 import io.element.android.libraries.matrix.api.notification.NotificationContent
 import io.element.android.libraries.matrix.api.notification.NotificationData
 import io.element.android.libraries.matrix.api.notification.SyncNotificationObserver
+import io.element.android.libraries.push.api.GetCurrentPushProvider
 import io.element.android.libraries.push.impl.notifications.channels.NotificationChannels
 import io.element.android.libraries.push.impl.notifications.model.NotifiableRingingCallEvent
 import io.element.android.libraries.push.impl.notifications.model.ResolvedPushEvent
@@ -37,8 +38,13 @@ class DefaultSyncNotificationObserver(
     private val onRedactedEventReceived: OnRedactedEventReceived,
     private val elementCallEntryPoint: ElementCallEntryPoint,
     private val notificationChannels: NotificationChannels,
+    private val pushProvider: GetCurrentPushProvider,
 ) : SyncNotificationObserver {
     override suspend fun onSyncNotification(sessionId: SessionId, notificationData: List<NotificationData>) {
+        val pushProvider = pushProvider.getCurrentPushProvider(sessionId)
+
+        if (pushProvider != "BackgroundSync") return
+
         val client = matrixClientProvider.getOrRestore(sessionId).getOrNull() ?: return
         val isThreadsEnabled = featureFlagService.isFeatureEnabled(FeatureFlags.Threads)
 

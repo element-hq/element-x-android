@@ -17,4 +17,5 @@ dependencies {
     implementation(projects.libraries.matrix.api)
     implementation(projects.libraries.pushproviders.api)
     implementation(projects.tests.testutils)
+    implementation(libs.coroutines.core)
 }
