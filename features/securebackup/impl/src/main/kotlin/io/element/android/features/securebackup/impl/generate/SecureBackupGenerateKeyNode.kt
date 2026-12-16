@@ -31,6 +31,7 @@ class SecureBackupGenerateKeyNode(
     data class Inputs(
         val isReplacingExistingKey: Boolean,
         val doneButtonText: Int,
+        val canGoBack: Boolean = true,
     ) : NodeInputs
 
     private val inputs = inputs<Inputs>()
@@ -44,7 +45,7 @@ class SecureBackupGenerateKeyNode(
             state = state,
             doneButtonText = inputs.doneButtonText,
             onDone = callback::onDone,
-            onBackClick = ::navigateUp,
+            onBackClick = (::navigateUp).takeIf { inputs.canGoBack },
             modifier = modifier,
         )
     }

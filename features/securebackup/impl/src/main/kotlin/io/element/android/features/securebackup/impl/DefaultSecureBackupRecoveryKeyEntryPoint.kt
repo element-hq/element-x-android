@@ -31,6 +31,7 @@ class DefaultSecureBackupRecoveryKeyEntryPoint : SecureBackupRecoveryKeyEntryPoi
                     SecureBackupGenerateKeyNode.Inputs(
                         isReplacingExistingKey = mode.isReplacingExistingKey,
                         doneButtonText = inputs.doneButtonText,
+                        canGoBack = inputs.canGoBack,
                     ),
                     callback,
                 ),

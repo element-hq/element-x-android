@@ -56,7 +56,7 @@ fun SecureBackupGenerateKeyView(
     state: SecureBackupGenerateKeyState,
     doneButtonText: Int,
     onDone: () -> Unit,
-    onBackClick: () -> Unit,
+    onBackClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     // The new key is active, so there is nothing to go back to.
@@ -65,7 +65,7 @@ fun SecureBackupGenerateKeyView(
     FlowStepPage(
         modifier = modifier,
         isScrollable = true,
-        onBackClick = onBackClick.takeUnless { state.isCompleted },
+        onBackClick = onBackClick?.takeUnless { state.isCompleted },
         title = title(state),
         subTitle = subtitle(state),
         iconStyle = if (state.isCompleted) BigIcon.Style.SuccessSolid else BigIcon.Style.Default(CompoundIcons.KeySolid()),

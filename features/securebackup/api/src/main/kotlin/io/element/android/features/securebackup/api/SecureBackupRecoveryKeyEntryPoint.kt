@@ -33,10 +33,12 @@ interface SecureBackupRecoveryKeyEntryPoint : FeatureEntryPoint {
     /**
      * @param mode what the user is asked to do.
      * @param doneButtonText the string resource of the button that finishes the screens, as it depends on the calling flow.
+     * @param canGoBack whether the user can leave before the new key is active; false when the screen is the root of a flow that has to be completed.
      */
     data class Inputs(
         val mode: Mode,
         val doneButtonText: Int,
+        val canGoBack: Boolean = true,
     ) : NodeInputs
 
     fun createNode(

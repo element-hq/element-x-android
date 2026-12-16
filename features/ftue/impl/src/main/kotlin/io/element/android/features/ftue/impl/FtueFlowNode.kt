@@ -111,6 +111,8 @@ class FtueFlowNode(
                 inputs = SecureBackupRecoveryKeyEntryPoint.Inputs(
                     mode = SecureBackupRecoveryKeyEntryPoint.Mode.Generate(isReplacingExistingKey = false),
                     doneButtonText = CommonStrings.action_continue,
+                    // The root of the app at this point: going up from it has nowhere to go.
+                    canGoBack = false,
                 ),
                 callback = object : SecureBackupRecoveryKeyEntryPoint.Callback {
                     override fun onDone() = defaultFtueService.onUserCompletedRecoverySetup()
