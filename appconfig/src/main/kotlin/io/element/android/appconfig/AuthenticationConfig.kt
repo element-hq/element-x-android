@@ -13,4 +13,9 @@ object AuthenticationConfig {
      * URL with some docs that explain what's sliding sync and how to add it to your home server.
      */
     const val SLIDING_SYNC_READ_MORE_URL = "https://github.com/matrix-org/sliding-sync/blob/main/docs/Landing.md"
+
+    /**
+     * Maximum number of accounts the user can be logged in with at the same time, when multi-account is enabled.
+     */
+    const val MAX_NUMBER_OF_ACCOUNTS = 5
 }

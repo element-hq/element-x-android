@@ -233,6 +233,7 @@ fun RoomSelectView(
                             otherAccounts = state.otherAccounts,
                             isExpanded = state.isAccountListExpanded,
                             canAddAccount = false,
+                            addAccountSupportingText = null,
                             onToggleExpand = { state.eventSink(RoomSelectEvent.ToggleAccountListExpanded) },
                             onSelectAccount = { state.eventSink(RoomSelectEvent.SelectAccount(it)) },
                             onAddAccountClick = {},

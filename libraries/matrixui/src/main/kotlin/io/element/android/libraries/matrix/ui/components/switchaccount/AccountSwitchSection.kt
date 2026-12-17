@@ -55,6 +55,7 @@ import kotlinx.collections.immutable.toImmutableList
  * @param otherAccounts the accounts which are not the current one.
  * @param isExpanded true to display the list of the other accounts.
  * @param canAddAccount true to display an item to add an account. If false, the list of accounts is read only.
+ * @param addAccountSupportingText optional text to display below the item to add an account. Only used if [canAddAccount] is true.
  * @param onToggleExpand invoked when the user wants to expand or collapse the list of accounts.
  * @param onSelectAccount invoked when the user selects one of the other accounts.
  * @param onAddAccountClick invoked when the user clicks on the item to add an account. Only used if [canAddAccount] is true.
@@ -65,6 +66,7 @@ fun AccountSwitchSection(
     otherAccounts: ImmutableList<OtherAccount>,
     isExpanded: Boolean,
     canAddAccount: Boolean,
+    addAccountSupportingText: String?,
     onToggleExpand: () -> Unit,
     onSelectAccount: (SessionId) -> Unit,
     onAddAccountClick: () -> Unit,
@@ -73,7 +75,10 @@ fun AccountSwitchSection(
     Column(modifier = modifier) {
         if (otherAccounts.isEmpty()) {
             if (canAddAccount) {
-                AddAccountItem(onAddAccountClick)
+                AddAccountItem(
+                    supportingText = addAccountSupportingText,
+                    onAddAccountClick = onAddAccountClick,
+                )
             }
         } else {
             val expandedStateDescription = if (isExpanded) {
@@ -149,7 +154,10 @@ fun AccountSwitchSection(
                         )
                     }
                     if (canAddAccount) {
-                        AddAccountItem(onAddAccountClick)
+                        AddAccountItem(
+                            supportingText = addAccountSupportingText,
+                            onAddAccountClick = onAddAccountClick,
+                        )
                     }
                 }
             }
@@ -158,12 +166,16 @@ fun AccountSwitchSection(
 }
 
 @Composable
-private fun AddAccountItem(onAddAccountClick: () -> Unit) {
+private fun AddAccountItem(
+    supportingText: String?,
+    onAddAccountClick: () -> Unit,
+) {
     ListItem(
         leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Plus())),
         content = {
             Text(stringResource(CommonStrings.common_add_another_account))
         },
+        supportingContent = supportingText?.let { { Text(it) } },
         onClick = onAddAccountClick,
     )
 }
@@ -178,6 +190,7 @@ internal fun AccountSwitchSectionPreview(@PreviewParameter(AccountSwitchSectionS
             canAddAccount = state.canAddAccount,
             onToggleExpand = {},
             onSelectAccount = {},
+            addAccountSupportingText = state.addAccountSupportingText,
             onAddAccountClick = {},
         )
     }
