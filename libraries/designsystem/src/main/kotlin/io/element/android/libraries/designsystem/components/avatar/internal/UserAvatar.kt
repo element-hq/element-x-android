@@ -8,6 +8,20 @@
 
 package io.element.android.libraries.designsystem.components.avatar.internal
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.element.android.compound.theme.ElementTheme
+import io.element.android.libraries.core.direct.DirectRoute
+import io.element.android.libraries.designsystem.theme.components.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -23,12 +37,30 @@ internal fun UserAvatar(
     forcedAvatarSize: Dp? = null,
     hideImage: Boolean = false,
 ) {
-    InitialOrImageAvatar(
-        avatarData = avatarData,
-        hideAvatarImage = hideImage,
-        avatarShape = AvatarType.User.avatarShape(),
-        modifier = modifier,
-        contentDescription = contentDescription,
-        forcedAvatarSize = forcedAvatarSize,
-    )
+    val reachable by DirectRoute.reachable.collectAsState()
+    Box(modifier = modifier) {
+        InitialOrImageAvatar(
+            avatarData = avatarData,
+            hideAvatarImage = hideImage,
+            avatarShape = AvatarType.User.avatarShape(),
+            contentDescription = contentDescription,
+            forcedAvatarSize = forcedAvatarSize,
+        )
+        if (avatarData.id in reachable) {
+            // Reachable directly (iroh) right now.
+            val size = forcedAvatarSize ?: avatarData.size.dp
+            Text(
+                text = "→",
+                fontSize = (size.value * 0.3f).coerceAtLeast(9f).sp,
+                lineHeight = (size.value * 0.3f).coerceAtLeast(9f).sp,
+                fontWeight = FontWeight.Bold,
+                color = ElementTheme.colors.iconAccentPrimary,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = size * 0.15f, y = -size * 0.1f)
+                    .background(ElementTheme.colors.bgCanvasDefault, CircleShape)
+                    .padding(horizontal = 2.dp),
+            )
+        }
+    }
 }

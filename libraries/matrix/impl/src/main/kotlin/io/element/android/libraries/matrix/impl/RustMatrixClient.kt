@@ -14,6 +14,7 @@ import dev.zacsweers.metro.AssistedInject
 import io.element.android.libraries.androidutils.file.getSizeOfFiles
 import io.element.android.libraries.core.bool.orFalse
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
+import io.element.android.libraries.core.direct.DirectRoute
 import io.element.android.libraries.core.coroutine.childScope
 import io.element.android.libraries.core.data.bytes
 import io.element.android.libraries.core.data.tryOrNull
@@ -379,6 +380,15 @@ class RustMatrixClient(
                 runCatchingExceptions { innerClient.photonResync() }
                     .onFailure { Timber.w(it, "Invisible chats resync failed") }
                 delay(60.seconds)
+            }
+        }
+
+        // Who answers directly (iroh) right now, and which events came that way, for the UI to mark.
+        DirectRoute.arrived = { eventId -> runCatchingExceptions { innerClient.photonArrivedDirect(eventId) }.getOrDefault(false) }
+        sessionCoroutineScope.launch(sessionDispatcher) {
+            while (true) {
+                runCatchingExceptions { DirectRoute.reachable.value = innerClient.photonDirectReachable().toSet() }
+                delay(5.seconds)
             }
         }
 

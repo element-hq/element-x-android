@@ -32,6 +32,7 @@ import io.element.android.features.messages.impl.timeline.model.TimelineItem
 import io.element.android.features.messages.impl.timeline.model.event.isEdited
 import io.element.android.features.messages.impl.timeline.model.event.isRedacted
 import io.element.android.libraries.core.bool.orFalse
+import io.element.android.libraries.core.direct.DirectRoute
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.Icon
@@ -46,7 +47,8 @@ fun TimelineEventTimestampView(
     modifier: Modifier = Modifier,
     isLayoutDirectionMismatched: Boolean = false,
 ) {
-    val formattedTime = event.sentTime
+    val arrivedDirect = event.eventId?.let { DirectRoute.arrived(it.value) }.orFalse()
+    val formattedTime = if (arrivedDirect) "→" + event.sentTime else event.sentTime
     val hasError = event.failedToSend
     val hasEncryptionCritical = event.messageShield?.isCritical.orFalse()
     val isMessageEdited = event.content.isEdited()
