@@ -17,6 +17,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,9 +53,7 @@ internal fun UserAvatar(
             val size = forcedAvatarSize ?: avatarData.size.dp
             Text(
                 text = "→",
-                fontSize = (size.value * 0.3f).coerceAtLeast(9f).sp,
-                lineHeight = (size.value * 0.3f).coerceAtLeast(9f).sp,
-                fontWeight = FontWeight.Bold,
+                style = (size.value * 0.3f).coerceAtLeast(9f).sp.let { TextStyle(fontSize = it, lineHeight = it, fontWeight = FontWeight.Bold) },
                 color = ElementTheme.colors.iconAccentPrimary,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
