@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import io.element.android.appconfig.AuthenticationConfig
 import io.element.android.features.preferences.impl.R
 import io.element.android.libraries.emoji.api.picker.NoOpEmojiPickerRenderer
 import io.element.android.libraries.matrix.api.core.SessionId
@@ -210,6 +211,69 @@ class PreferencesRootViewTest : RobolectricTest() {
             ),
         )
         onNodeWithText(activity!!.getString(CommonStrings.common_add_another_account)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `when one account can still be added, the maximum number of accounts is displayed`() = runAndroidComposeUiTest {
+        setView(
+            aPreferencesRootState(
+                isMultiAccountEnabled = true,
+                isOtherAccountsSectionExpanded = true,
+                otherSessions = anOtherAccountList(AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS - 2),
+                eventSink = EventsRecorder(expectEvents = false),
+            ),
+        )
+        val activity = requireNotNull(activity)
+        onNodeWithText(activity.getString(CommonStrings.common_add_another_account)).assertExists()
+        val maxCountText = activity.resources.getQuantityString(
+            R.plurals.screen_settings_add_account_max_count_description,
+            AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS,
+            AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS,
+        )
+        onNodeWithText(maxCountText).assertExists()
+    }
+
+    @Test
+    fun `when several accounts can still be added, the maximum number of accounts is not displayed`() = runAndroidComposeUiTest {
+        setView(
+            aPreferencesRootState(
+                isMultiAccountEnabled = true,
+                isOtherAccountsSectionExpanded = true,
+                otherSessions = anOtherAccountList(AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS - 3),
+                eventSink = EventsRecorder(expectEvents = false),
+            ),
+        )
+        val activity = requireNotNull(activity)
+        onNodeWithText(activity.getString(CommonStrings.common_add_another_account)).assertExists()
+        val maxCountText = activity.resources.getQuantityString(
+            R.plurals.screen_settings_add_account_max_count_description,
+            AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS,
+            AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS,
+        )
+        onNodeWithText(maxCountText).assertDoesNotExist()
+    }
+
+    @Test
+    fun `when the maximum number of accounts is reached, Add account item is not shown`() = runAndroidComposeUiTest {
+        setView(
+            aPreferencesRootState(
+                isMultiAccountEnabled = true,
+                isOtherAccountsSectionExpanded = true,
+                otherSessions = anOtherAccountList(AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS - 1),
+                eventSink = EventsRecorder(expectEvents = false),
+            ),
+        )
+        assertNodeWithTextIsDisplayed(CommonStrings.common_switch_accounts)
+        assertNoNodeWithText(CommonStrings.common_add_another_account)
+    }
+
+    private fun anOtherAccountList(count: Int) = List(count) { index ->
+        anOtherAccount(
+            user = aMatrixUser(
+                id = "@user$index:domain",
+                displayName = "User $index",
+            ),
+        )
     }
 
     @Test

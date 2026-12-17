@@ -98,6 +98,7 @@ fun AccountSelectView(
                         otherAccounts = state.otherAccounts,
                         isExpanded = state.isAccountListExpanded,
                         canAddAccount = false,
+                        addAccountSupportingText = null,
                         onToggleExpand = { state.eventSink(AccountSelectEvent.ToggleAccountListExpanded) },
                         onSelectAccount = { state.eventSink(AccountSelectEvent.SelectAccount(it)) },
                         onAddAccountClick = {},
