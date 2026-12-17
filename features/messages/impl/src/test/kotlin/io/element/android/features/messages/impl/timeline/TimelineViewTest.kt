@@ -12,6 +12,7 @@ package io.element.android.features.messages.impl.timeline
 
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +29,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import io.element.android.features.messages.impl.timeline.components.MessageShieldData
@@ -58,6 +61,7 @@ import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.tests.testutils.EnsureNeverCalledWithParam
 import io.element.android.tests.testutils.EnsureNeverCalledWithTwoParams
 import io.element.android.tests.testutils.EventsRecorder
+import io.element.android.tests.testutils.FakeLifecycleOwner
 import io.element.android.tests.testutils.clickOn
 import io.element.android.tests.testutils.robolectric.RobolectricTest
 import io.element.android.tests.testutils.setSafeContent
@@ -326,6 +330,65 @@ class TimelineViewTest : RobolectricTest() {
 
         assertThat(lazyListState.firstVisibleItemScrollOffset).isEqualTo(0)
         eventsRecorder.assertSingle(TimelineEvent.OnScrollFinished(firstIndex = 0))
+    }
+
+    @Test
+    fun `when a message from another user arrives while the screen is stopped, it is reported as read only once started again`() = runAndroidComposeUiTest {
+        // Only the scroll reports matter here: OnScrollFinished at index 0 is what makes the presenter mark the room as read
+        val scrollReports = mutableListOf<TimelineEvent.OnScrollFinished>()
+        val items = List<TimelineItem>(3) {
+            aTimelineItemEvent(
+                eventId = EventId("\$event_$it"),
+                content = aTimelineItemTextContent(body = "Message $it"),
+            )
+        }.toImmutableList()
+        var state by mutableStateOf(
+            aTimelineState(
+                timelineItems = items,
+                eventSink = { if (it is TimelineEvent.OnScrollFinished) scrollReports.add(it) },
+                focusedEventIndex = -1,
+            )
+        )
+        val lifecycleOwner = FakeLifecycleOwner(Lifecycle.State.RESUMED)
+        setSafeContent(clearAndroidUiDispatcher = true) {
+            CompositionLocalProvider(LocalLifecycleOwner provides lifecycleOwner) {
+                TimelineView(
+                    state = state,
+                    timelineProtectionState = aTimelineProtectionState(),
+                    onUserDataClick = {},
+                    onLinkClick = {},
+                    onContentClick = {},
+                    onMessageLongClick = {},
+                    onSwipeToReply = {},
+                    onReactionClick = { _, _ -> },
+                    onReactionLongClick = { _, _ -> },
+                    onMoreReactionsClick = {},
+                    onReadReceiptClick = {},
+                    onGalleryItemClick = { _, _ -> },
+                    onJoinCallClick = {},
+                )
+            }
+        }
+        waitForIdle()
+        scrollReports.clear()
+
+        // The user locks the phone with the room open at the bottom of the timeline, then a message from another user arrives
+        lifecycleOwner.givenState(Lifecycle.State.CREATED)
+        val newMessage = aTimelineItemEvent(eventId = EventId("\$new_event"), content = aTimelineItemTextContent(body = "New message"))
+        state = state.copy(
+            timelineItems = (listOf(newMessage) + items).toImmutableList(),
+            newEventState = NewEventState.FromOther,
+        )
+        waitForIdle()
+
+        // Nobody has seen the new message, so the presenter must not be told to send a read receipt for it
+        assertThat(scrollReports).isEmpty()
+
+        // The user unlocks the phone: the new message is now visible, so it can be reported as read
+        lifecycleOwner.givenState(Lifecycle.State.RESUMED)
+        waitForIdle()
+        assertThat(scrollReports).isNotEmpty()
+        assertThat(scrollReports.all { it.firstIndex == 0 }).isTrue()
     }
 
     @Test
