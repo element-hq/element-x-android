@@ -56,6 +56,7 @@ class NotificationMapper(
                     content = notificationContentMapper.map(item.event).getOrThrow(),
                     hasMention = item.hasMention.orFalse(),
                     roomJoinRule = item.roomInfo.joinRule?.map(),
+                    canSendMessage = item.roomInfo.canSendMessage,
                 )
             }
         }

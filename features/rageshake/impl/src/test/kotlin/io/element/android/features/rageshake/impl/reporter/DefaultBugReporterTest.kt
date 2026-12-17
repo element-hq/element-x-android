@@ -378,7 +378,7 @@ class DefaultBugReporterTest : RobolectricTest() {
         request.body.inputStream().source().buffer().use {
             val multipartReader = MultipartReader(it, boundary)
             // Just use simple parsing to detect basic properties
-            val regex = "form-data; name=\"(\\w*)\".*".toRegex()
+            val regex = """form-data; name="(\w*)".*""".toRegex()
             multipartReader.use {
                 var part = multipartReader.nextPart()
                 while (part != null) {

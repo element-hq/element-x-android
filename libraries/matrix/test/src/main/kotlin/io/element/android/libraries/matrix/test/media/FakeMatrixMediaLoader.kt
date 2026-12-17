@@ -8,6 +8,7 @@
 
 package io.element.android.libraries.matrix.test.media
 
+import io.element.android.libraries.matrix.api.core.ProgressCallback
 import io.element.android.libraries.matrix.api.media.MatrixMediaLoader
 import io.element.android.libraries.matrix.api.media.MediaFile
 import io.element.android.libraries.matrix.api.media.MediaSource
@@ -17,7 +18,7 @@ class FakeMatrixMediaLoader : MatrixMediaLoader {
     var shouldFail = false
     var path: String = ""
 
-    override suspend fun loadMediaContent(source: MediaSource): Result<ByteArray> = simulateLongTask {
+    override suspend fun loadMediaContent(source: MediaSource, progressCallback: ProgressCallback?): Result<ByteArray> = simulateLongTask {
         if (shouldFail) {
             Result.failure(RuntimeException())
         } else {
@@ -38,6 +39,7 @@ class FakeMatrixMediaLoader : MatrixMediaLoader {
         mimeType: String?,
         filename: String?,
         useCache: Boolean,
+        progressCallback: ProgressCallback?,
     ): Result<MediaFile> = simulateLongTask {
         if (shouldFail) {
             Result.failure(RuntimeException())

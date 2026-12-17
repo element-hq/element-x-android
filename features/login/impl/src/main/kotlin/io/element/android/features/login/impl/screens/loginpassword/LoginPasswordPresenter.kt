@@ -8,6 +8,8 @@
 
 package io.element.android.features.login.impl.screens.loginpassword
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -15,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
@@ -48,26 +49,15 @@ class LoginPasswordPresenter(
             mutableStateOf(AsyncData.Uninitialized)
         }
 
-        val formState = rememberSaveable {
-            mutableStateOf(
-                LoginFormState(
-                    login = initialLogin,
-                    password = "",
-                )
-            )
-        }
+        val login = rememberTextFieldState(initialLogin)
+        // Note: not using rememberTextFieldState() to avoid saving the password in the saved instance state
+        val password = remember { TextFieldState() }
         val accountProvider by accountProviderDataSource.flow.collectAsState()
 
         fun handleEvent(event: LoginPasswordEvent) {
             when (event) {
-                is LoginPasswordEvent.SetLogin -> updateFormState(formState) {
-                    copy(login = event.login)
-                }
-                is LoginPasswordEvent.SetPassword -> updateFormState(formState) {
-                    copy(password = event.password)
-                }
                 LoginPasswordEvent.Submit -> {
-                    localCoroutineScope.submit(formState.value, loginAction)
+                    localCoroutineScope.submit(login, password, loginAction)
                 }
                 LoginPasswordEvent.ClearError -> loginAction.value = AsyncData.Uninitialized
             }
@@ -75,15 +65,20 @@ class LoginPasswordPresenter(
 
         return LoginPasswordState(
             accountProvider = accountProvider,
-            formState = formState.value,
+            login = login,
+            password = password,
             loginAction = loginAction.value,
             eventSink = ::handleEvent,
         )
     }
 
-    private fun CoroutineScope.submit(formState: LoginFormState, loggedInState: MutableState<AsyncData<SessionId>>) = launch {
+    private fun CoroutineScope.submit(
+        login: TextFieldState,
+        password: TextFieldState,
+        loggedInState: MutableState<AsyncData<SessionId>>,
+    ) = launch {
         loggedInState.value = AsyncData.Loading()
-        authenticationService.login(formState.login.trim(), formState.password)
+        authenticationService.login(login.text.toString().trim(), password.text.toString())
             .onSuccess { sessionId ->
                 saveAccountProviderToHistory()
                 loggedInState.value = AsyncData.Success(sessionId)
@@ -91,9 +86,5 @@ class LoginPasswordPresenter(
             .onFailure { failure ->
                 loggedInState.value = AsyncData.Failure(failure)
             }
-    }
-
-    private fun updateFormState(formState: MutableState<LoginFormState>, updateLambda: LoginFormState.() -> LoginFormState) {
-        formState.value = updateLambda(formState.value)
     }
 }

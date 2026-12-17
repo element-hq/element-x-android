@@ -24,7 +24,7 @@ import io.element.android.features.messages.impl.attachments.preview.markup.Stro
 import io.element.android.features.messages.impl.attachments.preview.resolvedImageMimeType
 import io.element.android.libraries.androidutils.bitmap.rotateToExifMetadataOrientation
 import io.element.android.libraries.androidutils.bitmap.writeBitmap
-import io.element.android.libraries.androidutils.file.createTmpFile
+import io.element.android.libraries.androidutils.file.TempDirectory
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.core.mimetype.MimeTypes
@@ -38,8 +38,6 @@ import timber.log.Timber
 import java.io.File
 import kotlin.math.roundToInt
 import android.graphics.Canvas as AndroidCanvas
-
-private const val EDITED_MEDIA_DIR_NAME = "edited-media"
 
 /** Markup is a drawing surface, not the export: a screen-sized decode is plenty. */
 private const val MARKUP_SURFACE_MAX_PX = 2048
@@ -70,11 +68,19 @@ interface AttachmentImageEditor {
      */
     suspend fun renderOriginal(localMedia: LocalMedia): ImageBitmap?
 
-    /** [sendAsFile] keeps the exact original resolution; everything else is capped, as the pre-processor would have done anyway. */
+    /**
+     * Writes [localMedia] with [edits] applied to a new file.
+     *
+     * @param localMedia the image to export.
+     * @param edits the crop, rotation, flips and strokes to apply.
+     * @param sendAsFile keeps the exact original resolution; everything else is capped, as the pre-processor would have done anyway.
+     * @param into the directory the exported image is written to; the caller owns its lifetime.
+     */
     suspend fun exportEdits(
         localMedia: LocalMedia,
         edits: AttachmentImageEdits,
         sendAsFile: Boolean,
+        into: TempDirectory,
     ): Result<EditedLocalMedia>
 }
 
@@ -183,6 +189,7 @@ class DefaultAttachmentImageEditor(
         localMedia: LocalMedia,
         edits: AttachmentImageEdits,
         sendAsFile: Boolean,
+        into: TempDirectory,
     ): Result<EditedLocalMedia> = withContext(dispatchers.io) {
         // runCatchingExceptions leaves Errors alone by design; one failed bitmap allocation is worth the exception.
         try {
@@ -212,8 +219,7 @@ class DefaultAttachmentImageEditor(
                 val exportedBitmap = sourceBitmap.exportedWith(edits)
                 sourceBitmap.recycle()
 
-                val editedMediaDir = File(context.cacheDir, EDITED_MEDIA_DIR_NAME).apply { mkdirs() }
-                val outputFile = context.createTmpFile(baseDir = editedMediaDir, extension = compressFileExtension(exportedMimeType))
+                val outputFile = into.newFile(extension = compressFileExtension(exportedMimeType))
                 outputFile.writeBitmap(
                     bitmap = exportedBitmap,
                     format = compressFormat(exportedMimeType),

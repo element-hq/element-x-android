@@ -19,7 +19,6 @@
   <string name="notification_invite_body_with_sender">"Mae %1$s wedi eich gwahodd i sgwrsio"</string>
   <string name="notification_mentioned_you_body">"Wedi eich crybwyll: %1$s"</string>
   <string name="notification_reaction_body">"Wedi ymateb gyda %1$s"</string>
-  <string name="notification_room_action_mark_as_read">"Marcio fel wedi\'i ddarllen"</string>
   <string name="notification_room_action_quick_reply">"Ymateb cyflym"</string>
   <string name="notification_room_invite_body">"Wedi\'ch gwahodd i ymuno â\'r ystafell"</string>
   <string name="notification_room_invite_body_with_sender">"Mae %1$s wedi eich gwahodd i ymuno â\'r ystafell"</string>

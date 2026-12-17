@@ -30,6 +30,7 @@
   <string name="screen_labs_header_description">"Hãy thử các ý tưởng mới nhất đang được phát triển. Các tính năng này chưa hoàn thiện; có thể không ổn định và có thể thay đổi."</string>
   <string name="screen_labs_header_title">"Bạn muốn thử tính năng thử nghiệm?"</string>
   <string name="screen_labs_title">"Labs"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Lời mời"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Cài đặt bổ sung"</string>
   <string name="screen_notification_settings_calls_label">"Cuộc gọi âm thanh và video"</string>
   <string name="screen_notification_settings_configuration_mismatch">"Cấu hình không khớp"</string>

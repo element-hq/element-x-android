@@ -27,6 +27,7 @@
   <string name="screen_edit_profile_error_title">"Ezin da profila eguneratu"</string>
   <string name="screen_edit_profile_title">"Editatu profila"</string>
   <string name="screen_edit_profile_updating_details">"Profila eguneratzen…"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Gonbidapenak"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Ezarpen gehiago"</string>
   <string name="screen_notification_settings_calls_label">"Audio eta bideo deiak"</string>
   <string name="screen_notification_settings_configuration_mismatch">"Konfigurazioa ez dator bat"</string>

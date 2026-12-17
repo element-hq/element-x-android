@@ -48,7 +48,6 @@ Segur que vols continuar?"</string>
   <string name="screen_room_attachment_source_files">"Fitxer adjunt"</string>
   <string name="screen_room_attachment_source_gallery">"Galeria de fotos i vídeos"</string>
   <string name="screen_room_attachment_source_location">"Comparteix la ubicació"</string>
-  <string name="screen_room_attachment_source_poll">"Votació"</string>
   <string name="screen_room_attachment_text_formatting">"Format de text"</string>
   <string name="screen_room_encrypted_history_banner">"L\'historial de missatges no està disponible actualment."</string>
   <string name="screen_room_encrypted_history_banner_unverified">"L\'historial de missatges no està disponible en aquesta sala. Verifica aquest dispositiu per veure l\'historial de missatges."</string>

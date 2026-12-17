@@ -28,7 +28,6 @@
   <string name="a11y_pinned_location">"Vị trí được ghim"</string>
   <string name="a11y_play">"Phát"</string>
   <string name="a11y_playback_speed">"Tốc độ phát"</string>
-  <string name="a11y_poll">"Bỏ phiếu"</string>
   <string name="a11y_poll_end">"Đã kết thúc cuộc thăm dò"</string>
   <string name="a11y_qr_code">"Mã QR"</string>
   <string name="a11y_react_with">"Phản ứng với %1$s"</string>

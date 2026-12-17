@@ -138,7 +138,7 @@
   <string name="action_not_now">"Teď ne"</string>
   <string name="action_ok">"OK"</string>
   <string name="action_open_context_menu">"Otevřít kontextovou nabídku"</string>
-  <string name="action_open_settings">"Otevřít nastavení"</string>
+  <string name="action_open_settings">"Nastavení"</string>
   <string name="action_open_with">"Otevřít v aplikaci"</string>
   <string name="action_pin">"Pin"</string>
   <string name="action_quick_reply">"Rychlá odpověď"</string>

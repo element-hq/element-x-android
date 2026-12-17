@@ -11,7 +11,7 @@
   <string name="screen_change_server_error_invalid_homeserver">"Nismo mogli kontaktirati ovog davatelja računa. Provjerite jeste li ispravno unijeli URL davatelja računa. Ako je URL ispravan, obratite se administratoru davatelja računa za daljnju pomoć."</string>
   <string name="screen_change_server_error_invalid_well_known">"Poslužitelj nije dostupan zbog problema u .well-known datoteci:
 %1$s"</string>
-  <string name="screen_change_server_error_no_sliding_sync_message">"Odabrani davatelj usluga računa ne podržava sliding sync. Za korištenje je potrebna nadogradnja poslužitelja %1$ssliding sync."</string>
+  <string name="screen_change_server_error_no_sliding_sync_message">"Odabrani davatelj usluga računa ne podržava sliding sync. Za korištenje je potrebna nadogradnja poslužitelja %1$s sliding sync."</string>
   <string name="screen_change_server_error_unauthorized_homeserver">"%1$s nije dopušteno povezivanje s %2$s."</string>
   <string name="screen_change_server_error_unauthorized_homeserver_content">"Ova je aplikacija konfigurirana tako da dopušta: %1$s."</string>
   <string name="screen_change_server_error_unauthorized_homeserver_title">"Davatelj usluga računa %1$s nije dopušten."</string>

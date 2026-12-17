@@ -22,6 +22,7 @@
   <string name="screen_edit_profile_title">"Profiel bewerken"</string>
   <string name="screen_edit_profile_updating_details">"Profiel bijwerken…"</string>
   <string name="screen_labs_enable_threads">"Gesprek antwoorden inschakelen"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Uitnodigingen"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Aanvullende instellingen"</string>
   <string name="screen_notification_settings_calls_label">"Audio- en videogesprekken"</string>
   <string name="screen_notification_settings_configuration_mismatch">"Configuratie komt niet overeen"</string>

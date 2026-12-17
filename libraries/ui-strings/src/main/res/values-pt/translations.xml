@@ -253,6 +253,7 @@ Razão: %1$s."</string>
   <string name="common_please_wait">"Por favor, aguarda…"</string>
   <string name="common_poll_end_confirmation">"Tens a certeza que queres concluir esta sondagem?"</string>
   <string name="common_poll_summary">"Sondagem: %1$s"</string>
+  <string name="common_poll_summary_prefix">"Sondagem"</string>
   <string name="common_poll_total_votes">"Total de votos: %1$s"</string>
   <string name="common_poll_undisclosed_text">"Os resultados serão apresentados após o fim da sondagem"</string>
   <plurals name="common_poll_votes_count">

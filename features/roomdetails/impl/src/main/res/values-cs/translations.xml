@@ -84,6 +84,5 @@
   <string name="screen_room_notification_settings_mode_all_messages">"Všechny zprávy"</string>
   <string name="screen_room_notification_settings_mode_mentions_and_keywords">"Pouze zmínky a odpovědi"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"V této místnosti mě upozornit na"</string>
-  <string name="screen_roomlist_mark_as_read">"Označit jako přečtené"</string>
   <string name="screen_roomlist_mark_as_unread">"Označit jako nepřečtené"</string>
 </resources>

@@ -75,8 +75,8 @@ fun EnterNumberView(
             )
             Spacer(modifier = Modifier.height(8.dp))
             NumberTextField(
-                number = state.numberEntry,
-                onValueChange = { state.eventSink(EnterNumberEvent.UpdateNumber(it)) },
+                state = state.number,
+                size = Config.VERIFICATION_CODE_LENGTH,
                 onDone = {
                     if (state.isContinueButtonEnabled) {
                         state.eventSink(EnterNumberEvent.Continue)

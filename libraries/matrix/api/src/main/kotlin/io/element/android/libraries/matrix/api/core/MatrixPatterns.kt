@@ -63,7 +63,7 @@ object MatrixPatterns {
     private val PATTERN_FIND_RAW_IDENTIFIER = "\\S+:[A-Za-z0-9.-]*[A-Za-z0-9](:[0-9]{2,5})?".toRegex(RegexOption.IGNORE_CASE)
 
     // `@room` must not be part of a larger word (i.e. `@roomba` or `me@room`).
-    private val PATTERN_FIND_AT_ROOM = "(?<![\\p{L}\\p{N}_])@room(?![\\p{L}\\p{N}_])".toRegex()
+    private val PATTERN_FIND_AT_ROOM = """(?<![\p{L}\p{N}_])@room(?![\p{L}\p{N}_])""".toRegex()
 
     /**
      * Tells if a string is a valid user Id.
@@ -130,7 +130,7 @@ object MatrixPatterns {
      */
     fun findPatterns(text: CharSequence, permalinkParser: PermalinkParser): List<MatrixPatternResult> {
         val rawTextMatches = PATTERN_FIND_RAW_IDENTIFIER.findAll(text)
-        val urlMatches = "\\[\\S+\\]\\((\\S+)\\)".toRegex(RegexOption.IGNORE_CASE).findAll(text)
+        val urlMatches = """\[\S+\]\((\S+)\)""".toRegex(RegexOption.IGNORE_CASE).findAll(text)
         val atRoomMatches = PATTERN_FIND_AT_ROOM.findAll(text)
         return buildList {
             for (match in rawTextMatches) {
@@ -161,7 +161,8 @@ object MatrixPatterns {
                             add(MatrixPatternResult(type, permalink.roomIdOrAlias.identifier, match.range.first, match.range.last + 1))
                         }
                     }
-                    else -> Unit
+                    is PermalinkData.FallbackLink,
+                    is PermalinkData.RoomEmailInviteLink -> Unit
                 }
             }
             for (match in atRoomMatches) {

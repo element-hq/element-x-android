@@ -7,10 +7,12 @@
   <string name="slash_command_description_crash_application">"アプリケーションをクラッシュ"</string>
   <string name="slash_command_description_deop_user">"指定したIDのユーザーの権限をリセット"</string>
   <string name="slash_command_description_devtools">"開発者ツール画面を開く"</string>
+  <string name="slash_command_description_discard_session">"暗号化されたルームにおいて送信側のグループセッションを強制的に破棄"</string>
   <string name="slash_command_description_emote">"アクションを表示"</string>
   <string name="slash_command_description_ignore_user">"メッセージを非表示することでユーザーを無視"</string>
   <string name="slash_command_description_invite_user">"指定したIDのユーザーを現在のルームに招待"</string>
   <string name="slash_command_description_join_room">"指定したアドレスのルームに参加"</string>
+  <string name="slash_command_description_leave_room">"現在のルームを退出"</string>
   <string name="slash_command_description_lenny">"プレーンテキストのメッセージの先頭に ( ͡° ͜ʖ ͡°) を追加"</string>
   <string name="slash_command_description_nick">"表示されるニックネームを変更"</string>
   <string name="slash_command_description_nick_for_room">"現在のルームでのみ表示されるニックネームを変更"</string>
@@ -29,8 +31,10 @@
   <string name="slash_command_description_unban_user">"指定したIDのユーザーの追放を解除"</string>
   <string name="slash_command_description_unflip">"プレーンテキストメッセージの前に ┬──┬ ノ( ゜-゜ノ) を追加"</string>
   <string name="slash_command_description_unignore_user">"メッセージを表示することでユーザーの無視を解除"</string>
+  <string name="slash_command_description_upgrade_room">"ルームを新しいバージョンへアップグレード"</string>
   <string name="slash_command_description_whois">"ユーザーに関する情報を表示"</string>
   <string name="slash_command_error">"コマンドエラー"</string>
+  <string name="slash_command_error_discard_session_not_handled">"暗号化されたルームでのみ対応"</string>
   <string name="slash_command_not_supported_in_threads">"コマンド \"%1$s\" は認識されていますが、スレッドに対応していません。"</string>
   <string name="slash_command_parameters_error">"コマンド \"%1$s\" には、より多くのパラメータが必要か、一部のパラメータが間違っています。構文は
 

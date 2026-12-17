@@ -9,6 +9,7 @@
 package io.element.android.libraries.push.impl.troubleshoot
 
 import dev.zacsweers.metro.ContributesIntoSet
+import io.element.android.libraries.core.log.logger.LoggerTag
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.push.impl.R
 import io.element.android.libraries.pushproviders.api.PushProvider
@@ -18,6 +19,9 @@ import io.element.android.libraries.troubleshoot.api.test.NotificationTroublesho
 import io.element.android.services.toolbox.api.strings.StringProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import timber.log.Timber
+
+private val loggerTag = LoggerTag("PushProvidersTest", LoggerTag.PushLoggerTag)
 
 @ContributesIntoSet(SessionScope::class)
 class PushProvidersTest(
@@ -36,6 +40,7 @@ class PushProvidersTest(
     override suspend fun run(coroutineScope: CoroutineScope) {
         delegate.start()
         val result = sortedPushProvider.isNotEmpty()
+        Timber.tag(loggerTag.value).i("Available push providers: ${sortedPushProvider.joinToString { it.name }}")
         if (result) {
             delegate.updateState(
                 description = stringProvider.getString(

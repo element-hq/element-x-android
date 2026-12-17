@@ -19,7 +19,6 @@
   <string name="notification_invite_body_with_sender">"%1$s đã mời bạn trò chuyện"</string>
   <string name="notification_mentioned_you_body">"Đã nhắc đến bạn: %1$s"</string>
   <string name="notification_reaction_body">"Đã thả %1$s vào tin nhắn"</string>
-  <string name="notification_room_action_mark_as_read">"Đánh dấu đã đọc"</string>
   <string name="notification_room_action_quick_reply">"Trả lời nhanh"</string>
   <string name="notification_room_invite_body">"Đã mời bạn tham gia phòng"</string>
   <string name="notification_room_invite_body_with_sender">"%1$s đã mời bạn tham gia phòng chat"</string>

@@ -68,6 +68,5 @@
   <string name="screen_room_notification_settings_mentions_only_disclaimer">"Ana sunucunuz şifreli odalarda bu seçeneği desteklemiyor, bu odada bildirim almayacaksınız."</string>
   <string name="screen_room_notification_settings_mode_all_messages">"Tüm mesajlar"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"Bu odada, bana bildir"</string>
-  <string name="screen_roomlist_mark_as_read">"Okundu olarak işaretle"</string>
   <string name="screen_roomlist_mark_as_unread">"Okunmamış olarak işaretle"</string>
 </resources>

@@ -23,6 +23,12 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -152,18 +158,15 @@ fun ListItem(
     }
 
     androidx.compose.material3.ListItem(
-        modifier = if (onClick != null) {
-            Modifier
-                .clickable(enabled = enabled || alwaysClickable, onClick = onClick)
-                .then(modifier)
-        } else {
-            modifier
-        }
-            .withAccessibilityModifier(
-                content = trailingContent ?: leadingContent,
-                enabled = enabled || alwaysClickable,
+        modifier = Modifier
+            .listItemClickable(
+                leadingContent = leadingContent,
+                trailingContent = trailingContent,
+                enabled = enabled,
+                alwaysClickable = alwaysClickable,
                 onClick = onClick,
-            ),
+            )
+            .then(modifier),
         overlineContent = null,
         supportingContent = decoratedSupportingContent,
         leadingContent = decoratedLeadingContent,
@@ -174,44 +177,104 @@ fun ListItem(
     )
 }
 
-private fun Modifier.withAccessibilityModifier(
-    content: ListItemContent?,
+/**
+ * Make the list item clickable and expose the right role to accessibility services.
+ * If the leading or trailing content is a Checkbox, Switch or RadioButton, the item gets the role and state of this control
+ * (the trailing content takes precedence), and only exposes a toggle action if [onClick] is set.
+ * Otherwise, a clickable item is exposed as a button.
+ */
+private fun Modifier.listItemClickable(
+    leadingContent: ListItemContent?,
+    trailingContent: ListItemContent?,
     enabled: Boolean,
+    alwaysClickable: Boolean,
     onClick: (() -> Unit)?,
-): Modifier = this.then(
-    when (content) {
-        is ListItemContent.Checkbox -> {
-            Modifier.toggleable(
-                value = content.checked,
-                role = Role.Checkbox,
-                enabled = content.enabled && enabled,
-                onValueChange = { onClick?.invoke() }
-            )
-        }
-        is ListItemContent.Switch -> {
-            Modifier.toggleable(
-                value = content.checked,
-                role = Role.Switch,
-                enabled = content.enabled && enabled,
-                onValueChange = { onClick?.invoke() }
-            )
-        }
-        is ListItemContent.RadioButton -> {
-            Modifier.selectable(
-                selected = content.selected,
-                role = Role.RadioButton,
-                enabled = content.enabled && enabled,
-                onClick = { onClick?.invoke() }
-            )
-        }
-        ListItemContent.Badge,
-        is ListItemContent.Custom,
-        is ListItemContent.Icon,
-        is ListItemContent.Text,
-        is ListItemContent.Counter,
-        null -> Modifier
+): Modifier {
+    val controlContent = listOf(trailingContent, leadingContent).firstOrNull {
+        it is ListItemContent.Checkbox || it is ListItemContent.Switch || it is ListItemContent.RadioButton
     }
-)
+    return this.then(
+        when (controlContent) {
+            is ListItemContent.Checkbox -> toggleableControl(
+                checked = controlContent.checked,
+                role = Role.Checkbox,
+                enabled = controlContent.enabled && enabled,
+                alwaysClickable = alwaysClickable,
+                onClick = onClick,
+            )
+            is ListItemContent.Switch -> toggleableControl(
+                checked = controlContent.checked,
+                role = Role.Switch,
+                enabled = controlContent.enabled && enabled,
+                alwaysClickable = alwaysClickable,
+                onClick = onClick,
+            )
+            is ListItemContent.RadioButton -> selectableControl(
+                selected = controlContent.selected,
+                enabled = controlContent.enabled && enabled,
+                alwaysClickable = alwaysClickable,
+                onClick = onClick,
+            )
+            ListItemContent.Badge,
+            is ListItemContent.Custom,
+            is ListItemContent.Icon,
+            is ListItemContent.Text,
+            is ListItemContent.Counter,
+            null -> if (onClick != null) {
+                Modifier.clickable(
+                    enabled = enabled || alwaysClickable,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+            } else {
+                Modifier
+            }
+        }
+    )
+}
+
+private fun toggleableControl(
+    checked: Boolean,
+    role: Role,
+    enabled: Boolean,
+    alwaysClickable: Boolean,
+    onClick: (() -> Unit)?,
+): Modifier = if (onClick != null) {
+    Modifier.toggleable(
+        value = checked,
+        role = role,
+        enabled = enabled || alwaysClickable,
+        onValueChange = { onClick() },
+    )
+} else {
+    // Expose the role and state of the control, but no click action.
+    Modifier.semantics(mergeDescendants = true) {
+        this.role = role
+        toggleableState = ToggleableState(checked)
+        if (!enabled) disabled()
+    }
+}
+
+private fun selectableControl(
+    selected: Boolean,
+    enabled: Boolean,
+    alwaysClickable: Boolean,
+    onClick: (() -> Unit)?,
+): Modifier = if (onClick != null) {
+    Modifier.selectable(
+        selected = selected,
+        role = Role.RadioButton,
+        enabled = enabled || alwaysClickable,
+        onClick = onClick,
+    )
+} else {
+    // Expose the role and state of the control, but no click action.
+    Modifier.semantics(mergeDescendants = true) {
+        role = Role.RadioButton
+        this.selected = selected
+        if (!enabled) disabled()
+    }
+}
 
 /**
  * The style to use for a [ListItem].

@@ -8,6 +8,7 @@
 package io.element.android.features.createroom.impl
 
 import android.net.Uri
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.core.net.toUri
 import app.cash.turbine.TurbineTestContext
 import com.google.common.truth.Truth.assertThat
@@ -21,6 +22,8 @@ import io.element.android.features.createroom.impl.configureroom.JoinRuleItem
 import io.element.android.features.createroom.impl.configureroom.RoomAddress
 import io.element.android.features.createroom.impl.configureroom.RoomVisibilityState
 import io.element.android.features.enterprise.test.FakeSessionEnterpriseService
+import io.element.android.libraries.androidutils.file.OutgoingFiles
+import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.featureflag.api.FeatureFlags
 import io.element.android.libraries.featureflag.test.FakeFeatureFlagService
@@ -58,6 +61,7 @@ import io.element.android.services.analytics.api.AnalyticsService
 import io.element.android.services.analytics.test.FakeAnalyticsService
 import io.element.android.tests.testutils.WarmUpRule
 import io.element.android.tests.testutils.consumeItemsUntilPredicate
+import io.element.android.tests.testutils.fake.FakeTemporaryUriDeleter
 import io.element.android.tests.testutils.lambda.lambdaRecorder
 import io.element.android.tests.testutils.lambda.matching
 import io.element.android.tests.testutils.robolectric.RobolectricTest
@@ -71,14 +75,19 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.Optional
+import kotlin.jvm.optionals.getOrNull
 
 private const val AN_URI_FROM_CAMERA = "content://uri_from_camera"
 private const val AN_URI_FROM_CAMERA_2 = "content://uri_from_camera_2"
 private const val AN_URI_FROM_GALLERY = "content://uri_from_gallery"
 
 class ConfigureRoomPresenterTest : RobolectricTest() {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     @get:Rule
     val warmUpRule = WarmUpRule()
 
@@ -107,15 +116,15 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
             assertThat(initialState.isValid).isFalse()
 
             // Room name not empty
-            initialState.eventSink(ConfigureRoomEvent.RoomNameChanged(A_ROOM_NAME))
-            var newState: ConfigureRoomState = awaitItem()
+            initialState.roomName.setTextAndPlaceCursorAtEnd(A_ROOM_NAME)
+            var newState: ConfigureRoomState = consumeItemsUntilPredicate { it.config.roomName == A_ROOM_NAME }.last()
             config = config.copy(roomName = A_ROOM_NAME)
             assertThat(newState.config).isEqualTo(config)
             assertThat(newState.isValid).isTrue()
 
             // Clear room name
-            newState.eventSink(ConfigureRoomEvent.RoomNameChanged(""))
-            newState = awaitItem()
+            newState.roomName.setTextAndPlaceCursorAtEnd("")
+            newState = consumeItemsUntilPredicate { it.config.roomName == null }.last()
             config = config.copy(roomName = null)
             assertThat(newState.config).isEqualTo(config)
             assertThat(newState.isValid).isFalse()
@@ -137,14 +146,14 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
             var expectedConfig = CreateRoomConfig()
             assertThat(initialState.config).isEqualTo(expectedConfig)
             // Room name
-            initialState.eventSink(ConfigureRoomEvent.RoomNameChanged(A_ROOM_NAME))
-            var newState = awaitItem()
+            initialState.roomName.setTextAndPlaceCursorAtEnd(A_ROOM_NAME)
+            var newState = consumeItemsUntilPredicate { it.config.roomName == A_ROOM_NAME }.last()
             expectedConfig = expectedConfig.copy(roomName = A_ROOM_NAME)
             assertThat(newState.config).isEqualTo(expectedConfig)
 
             // Room topic
-            newState.eventSink(ConfigureRoomEvent.TopicChanged(A_MESSAGE))
-            newState = awaitItem()
+            newState.topic.setTextAndPlaceCursorAtEnd(A_MESSAGE)
+            newState = consumeItemsUntilPredicate { it.config.topic == A_MESSAGE }.last()
             expectedConfig = expectedConfig.copy(topic = A_MESSAGE)
             assertThat(newState.config).isEqualTo(expectedConfig)
 
@@ -194,6 +203,9 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
                 )
             )
             assertThat(newState.config).isEqualTo(expectedConfig)
+            // The room address text field is updated with the address derived from the room name
+            newState = awaitItem()
+            assertThat(newState.roomAddress.text.toString()).isEqualTo(roomAliasHelper.roomAliasNameFromRoomDisplayName(A_ROOM_NAME))
         }
     }
 
@@ -433,10 +445,9 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
             val initialState = initialState()
             initialState.eventSink(ConfigureRoomEvent.JoinRuleChanged(JoinRuleItem.PublicVisibility.Public))
             skipItems(1)
-            initialState.eventSink(ConfigureRoomEvent.RoomAddressChanged("invalid address"))
-            skipItems(1)
+            initialState.roomAddress.setTextAndPlaceCursorAtEnd("invalid address")
             advanceUntilIdle()
-            awaitItem().also { state ->
+            consumeItemsUntilPredicate { it.roomAddressValidity == RoomAddressValidity.InvalidSymbols }.last().also { state ->
                 assertThat(state.roomAddressValidity).isEqualTo(RoomAddressValidity.InvalidSymbols)
             }
         }
@@ -453,10 +464,9 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
             val initialState = initialState()
             initialState.eventSink(ConfigureRoomEvent.JoinRuleChanged(JoinRuleItem.PublicVisibility.Public))
             skipItems(1)
-            initialState.eventSink(ConfigureRoomEvent.RoomAddressChanged("address"))
-            skipItems(1)
+            initialState.roomAddress.setTextAndPlaceCursorAtEnd("address")
             advanceUntilIdle()
-            awaitItem().also { state ->
+            consumeItemsUntilPredicate { it.roomAddressValidity == RoomAddressValidity.NotAvailable }.last().also { state ->
                 assertThat(state.roomAddressValidity).isEqualTo(RoomAddressValidity.NotAvailable)
             }
         }
@@ -473,12 +483,83 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
             val initialState = initialState()
             initialState.eventSink(ConfigureRoomEvent.JoinRuleChanged(JoinRuleItem.PublicVisibility.Public))
             skipItems(1)
-            initialState.eventSink(ConfigureRoomEvent.RoomAddressChanged("address"))
-            skipItems(1)
+            initialState.roomAddress.setTextAndPlaceCursorAtEnd("address")
             advanceUntilIdle()
-            awaitItem().also { state ->
+            consumeItemsUntilPredicate { it.roomAddressValidity == RoomAddressValidity.Valid }.last().also { state ->
                 assertThat(state.roomAddressValidity).isEqualTo(RoomAddressValidity.Valid)
             }
+        }
+    }
+
+    @Test
+    fun `present - room address text field is synced with the address derived from the room name`() = runTest {
+        val roomAliasHelper = FakeRoomAliasHelper()
+        val presenter = createConfigureRoomPresenter(
+            dataStore = CreateRoomConfigStore(roomAliasHelper),
+            roomAliasHelper = roomAliasHelper,
+        )
+        presenter.test {
+            val initialState = initialState()
+            initialState.eventSink(ConfigureRoomEvent.JoinRuleChanged(JoinRuleItem.PublicVisibility.Public))
+            initialState.roomName.setTextAndPlaceCursorAtEnd(A_ROOM_NAME)
+            val expectedAddress = roomAliasHelper.roomAliasNameFromRoomDisplayName(A_ROOM_NAME)
+            consumeItemsUntilPredicate { it.config.visibilityState.roomAddress().getOrNull() == expectedAddress }.last().also { state ->
+                assertThat(state.roomName.text.toString()).isEqualTo(A_ROOM_NAME)
+                assertThat(state.roomAddress.text.toString()).isEqualTo(expectedAddress)
+                assertThat(state.config.roomName).isEqualTo(A_ROOM_NAME)
+                assertThat(state.config.visibilityState).isEqualTo(
+                    RoomVisibilityState.Public(
+                        roomAddress = RoomAddress.AutoFilled(expectedAddress),
+                        joinRuleItem = JoinRuleItem.PublicVisibility.Public,
+                    )
+                )
+            }
+            // Once edited by the user, the address is not derived from the room name anymore
+            initialState.roomAddress.setTextAndPlaceCursorAtEnd("my-address")
+            consumeItemsUntilPredicate { it.config.visibilityState.roomAddress().getOrNull() == "my-address" }.last().also { state ->
+                assertThat(state.roomAddress.text.toString()).isEqualTo("my-address")
+            }
+            initialState.roomName.setTextAndPlaceCursorAtEnd("Another name")
+            consumeItemsUntilPredicate { it.config.roomName == "Another name" }.last().also { state ->
+                assertThat(state.roomAddress.text.toString()).isEqualTo("my-address")
+                assertThat(state.config.visibilityState).isEqualTo(
+                    RoomVisibilityState.Public(
+                        roomAddress = RoomAddress.Edited("my-address"),
+                        joinRuleItem = JoinRuleItem.PublicVisibility.Public,
+                    )
+                )
+            }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `present - quick successive edits of the room address are not lost`() = runTest {
+        val roomAliasHelper = FakeRoomAliasHelper()
+        val presenter = createConfigureRoomPresenter(
+            dataStore = CreateRoomConfigStore(roomAliasHelper),
+            roomAliasHelper = roomAliasHelper,
+        )
+        presenter.test {
+            val initialState = initialState()
+            initialState.eventSink(ConfigureRoomEvent.JoinRuleChanged(JoinRuleItem.PublicVisibility.Public))
+            initialState.roomName.setTextAndPlaceCursorAtEnd(A_ROOM_NAME)
+            val expectedAddress = roomAliasHelper.roomAliasNameFromRoomDisplayName(A_ROOM_NAME)
+            consumeItemsUntilPredicate { it.config.visibilityState.roomAddress().getOrNull() == expectedAddress }
+            // Several edits without any composition in between
+            initialState.roomAddress.setTextAndPlaceCursorAtEnd("a")
+            initialState.roomAddress.setTextAndPlaceCursorAtEnd("ab")
+            initialState.roomAddress.setTextAndPlaceCursorAtEnd("abc")
+            consumeItemsUntilPredicate { it.config.visibilityState.roomAddress().getOrNull() == "abc" }.last().also { state ->
+                assertThat(state.roomAddress.text.toString()).isEqualTo("abc")
+                assertThat(state.config.visibilityState).isEqualTo(
+                    RoomVisibilityState.Public(
+                        roomAddress = RoomAddress.Edited("abc"),
+                        joinRuleItem = JoinRuleItem.PublicVisibility.Public,
+                    )
+                )
+            }
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
@@ -611,6 +692,8 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
         matrixClient: MatrixClient = createMatrixClient(),
         pickerProvider: PickerProvider = FakePickerProvider(),
         mediaPreProcessor: MediaPreProcessor = FakeMediaPreProcessor(),
+        outgoingFiles: OutgoingFiles = OutgoingFiles(temporaryFolder.root),
+        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter {},
         analyticsService: AnalyticsService = FakeAnalyticsService(),
         permissionsPresenter: PermissionsPresenter = FakePermissionsPresenter(),
         isKnockFeatureEnabled: Boolean = true,
@@ -626,6 +709,8 @@ class ConfigureRoomPresenterTest : RobolectricTest() {
         matrixClient = matrixClient,
         mediaPickerProvider = pickerProvider,
         mediaPreProcessor = mediaPreProcessor,
+        outgoingFiles = outgoingFiles,
+        temporaryUriDeleter = temporaryUriDeleter,
         analyticsService = analyticsService,
         permissionsPresenterFactory = FakePermissionsPresenterFactory(permissionsPresenter),
         roomAliasHelper = roomAliasHelper,

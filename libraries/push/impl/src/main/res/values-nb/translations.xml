@@ -21,7 +21,7 @@
   <string name="notification_invite_body_with_sender">"%1$s inviterte deg til å chatte"</string>
   <string name="notification_mentioned_you_body">"Nevnte deg: %1$s"</string>
   <string name="notification_reaction_body">"Reagerte med %1$s"</string>
-  <string name="notification_room_action_mark_as_read">"Marker som lest"</string>
+  <string name="notification_room_action_mark_as_read">"Merk som lest"</string>
   <string name="notification_room_action_quick_reply">"Raskt svar"</string>
   <string name="notification_room_invite_body">"Invitert deg til å bli med i rommet"</string>
   <string name="notification_room_invite_body_with_sender">"%1$s inviterte deg til å bli med i rommet"</string>

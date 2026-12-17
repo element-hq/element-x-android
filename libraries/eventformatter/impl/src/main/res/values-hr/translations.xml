@@ -67,7 +67,7 @@
   <string name="state_event_room_topic_changed_by_you">"Promijenili ste temu na: %1$s"</string>
   <string name="state_event_room_topic_removed">"%1$s uklonio/la je temu sobe"</string>
   <string name="state_event_room_topic_removed_by_you">"Uklonili ste temu sobe"</string>
-  <string name="state_event_room_unban">"%1$s uklonio/la je zabranu pristupa za %2$sban"</string>
+  <string name="state_event_room_unban">"%1$s uklonio/la je zabranu pristupa za %2$s"</string>
   <string name="state_event_room_unban_by_you">"Uklonili ste zabranu pristupa za %1$s"</string>
   <string name="state_event_room_unknown_membership_change">"%1$s napravio/la je nepoznatu promjenu u svom članstvu"</string>
 </resources>

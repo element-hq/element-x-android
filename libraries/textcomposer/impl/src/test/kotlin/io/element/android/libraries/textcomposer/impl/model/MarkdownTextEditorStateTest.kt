@@ -19,7 +19,7 @@ import io.element.android.libraries.matrix.api.permalink.PermalinkData
 import io.element.android.libraries.matrix.api.room.IntentionalMention
 import io.element.android.libraries.matrix.test.A_ROOM_ALIAS
 import io.element.android.libraries.matrix.test.A_ROOM_ID
-import io.element.android.libraries.matrix.test.permalink.FakePermalinkBuilder
+import io.element.android.libraries.matrix.test.permalink.FakeMentionLinkBuilder
 import io.element.android.libraries.matrix.test.permalink.FakePermalinkParser
 import io.element.android.libraries.matrix.test.room.aRoomMember
 import io.element.android.libraries.slashcommands.api.SlashCommandSuggestion
@@ -240,25 +240,41 @@ class MarkdownTextEditorStateTest : RobolectricTest() {
     fun `getMessageMarkdown - when there are no MentionSpans returns the same text`() {
         val text = "No mentions here"
         val state = aMarkdownTextEditorState(initialText = text, initialFocus = true)
-        val markdown = state.getMessageMarkdown(FakePermalinkBuilder())
+        val markdown = state.getMessageMarkdown(FakeMentionLinkBuilder())
         assertThat(markdown).isEqualTo(text)
     }
 
     @Test
     fun `getMessageMarkdown - when there are MentionSpans returns the same text with links to the mentions`() {
         val text = "No mentions here"
-        val permalinkBuilder = FakePermalinkBuilder(
-            permalinkForUserLambda = { Result.success("https://matrix.to/#/$it") },
-            permalinkForRoomAliasLambda = { Result.success("https://matrix.to/#/$it") },
+        val mentionLinkBuilder = FakeMentionLinkBuilder(
+            forUserLambda = { Result.success("https://matrix.to/#/$it") },
+            forRoomAliasLambda = { Result.success("https://matrix.to/#/$it") },
         )
         val state = aMarkdownTextEditorState(initialText = text, initialFocus = true)
         state.text.update(aMarkdownTextWithMentions(), needsDisplaying = false)
-        val markdown = state.getMessageMarkdown(permalinkBuilder = permalinkBuilder)
+        val markdown = state.getMessageMarkdown(mentionLinkBuilder = mentionLinkBuilder)
         assertThat(markdown).isEqualTo(
             "Hello [@alice:matrix.org](https://matrix.to/#/@alice:matrix.org) and everyone in @room" +
                 " and a room [#room:domain.org](https://matrix.to/#/#room:domain.org)"
         )
         assertThat(state.text.value().toString()).isEqualTo("Hello @ and everyone in @ and a room #room:domain.org")
+    }
+
+    @Test
+    fun `getMessageMarkdown - when there are MentionSpans and links use the matrix scheme, the mentions link to matrix URIs`() {
+        val text = "No mentions here"
+        val mentionLinkBuilder = FakeMentionLinkBuilder(
+            forUserLambda = { Result.success("matrix:u/${it.value.removePrefix("@")}") },
+            forRoomAliasLambda = { Result.success("matrix:r/${it.value.removePrefix("#")}") },
+        )
+        val state = aMarkdownTextEditorState(initialText = text, initialFocus = true)
+        state.text.update(aMarkdownTextWithMentions(), needsDisplaying = false)
+        val markdown = state.getMessageMarkdown(mentionLinkBuilder = mentionLinkBuilder)
+        assertThat(markdown).isEqualTo(
+            "Hello [@alice:matrix.org](matrix:u/alice:matrix.org) and everyone in @room" +
+                " and a room [#room:domain.org](matrix:r/room:domain.org)"
+        )
     }
 
     @Test

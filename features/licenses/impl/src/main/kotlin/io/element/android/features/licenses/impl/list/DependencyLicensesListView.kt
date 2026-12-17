@@ -63,8 +63,7 @@ fun DependencyLicensesListView(
             if (state.licenses.isSuccess()) {
                 // Search field
                 TextField(
-                    value = state.filter,
-                    onValueChange = { state.eventSink(DependencyLicensesListEvent.SetFilter(it)) },
+                    state = state.filter,
                     leadingIcon = {
                         Icon(
                             imageVector = CompoundIcons.Search(),

@@ -18,6 +18,7 @@
   <string name="screen_edit_profile_error_title">"პროფილის განახლება ვერ მოხერხდა"</string>
   <string name="screen_edit_profile_title">"Პროფილის რედაქტირება"</string>
   <string name="screen_edit_profile_updating_details">"პროფილის განახლება…"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"მოწვევები"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"დამატებითი პარამეტრები"</string>
   <string name="screen_notification_settings_calls_label">"აუდიო და ვიდეო ზარები"</string>
   <string name="screen_notification_settings_configuration_mismatch">"კონფიგურაციის შეუსაბამობა"</string>

@@ -26,6 +26,7 @@ import io.element.android.libraries.androidutils.system.startSharePlainTextInten
 import io.element.android.libraries.architecture.callback
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.core.RoomId
+import io.element.android.libraries.matrix.api.permalink.ShareableLinkBuilder
 import io.element.android.libraries.matrix.api.spaces.SpaceRoomList
 import io.element.android.libraries.ui.strings.CommonStrings
 import kotlinx.coroutines.launch
@@ -40,6 +41,7 @@ class SpaceNode(
     private val matrixClient: MatrixClient,
     private val spaceRoomList: SpaceRoomList,
     private val acceptDeclineInviteView: AcceptDeclineInviteView,
+    private val shareableLinkBuilder: ShareableLinkBuilder,
 ) : Node(buildContext, plugins = plugins) {
     interface Callback : Plugin {
         fun navigateToRoom(roomId: RoomId, viaParameters: List<String>)
@@ -55,7 +57,7 @@ class SpaceNode(
 
     private fun onShareRoom(context: Context) = lifecycleScope.launch {
         matrixClient.getRoom(spaceRoomList.spaceId)?.use { room ->
-            room.getPermalink()
+            shareableLinkBuilder.forRoom(room)
                 .onSuccess { permalink ->
                     context.startSharePlainTextIntent(
                         activityResultLauncher = null,

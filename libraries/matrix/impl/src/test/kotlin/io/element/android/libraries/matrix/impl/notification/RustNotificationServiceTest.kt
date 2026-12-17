@@ -15,6 +15,7 @@ import io.element.android.libraries.matrix.api.timeline.item.event.TextMessageTy
 import io.element.android.libraries.matrix.impl.fixtures.factories.aRustBatchNotificationResultOk
 import io.element.android.libraries.matrix.impl.fixtures.factories.aRustNotificationEventTimeline
 import io.element.android.libraries.matrix.impl.fixtures.factories.aRustNotificationItem
+import io.element.android.libraries.matrix.impl.fixtures.factories.aRustNotificationRoomInfo
 import io.element.android.libraries.matrix.impl.fixtures.fakes.FakeFfiNotificationClient
 import io.element.android.libraries.matrix.impl.fixtures.fakes.FakeFfiTimelineEvent
 import io.element.android.libraries.matrix.test.AN_EVENT_ID
@@ -45,6 +46,7 @@ class RustNotificationServiceTest {
         )
         val result = sut.getNotifications(mapOf(A_ROOM_ID to listOf(AN_EVENT_ID))).getOrThrow()[AN_EVENT_ID]!!.getOrThrow()
         assertThat(result.isEncrypted).isTrue()
+        assertThat(result.canSendMessage).isTrue()
         assertThat(result.content).isEqualTo(
             NotificationContent.MessageLike.RoomMessage(
                 senderId = A_USER_ID_2,
@@ -54,6 +56,26 @@ class RustNotificationServiceTest {
                 )
             )
         )
+    }
+
+    @Test
+    fun `test mapping when user cannot send message in the room`() = runTest {
+        val notificationClient = FakeFfiNotificationClient(
+            notificationItemResult = mapOf(
+                AN_EVENT_ID.value to aRustBatchNotificationResultOk(
+                    notificationStatus = NotificationStatus.Event(
+                        aRustNotificationItem(
+                            roomInfo = aRustNotificationRoomInfo(canSendMessage = false),
+                        )
+                    )
+                ),
+            ),
+        )
+        val sut = createRustNotificationService(
+            notificationClient = notificationClient,
+        )
+        val result = sut.getNotifications(mapOf(A_ROOM_ID to listOf(AN_EVENT_ID))).getOrThrow()[AN_EVENT_ID]!!.getOrThrow()
+        assertThat(result.canSendMessage).isFalse()
     }
 
     @Test

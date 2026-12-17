@@ -60,6 +60,11 @@
   <string name="screen_search_empty_state_message">"チャットとメッセージを検索します"</string>
   <string name="screen_search_empty_state_title">"検索を開始…"</string>
   <string name="screen_search_from_your_messages_header">"あなたのメッセージから"</string>
+  <string name="screen_search_history_limit_message">"検索はあなたの端末上で行われるため、暗号化されたメッセージは依然保護されています。
+端末上には直近3ヶ月のメッセージが保存されているため、それより過去のメッセージを検索することはできません。"</string>
+  <string name="screen_search_history_limit_title">"直近3ヶ月から検索"</string>
+  <string name="screen_search_messages_no_results_message">"最近のメッセージで「%1$s」に一致する検索結果はありません。"</string>
+  <string name="screen_search_messages_no_results_title">"直近3ヶ月での検索結果はありません"</string>
   <string name="screen_search_no_results_message">"\"%1$s\"の検索結果はありません。別の語で検索してみてください。"</string>
   <string name="screen_search_recent_searches">"最近の検索"</string>
   <string name="screen_search_tab_chats">"チャット"</string>
