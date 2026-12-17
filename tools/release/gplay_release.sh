@@ -5,15 +5,17 @@
 # SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
 # Please see LICENSE files in the repository root for full details.
 
-# Publish an application (for instance Element X or Element Pro) on the open testing track of Google Play, using the
-# Google Play Developer API.
+# Publish an application (for instance Element X or Element Pro) on the open testing track or on the production track
+# of Google Play, using the Google Play Developer API.
 # This script is called by releaseV2.sh, but it can also be run manually, for instance to resume a release.
 #
-# Usage, <packageName> being the applicationId of the application on Google Play (for instance io.element.android.x):
-#   gplay_release.sh check <packageName>
-#       Check that the credentials are working. Nothing is modified on Google Play.
-#   gplay_release.sh upload <packageName> <version> <versionCode> <signedAabPath> <releaseNotesFile>
-#       Upload the signed app bundle, and create the release on the open testing track, with the given release notes.
+# Usage, <packageName> being the applicationId of the application on Google Play (for instance io.element.android.x),
+# and <track> being "beta" (the open testing track) or "production":
+#   gplay_release.sh check <packageName> <track>
+#       Check that the credentials are working, print the current releases on the track, and check that the
+#       service account is allowed to release on the track. Nothing is modified on Google Play.
+#   gplay_release.sh upload <packageName> <track> <version> <versionCode> <signedAabPath> <releaseNotesFile>
+#       Upload the signed app bundle, and create the release on the track, with the given release notes.
 #       A confirmation is asked before committing the change.
 #       Exit code: 0 if the release has been committed and sent for review, 2 if it has been committed but NOT sent
 #       for review (it has to be sent for review from the Play Console), 1 if it has not been committed.
@@ -26,10 +28,9 @@
 #   - create a service account in this project, and create a JSON key for it;
 #   - in the Play Console, go to "Users and permissions" and invite the email of the service account, granting
 #     access to the applications to publish only (not to the whole account), with the permission
-#     "Release to testing tracks".
+#     "Release to testing tracks". To publish on the production track, the permission "Release to production, exclude
+#     devices, and use Play App Signing" is also required.
 
-# "beta" is the name of the open testing track in the API.
-track="beta"
 releaseNotesLanguage="en-US"
 # Exit code of the upload command when the release has been committed, but not sent for review.
 exitCodeNotSentForReview=2
@@ -44,10 +45,11 @@ fail() {
 usage() {
   cat >&2 << EOF
 Usage:
-  $0 check <packageName>
-  $0 upload <packageName> <version> <versionCode> <signedAabPath> <releaseNotesFile>
+  $0 check <packageName> <track>
+  $0 upload <packageName> <track> <version> <versionCode> <signedAabPath> <releaseNotesFile>
   $0 download-universal-apk <packageName> <versionCode> <outputApkPath>
 <packageName> is the applicationId of the application on Google Play, for instance io.element.android.x.
+<track> is "beta" (the open testing track) or "production".
 See the header of $0 for more details.
 EOF
   exit 1
@@ -63,6 +65,17 @@ setPackageName() {
   fi
   apiBaseUrl="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${packageName}"
   uploadBaseUrl="https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${packageName}"
+}
+
+# Set the track to publish on. There is no default value, to never publish to production by mistake.
+setTrack() {
+  track="$1"
+  case "${track}" in
+    # "beta" is the name of the open testing track in the API.
+    beta) trackLabel="open testing" ;;
+    production) trackLabel="production" ;;
+    *) usage ;;
+  esac
 }
 
 # Encode the standard input to base64url, without padding.
@@ -188,6 +201,17 @@ check() {
   response=$(api GET "${apiBaseUrl}/edits/${editId}/tracks/${track}") || abortEdit "unable to read the track ${track}."
   printf "Current releases on the track %s: %s\n" "${track}" \
     "$(printf "%s" "${response}" | jq -c '[.releases[]? | {name, status, versionCodes}]')"
+
+  # Reading a track does not need the permission to release on it, and updating a track in an edit does not need it
+  # either: the permission is only checked when the edit is validated or committed. So write the track back unchanged,
+  # and validate the edit, which is then deleted without being committed.
+  api PUT "${apiBaseUrl}/edits/${editId}/tracks/${track}" \
+      -H "Content-Type: application/json" \
+      --data "${response}" > /dev/null || abortEdit "unable to update the track ${track}."
+  if ! api POST "${apiBaseUrl}/edits/${editId}:validate" > /dev/null; then
+    abortEdit "unable to validate a change on the ${trackLabel} track, see the error above. If it is a permission error, check the permissions of the service account in \"Users and permissions\" in the Play Console."
+  fi
+  printf "The service account is allowed to release on the %s track.\n" "${trackLabel}"
   deleteEdit
 }
 
@@ -236,7 +260,7 @@ upload() {
 
   printf "\nThe release is ready:\n"
   printf " - application: %s\n" "${packageName}"
-  printf " - track: %s (open testing)\n" "${track}"
+  printf " - track: %s (%s)\n" "${track}" "${trackLabel}"
   printf " - version: %s (%s)\n" "${version}" "${versionCode}"
   printf " - release notes (%s):\n%s\n\n" "${releaseNotesLanguage}" "$(cat "${releaseNotesFile}")"
   local defaultCommit="yes"
@@ -244,7 +268,7 @@ upload() {
     printf "WARNING: the following releases on the track %s will be REMOVED by this release:\n%s\n\n" "${track}" "${replacedReleases}"
     defaultCommit="no"
   fi
-  read -r -p "Commit the release to the open testing track (yes/no) default to ${defaultCommit}? " doCommit
+  read -r -p "Commit the release to the ${trackLabel} track (yes/no) default to ${defaultCommit}? " doCommit
   doCommit=${doCommit:-${defaultCommit}}
   if [ "${doCommit}" != "yes" ]; then
     abortEdit "the release has not been committed."
@@ -286,9 +310,9 @@ upload() {
   fi
   editId=""
   if [[ ${sentForReview} -eq 1 ]]; then
-    printf "The release %s has been created on the open testing track, and sent for review by Google.\n" "${version}"
+    printf "The release %s has been created on the %s track, and sent for review by Google.\n" "${version}" "${trackLabel}"
   else
-    printf "The release %s has been created on the open testing track, but it has NOT been sent for review. Send it for review from \"Publishing overview\" in the Play Console.\n" "${version}"
+    printf "The release %s has been created on the %s track, but it has NOT been sent for review. Send it for review from \"Publishing overview\" in the Play Console.\n" "${version}" "${trackLabel}"
     exit "${exitCodeNotSentForReview}"
   fi
 }
@@ -333,11 +357,13 @@ downloadUniversalApk() {
 case "$1" in
   check)
     setPackageName "$2"
+    setTrack "$3"
     check
     ;;
   upload)
     setPackageName "$2"
-    upload "$3" "$4" "$5" "$6"
+    setTrack "$3"
+    upload "$4" "$5" "$6" "$7"
     ;;
   download-universal-apk)
     setPackageName "$2"
