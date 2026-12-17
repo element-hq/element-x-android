@@ -92,6 +92,31 @@ fi
 # The applicationId of Element X on Google Play.
 gplayPackageName="io.element.android.x"
 
+# A beta release is published on the open testing track of Google Play, and as a pre-release on GitHub.
+# A prod release is published on the production track of Google Play, and as the latest release on GitHub.
+read -r -p "Is this a beta or a prod release (beta/prod) default to beta? " releaseType
+releaseType=${releaseType:-beta}
+case "${releaseType}" in
+  beta)
+    gplayTrack="beta"
+    gplayTrackLabel="open testing"
+    ghReleaseFlags=(--prerelease)
+    ghReleaseLabel="pre-release"
+    printf "This will be a beta release: Google Play open testing track, pre-release on GitHub.\n"
+    ;;
+  prod)
+    gplayTrack="production"
+    gplayTrackLabel="production"
+    ghReleaseFlags=(--latest)
+    ghReleaseLabel="release"
+    printf "This will be a PROD release: Google Play production track, latest release on GitHub.\n"
+    ;;
+  *)
+    printf "Fatal: unknown release type '%s', expected 'beta' or 'prod'.\n" "${releaseType}"
+    exit 1
+    ;;
+esac
+
 # Google Play service account key, to publish the release on Google Play / Not mandatory.
 # See ./tools/release/gplay_release.sh for how to set it up.
 gplayServiceAccountPath="${ELEMENT_X_GPLAY_SERVICE_ACCOUNT_PATH}"
@@ -99,7 +124,7 @@ if [[ -z "${gplayServiceAccountPath}" ]]; then
     printf "Warning: ELEMENT_X_GPLAY_SERVICE_ACCOUNT_PATH is not defined in the environment. You will have to use the GooglePlay console manually.\n"
 else
     printf "Checking access to Google Play for %s...\n" "${gplayPackageName}"
-    ./tools/release/gplay_release.sh check "${gplayPackageName}" || exit 1
+    ./tools/release/gplay_release.sh check "${gplayPackageName}" "${gplayTrack}" || exit 1
 fi
 
 # Abort the script with an error message.
@@ -480,12 +505,12 @@ else
 fi
 
 printf "\n================================================================================\n"
-printf "Create the open testing release on GooglePlay.\n"
+printf "Create the %s release on GooglePlay.\n" "${gplayTrackLabel}"
 
 gplayUploadDone=0
 gplaySentForReview=0
 if [[ -n "${gplayServiceAccountPath}" ]]; then
-  ./tools/release/gplay_release.sh upload "${gplayPackageName}" "${version}" "${versionCode}" "${signedBundlePath}" "${fastlanePathFile}"
+  ./tools/release/gplay_release.sh upload "${gplayPackageName}" "${gplayTrack}" "${version}" "${versionCode}" "${signedBundlePath}" "${fastlanePathFile}"
   case $? in
     0)
       gplayUploadDone=1
@@ -513,7 +538,7 @@ if [[ ${gplayUploadDone} -eq 1 ]]; then
   printf "\nIf managed publishing is enabled, once Google has approved the release, go to \"Publishing overview\" on GooglePlay console and click on \"Publish changes\" to publish it.\n"
   read -r -p "Press enter to continue. "
 else
-  printf "On GooglePlay console, go the the open testing section and click on \"Create new release\" button, then:\n"
+  printf "On GooglePlay console, go the the %s section and click on \"Create new release\" button, then:\n" "${gplayTrackLabel}"
   printf " - upload the file %s.\n" "${signedBundlePath}"
   printf " - copy the release note from the fastlane file %s.\n" "${fastlanePathFile}"
   printf " - download the universal APK, to be able to provide it to the GitHub release: click on the right arrow next to the \"App bundle\", then click on the \"Download\" tab, and download the \"Signed, universal APK\". Save it, without renaming it, to the folder %s. The expected final path is %s\n" "${gplayTargetPath}" "${universalApkPath}"
@@ -563,12 +588,12 @@ while [[ ${missingAsset} -ne 0 ]]; do
   fi
 done
 
-printf "Creating the pre-release v%s and uploading the %d files, this can take a while...\n" "${version}" "${#releaseAssets[@]}"
+printf "Creating the %s v%s and uploading the %d files, this can take a while...\n" "${ghReleaseLabel}" "${version}" "${#releaseAssets[@]}"
 gh release create "v${version}" \
    --repo element-hq/element-x-android \
    --title "Element X Android v${version}" \
    --generate-notes \
-   --prerelease \
+   "${ghReleaseFlags[@]}" \
    --verify-tag \
    "${releaseAssets[@]}"
 
@@ -577,7 +602,7 @@ if [[ $? -ne 0 ]]; then
   exit 1
 fi
 
-printf "The pre-release has been created: https://github.com/element-hq/element-x-android/releases/tag/v%s\n" "${version}"
+printf "The %s has been created: https://github.com/element-hq/element-x-android/releases/tag/v%s\n" "${ghReleaseLabel}" "${version}"
 printf "Please check the generated release notes, and optionally reorder items and fix typos.\n"
 read -r -p "Press enter to continue. "
 

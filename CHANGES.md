@@ -1,3 +1,22 @@
+Changes in Element X v26.12.2
+=============================
+
+<!-- Release notes generated using configuration in .github/release.yml at v26.12.2 -->
+
+## What's Changed
+### 🐛 Bugfixes
+* Do not mark the open room as read while the app is not visible by @bmarty in https://github.com/element-hq/element-x-android/pull/8399
+### Dependency upgrades
+* Update plugin ktlint to v15.0.1 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8392
+* Update android.gradle.plugin to v9.5.3 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/7669
+* Update coil to v3.7.0 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8393
+* Update Matrix Rust SDK to 26.12.16-nightly by @ElementBot in https://github.com/element-hq/element-x-android/pull/8397
+* Update kotlin to v2.3.16 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8398
+* Update Matrix Rust SDK to 26.12.17 by @bmarty in https://github.com/element-hq/element-x-android/pull/8401
+
+
+**Full Changelog**: https://github.com/element-hq/element-x-android/compare/v26.12.1...v26.12.2
+
 Changes in Element X v26.12.1
 =============================
 
