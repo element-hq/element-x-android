@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,7 +80,7 @@ internal fun BoxScope.FloatingDateBadgeOverlay(
     }
 
     val isAtBottom by remember(isLive) {
-        derivedStateOf {
+        computedStateOf {
             lazyListState.firstVisibleItemIndex < 3 && isLive
         }
     }

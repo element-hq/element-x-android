@@ -54,7 +54,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.computedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -495,22 +495,22 @@ private fun BoxScope.TimelineScrollHelper(
     onFocusOnEvent: (EventId) -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val isScrollFinished by remember { derivedStateOf { !lazyListState.isScrollInProgress } }
+    val isScrollFinished by remember { computedStateOf { !lazyListState.isScrollInProgress } }
     val canAutoScroll by remember(isLive) {
-        derivedStateOf {
+        computedStateOf {
             lazyListState.firstVisibleItemIndex < 3 && isLive
         }
     }
     val isJumpToUnreadVisible by remember(jumpToUnread, forceJumpToReadMarkerVisibility) {
-        derivedStateOf {
-            if (forceJumpToReadMarkerVisibility) return@derivedStateOf true
+        computedStateOf {
+            if (forceJumpToReadMarkerVisibility) return@computedStateOf true
             when (val jtu = jumpToUnread) {
                 JumpToUnreadState.Hidden -> false
                 // Marker is outside the loaded window — we have no on-screen anchor, so just show.
                 is JumpToUnreadState.OutOfWindow -> true
                 // Marker is in the loaded window — hide once it's scrolled into the visible range.
                 is JumpToUnreadState.InWindow -> {
-                    val lastVisibleIndex = lazyListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
+                    val lastVisibleIndex = lazyListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: return@computedStateOf false
                     jtu.index > lastVisibleIndex
                 }
             }
