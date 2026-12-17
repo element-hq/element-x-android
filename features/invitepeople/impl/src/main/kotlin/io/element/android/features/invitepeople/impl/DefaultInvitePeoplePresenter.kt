@@ -27,6 +27,7 @@ import dev.zacsweers.metro.ContributesBinding
 import io.element.android.features.invitepeople.api.InvitePeopleEvent
 import io.element.android.features.invitepeople.api.InvitePeoplePresenter
 import io.element.android.features.invitepeople.api.InvitePeopleState
+import io.element.android.libraries.core.direct.invisibleChatFailure
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.architecture.AsyncData
 import io.element.android.libraries.architecture.map
@@ -257,11 +258,14 @@ class DefaultInvitePeoplePresenter(
         sendInvitesAction: MutableState<AsyncAction<Unit>>,
     ) = launch {
         sendInvitesAction.runUpdatingState {
-            val anyInviteFailed = selectedUsers
+            val failure = selectedUsers
                 .map { room.inviteUserById(it.userId) }
-                .any { it.isFailure }
+                .firstNotNullOfOrNull { it.exceptionOrNull() }
+            val invisibleFailure = failure?.let { invisibleChatFailure(it, room.info().isInvisible) }
 
-            if (anyInviteFailed) {
+            if (invisibleFailure != null) {
+                appErrorStateService.showError(title = "Unable to invite", body = invisibleFailure)
+            } else if (failure != null) {
                 appErrorStateService.showError(
                     titleRes = CommonStrings.common_unable_to_invite_title,
                     bodyRes = CommonStrings.common_unable_to_invite_message,

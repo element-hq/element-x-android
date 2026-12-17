@@ -44,6 +44,8 @@ import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.createroom.impl.R
 import io.element.android.libraries.architecture.coverage.ExcludeFromCoverage
+import io.element.android.libraries.core.direct.INVISIBLE_CHAT_WARNING
+import io.element.android.libraries.core.direct.invisibleChatFailure
 import io.element.android.libraries.designsystem.atomic.atoms.RoundedIconAtom
 import io.element.android.libraries.designsystem.atomic.atoms.RoundedIconAtomSize
 import io.element.android.libraries.designsystem.components.async.AsyncActionView
@@ -126,7 +128,15 @@ fun ConfigureRoomView(
                     onSelect = { state.eventSink(ConfigureRoomEvent.SetInvisible(it)) },
                 )
             }
-            if (state.config.isInvisible) return@Column
+            if (state.config.isInvisible) {
+                Text(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    text = INVISIBLE_CHAT_WARNING,
+                    style = ElementTheme.typography.fontBodySmRegular,
+                    color = ElementTheme.colors.textCriticalPrimary,
+                )
+                return@Column
+            }
             RoomTopic(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 topic = state.topic,
@@ -178,7 +188,10 @@ fun ConfigureRoomView(
             )
         },
         onSuccess = { onCreateRoomSuccess(it) },
-        errorMessage = { stringResource(if (isSpace) R.string.screen_create_room_error_creating_space else R.string.screen_create_room_error_creating_room) },
+        errorMessage = { error ->
+            invisibleChatFailure(error, state.config.isInvisible)
+                ?: stringResource(if (isSpace) R.string.screen_create_room_error_creating_space else R.string.screen_create_room_error_creating_room)
+        },
         onRetry = { state.eventSink(ConfigureRoomEvent.CreateRoom) },
         onErrorDismiss = { state.eventSink(ConfigureRoomEvent.CancelCreateRoom) },
     )

@@ -19,11 +19,13 @@ import io.element.android.features.invite.api.acceptdecline.AcceptDeclineInviteS
 import io.element.android.features.invite.api.acceptdecline.ConfirmingDeclineInvite
 import io.element.android.features.invite.impl.AcceptInvite
 import io.element.android.features.invite.impl.R
+import io.element.android.libraries.core.direct.invisibleChatFailure
 import io.element.android.libraries.designsystem.components.async.AsyncActionView
 import io.element.android.libraries.designsystem.components.dialogs.ConfirmationDialog
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.matrix.api.core.RoomId
+import io.element.android.libraries.matrix.api.exception.ClientException
 import io.element.android.libraries.ui.strings.CommonStrings
 
 @Composable
@@ -47,10 +49,12 @@ fun AcceptDeclineInviteView(
                 stringResource(CommonStrings.common_something_went_wrong)
             },
             errorMessage = { error ->
+                // A join the server refuses is a MatrixApi error; a Generic one comes from the SDK itself.
                 if (error is AcceptInvite.Failures.InvalidInvite) {
                     stringResource(R.string.error_invalid_invite)
                 } else {
-                    stringResource(CommonStrings.error_network_or_server_issue)
+                    invisibleChatFailure(error, isInvisible = error is ClientException.Generic)
+                        ?: stringResource(CommonStrings.error_network_or_server_issue)
                 }
             }
         )
