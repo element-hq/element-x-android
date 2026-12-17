@@ -12,8 +12,8 @@
 # Usage, <packageName> being the applicationId of the application on Google Play (for instance io.element.android.x),
 # and <track> being "beta" (the open testing track) or "production":
 #   gplay_release.sh check <packageName> <track>
-#       Check that the credentials are working, and print the current releases on the track. Nothing is modified on
-#       Google Play.
+#       Check that the credentials are working, print the current releases on the track, and check that the
+#       service account is allowed to release on the track. Nothing is modified on Google Play.
 #   gplay_release.sh upload <packageName> <track> <version> <versionCode> <signedAabPath> <releaseNotesFile>
 #       Upload the signed app bundle, and create the release on the track, with the given release notes.
 #       A confirmation is asked before committing the change.
@@ -201,6 +201,17 @@ check() {
   response=$(api GET "${apiBaseUrl}/edits/${editId}/tracks/${track}") || abortEdit "unable to read the track ${track}."
   printf "Current releases on the track %s: %s\n" "${track}" \
     "$(printf "%s" "${response}" | jq -c '[.releases[]? | {name, status, versionCodes}]')"
+
+  # Reading a track does not need the permission to release on it, and updating a track in an edit does not need it
+  # either: the permission is only checked when the edit is validated or committed. So write the track back unchanged,
+  # and validate the edit, which is then deleted without being committed.
+  api PUT "${apiBaseUrl}/edits/${editId}/tracks/${track}" \
+      -H "Content-Type: application/json" \
+      --data "${response}" > /dev/null || abortEdit "unable to update the track ${track}."
+  if ! api POST "${apiBaseUrl}/edits/${editId}:validate" > /dev/null; then
+    abortEdit "unable to validate a change on the ${trackLabel} track, see the error above. If it is a permission error, check the permissions of the service account in \"Users and permissions\" in the Play Console."
+  fi
+  printf "The service account is allowed to release on the %s track.\n" "${trackLabel}"
   deleteEdit
 }
 
