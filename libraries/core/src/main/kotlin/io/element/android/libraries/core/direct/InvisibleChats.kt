@@ -19,7 +19,7 @@ fun invisibleChatFailure(error: Throwable, isInvisible: Boolean): String? {
     val text = error.message ?: error.toString()
     return when {
         "no succession key" in text -> "Recovery has to be set up on this account before it can use invisible chats."
-        "no key package" in text ->
+        "no key package" in text || "no cross-signing identity" in text ->
             "This person can't be invited to an invisible chat yet. They need to be signed in to an app that supports them " +
                 "with the same encryption, such as Element Tachyon, with recovery set up."
         "could not be resolved" in text || "unknown room" in text -> "This device no longer holds that invisible chat. Ask to be invited again."
