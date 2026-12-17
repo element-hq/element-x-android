@@ -1,3 +1,19 @@
+Changes in Element X v26.12.3
+=============================
+
+<!-- Release notes generated using configuration in .github/release.yml at v26.12.3 -->
+
+## What's Changed
+### 🧱 Build
+* Let the release script V2 do a beta or a prod release by @bmarty in https://github.com/element-hq/element-x-android/pull/8404
+### 🚧 In development 🚧
+* Add an image markup library by @ganfra in https://github.com/element-hq/element-x-android/pull/8342
+### Dependency upgrades
+* Update dependency io.element.android:element-call-embedded to v0.30.2 by @renovate[bot] in https://github.com/element-hq/element-x-android/pull/8403
+
+
+**Full Changelog**: https://github.com/element-hq/element-x-android/compare/v26.12.2...v26.12.3
+
 Changes in Element X v26.12.2
 =============================
 
