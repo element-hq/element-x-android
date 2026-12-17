@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,7 +59,8 @@ internal fun UserAvatar(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .offset(x = size * 0.15f, y = -size * 0.1f)
-                    .background(ElementTheme.colors.bgCanvasDefault, CircleShape)
+                    // No backing on the tiny avatars (read receipts): it would hide the avatar itself.
+                    .background(if (size >= 24.dp) ElementTheme.colors.bgCanvasDefault else Color.Transparent, CircleShape)
                     .padding(horizontal = 2.dp),
             )
         }
