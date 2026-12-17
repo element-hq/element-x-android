@@ -496,7 +496,7 @@ private fun BoxScope.TimelineScrollHelper(
 ) {
     val coroutineScope = rememberCoroutineScope()
     val isScrollFinished by remember { derivedStateOf { !lazyListState.isScrollInProgress } }
-    val canAutoScroll by remember {
+    val canAutoScroll by remember(isLive) {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex < 3 && isLive
         }

@@ -78,7 +78,7 @@ internal fun BoxScope.FloatingDateBadgeOverlay(
         lastVisibleItemWithTimestamp?.formattedDate()?.let { formattedDate = it }
     }
 
-    val isAtBottom by remember {
+    val isAtBottom by remember(isLive) {
         derivedStateOf {
             lazyListState.firstVisibleItemIndex < 3 && isLive
         }
