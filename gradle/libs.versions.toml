@@ -3,11 +3,11 @@
 
 [versions]
 # Project
-android_gradle_plugin = "9.3.2"
+android_gradle_plugin = "9.5.3"
 # When updating this, please also update the version in the file ./idea/kotlinc.xml
 kotlin = "2.5.0"
 kotlinpoet = "2.4.0"
-ksp = "2.3.15"
+ksp = "2.3.16"
 firebaseAppDistribution = "5.3.1"
 
 # AndroidX
@@ -36,7 +36,7 @@ datetime = "0.8.0"
 serialization_json = "1.13.0"
 
 #other
-coil = "3.6.3"
+coil = "3.7.0"
 # There is some custom logic in `RootFlowNode` that may break because it reuses some Appyx internal APIs.
 # When upgrading this version, check state restoration still works fine.
 appyx = "1.7.1"
@@ -183,7 +183,7 @@ test_detekt_test = { module = "dev.detekt:detekt-test", version.ref = "detekt" }
 # https://github.com/matrix-org/matrix-rust-components-kotlin/commits/main/sdk/sdk-android/src/main/kotlin/org/matrix/rustcomponents/sdk/matrix_sdk_ffi.kt
 # All new features should not be implemented in the pull request that upgrades the version, developers should
 # only fix API breaks and may add some TODOs.
-matrix_sdk = "org.matrix.rustcomponents:sdk-android:26.12.15"
+matrix_sdk = "org.matrix.rustcomponents:sdk-android:26.12.17"
 rustls_platform_verifier = "org.rustls:rustls-platform-verifier:0.2.0"
 
 # Others
@@ -262,7 +262,7 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 # Note: used in DependencyInjectionExtensions.kt
 metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
-ktlint = "org.jlleitschuh.gradle.ktlint:15.0.0"
+ktlint = "org.jlleitschuh.gradle.ktlint:15.0.1"
 dependencygraph = "com.savvasdalkitsis.module-dependency-graph:0.12"
 dependencycheck = "org.owasp.dependencycheck:13.0.0"
 dependencyanalysis = { id = "com.autonomousapps.dependency-analysis", version.ref = "dependencyAnalysis" }
