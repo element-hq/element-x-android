@@ -39,8 +39,9 @@ import io.element.android.libraries.matrix.api.permalink.PermalinkParser
 import io.element.android.libraries.matrix.api.timeline.Timeline
 import io.element.android.libraries.matrix.api.timeline.item.TimelineItemDebugInfo
 import io.element.android.libraries.ui.strings.CommonStrings
+import io.element.android.libraries.ui.utils.a11y.LocalIsTalkbackActive
 import io.element.android.libraries.ui.utils.a11y.hasExternalKeyboard
-import io.element.android.libraries.ui.utils.a11y.isTalkbackActive
+import io.element.android.libraries.ui.utils.a11y.rememberIsTalkbackActive
 
 @ContributesNode(RoomScope::class)
 @AssistedInject
@@ -110,8 +111,10 @@ class PinnedMessagesListNode(
 
     @Composable
     override fun View(modifier: Modifier) {
-        val canUseOverlay = !isTalkbackActive() && !hasExternalKeyboard()
+        val isTalkbackActive = rememberIsTalkbackActive()
+        val canUseOverlay = !isTalkbackActive && !hasExternalKeyboard()
         CompositionLocalProvider(
+            LocalIsTalkbackActive provides isTalkbackActive,
             LocalTimelineItemPresenterFactories provides timelineItemPresenterFactories,
         ) {
             val context = LocalContext.current

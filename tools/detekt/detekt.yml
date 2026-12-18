@@ -308,6 +308,7 @@ Compose:
       - LocalAnalyticsService
       - LocalBuildMeta
       - LocalUiTestMode
+      - LocalIsTalkbackActive
       - LocalSdkIntVersionProvider
       - LocalTimelineEventRendererConfig
       - LocalMentionDisplayNames

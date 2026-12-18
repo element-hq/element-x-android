@@ -74,8 +74,9 @@ import io.element.android.libraries.matrix.api.room.alias.matches
 import io.element.android.libraries.matrix.api.timeline.Timeline
 import io.element.android.libraries.matrix.api.timeline.item.TimelineItemDebugInfo
 import io.element.android.libraries.matrix.ui.model.getBestName
+import io.element.android.libraries.ui.utils.a11y.LocalIsTalkbackActive
 import io.element.android.libraries.ui.utils.a11y.hasExternalKeyboard
-import io.element.android.libraries.ui.utils.a11y.isTalkbackActive
+import io.element.android.libraries.ui.utils.a11y.rememberIsTalkbackActive
 import io.element.android.services.analytics.api.AnalyticsService
 import io.element.android.services.appnavstate.api.AppNavigationStateService
 import kotlinx.collections.immutable.ImmutableList
@@ -286,8 +287,10 @@ class ThreadedMessagesNode(
     override fun View(modifier: Modifier) {
         val activity = requireNotNull(LocalActivity.current)
         val isDark = ElementTheme.isLightTheme.not()
-        val canUseOverlay = !isTalkbackActive() && !hasExternalKeyboard()
+        val isTalkbackActive = rememberIsTalkbackActive()
+        val canUseOverlay = !isTalkbackActive && !hasExternalKeyboard()
         CompositionLocalProvider(
+            LocalIsTalkbackActive provides isTalkbackActive,
             LocalTimelineItemPresenterFactories provides timelineItemPresenterFactories,
         ) {
             // Only display the actual UI and lifecycle logic if the presenter is loaded
