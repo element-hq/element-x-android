@@ -84,6 +84,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withStarted
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.crypto.sendfailure.resolve.ResolveVerifiedUserSendFailureView
@@ -520,13 +522,25 @@ private fun BoxScope.TimelineScrollHelper(
     var jumpToLiveHandled by remember { mutableStateOf(true) }
 
     val latestOnScrollFinishAt by rememberUpdatedState(onScrollFinishAt)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+
+    /**
+     * Report the first visible item index to the presenter, which can send a read receipt.
+     * The report is delayed until the screen is at least started, so that events received while the app is not
+     * visible (for instance after a sync triggered by a push while the phone is locked) are not marked as read.
+     */
+    suspend fun reportScrollFinishedAt(firstVisibleIndex: Int) {
+        lifecycle.withStarted {
+            latestOnScrollFinishAt(firstVisibleIndex)
+        }
+    }
 
     /**
      * @param force If true, ensure we settle at the bottom even if the user is already seeing the most recent item.
      * This fixes the issue where the user is seeing typing notification and so the read receipt is not sent
      * when a new message comes in.
      *
-     * When already at the bottom, the read receipts are still sent by invoking [onScrollFinishAt] directly.
+     * When already at the bottom, the read receipts are still sent by invoking [reportScrollFinishedAt] directly.
      */
     fun scrollToBottom(force: Boolean) {
         coroutineScope.launch {
@@ -536,19 +550,19 @@ private fun BoxScope.TimelineScrollHelper(
                 firstVisibleIndex > 10 -> {
                     lazyListState.scrollToItem(0)
                     // This scroll starts and ends in the same frame, so `isScrollInProgress` never changes for the composition: report it directly
-                    latestOnScrollFinishAt(0)
+                    reportScrollFinishedAt(0)
                 }
                 areTimelineAnimationsEnabled && !isAtBottom -> {
                     // The items may be animating, see [animateScrollToBottom]
                     lazyListState.animateScrollToBottom()
-                    latestOnScrollFinishAt(0)
+                    reportScrollFinishedAt(0)
                 }
                 firstVisibleIndex != 0 -> lazyListState.animateScrollToItem(0)
                 force && !isAtBottom -> {
                     lazyListState.scrollToItem(0)
-                    latestOnScrollFinishAt(0)
+                    reportScrollFinishedAt(0)
                 }
-                force -> latestOnScrollFinishAt(0)
+                force -> reportScrollFinishedAt(0)
             }
         }
     }
@@ -601,7 +615,7 @@ private fun BoxScope.TimelineScrollHelper(
     LaunchedEffect(isScrollFinished, hasAnyEvent) {
         if (isScrollFinished && hasAnyEvent) {
             // Notify the parent composable about the first visible item index when scrolling finishes
-            latestOnScrollFinishAt(lazyListState.firstVisibleItemIndex)
+            reportScrollFinishedAt(lazyListState.firstVisibleItemIndex)
         }
     }
 
