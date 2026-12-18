@@ -47,6 +47,12 @@ private const val versionMonth = 12
  */
 private const val versionReleaseNumber = 3
 
+/**
+ * Tachyon's own build number: add one for every build that leaves this machine. It is added to the
+ * version code (which so still only grows, whichever of the two moves) and ends the version name.
+ */
+private const val tachyonBuild = 1
+
 object Versions {
     /**
      * Base version code that will be set in the Android Manifest.
@@ -54,8 +60,8 @@ object Versions {
      * AAB will have a ABI code of 0.
      * See comment above for the calculation method.
      */
-    const val VERSION_CODE = (2000 + versionYear) * 10_000 + versionMonth * 100 + versionReleaseNumber
-    val VERSION_NAME = "$versionYear.${versionMonth.toString().padStart(2, '0')}.$versionReleaseNumber"
+    const val VERSION_CODE = (2000 + versionYear) * 10_000 + versionMonth * 100 + versionReleaseNumber + tachyonBuild
+    val VERSION_NAME = "$versionYear.${versionMonth.toString().padStart(2, '0')}.$versionReleaseNumber-tachyon.$tachyonBuild"
 
     /**
      * Compile SDK version. Must be updated when a new Android version is released.
