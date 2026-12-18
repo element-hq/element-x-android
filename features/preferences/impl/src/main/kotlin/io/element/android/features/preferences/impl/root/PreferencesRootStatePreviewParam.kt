@@ -9,6 +9,7 @@
 package io.element.android.features.preferences.impl.root
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import io.element.android.appconfig.AuthenticationConfig
 import io.element.android.features.preferences.impl.account.PreferencesAccountState
 import io.element.android.features.preferences.impl.account.aPreferencesAccountState
 import io.element.android.features.preferences.impl.userstatus.UserStatusPickerState
@@ -84,6 +85,18 @@ open class PreferencesRootStatePreviewParam : PreviewParameterProvider<Preferenc
             ),
             // Message text at the largest size
             aPreferencesRootState(messageTextSize = MessageTextSize.MAX),
+            // One account can still be added
+            aPreferencesRootState(
+                isMultiAccountEnabled = true,
+                isOtherAccountsSectionExpanded = true,
+                otherSessions = aMatrixUserList().drop(1).take(AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS - 2).map { anOtherAccount(it) },
+            ),
+            // Maximum number of accounts reached
+            aPreferencesRootState(
+                isMultiAccountEnabled = true,
+                isOtherAccountsSectionExpanded = true,
+                otherSessions = aMatrixUserList().drop(1).take(AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS - 1).map { anOtherAccount(it) },
+            ),
         )
 }
 

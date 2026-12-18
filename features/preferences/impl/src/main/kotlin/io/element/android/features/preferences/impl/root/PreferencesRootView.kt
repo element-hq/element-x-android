@@ -19,10 +19,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import io.element.android.appconfig.AuthenticationConfig
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.preferences.impl.R
@@ -199,12 +201,23 @@ private fun ColumnScope.MultiAccountSection(
         thickness = 8.dp,
         color = ElementTheme.colors.bgSubtleSecondary,
     )
+    // The current account plus the other accounts
+    val accountCount = state.otherSessions.size + 1
     AccountSwitchSection(
         otherAccounts = state.otherSessions,
         isExpanded = state.isOtherAccountsSectionExpanded,
-        canAddAccount = true,
+        canAddAccount = accountCount < AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS,
         onToggleExpand = { state.eventSink(PreferencesRootEvent.ToggleOtherAccountsExpanded) },
         onSelectAccount = onSwitchToSession,
+        addAccountSupportingText = if (accountCount == AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS - 1) {
+            pluralStringResource(
+                R.plurals.screen_settings_add_account_max_count_description,
+                AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS,
+                AuthenticationConfig.MAX_NUMBER_OF_ACCOUNTS,
+            )
+        } else {
+            null
+        },
         onAddAccountClick = onAddAccountClick,
     )
 }
