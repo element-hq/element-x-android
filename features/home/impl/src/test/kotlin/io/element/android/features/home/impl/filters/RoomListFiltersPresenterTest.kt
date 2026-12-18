@@ -90,6 +90,7 @@ class RoomListFiltersPresenterTest {
                 assertThat(state.filterSelectionStates).containsExactly(
                     filterSelectionState(RoomListFilter.Favourites, true),
                     filterSelectionState(RoomListFilter.Unread, false),
+                    filterSelectionState(RoomListFilter.Mentions, false),
                     filterSelectionState(RoomListFilter.People, false),
                     filterSelectionState(RoomListFilter.Rooms, false),
                 ).inOrder()
@@ -112,6 +113,7 @@ class RoomListFiltersPresenterTest {
                 assertThat(state.filterSelectionStates).containsExactly(
                     filterSelectionState(RoomListFilter.People, true),
                     filterSelectionState(RoomListFilter.Unread, false),
+                    filterSelectionState(RoomListFilter.Mentions, false),
                     filterSelectionState(RoomListFilter.Favourites, false),
                 ).inOrder()
             }
