@@ -88,9 +88,42 @@ class OutgoingFilesTest {
             val file = directory.newFileNamed(name)
 
             assertThat(file.isDirectory).isFalse()
+            assertThat(file.name).isEqualTo(FallbackFileNames.FILE)
             file.writeText("x")
             assertThat(file.isFile).isTrue()
         }
+    }
+
+    @Test
+    fun `newFileNamed uses the fallback name when there is no usable name`() {
+        val directory = anOutgoingFiles().newDirectory()
+
+        assertThat(directory.newChild().newFileNamed(null, fallbackName = "image.jpeg").name).isEqualTo("image.jpeg")
+        assertThat(directory.newChild().newFileNamed("..", fallbackName = "video.mp4").name).isEqualTo("video.mp4")
+        assertThat(directory.newChild().newFileNamed(null, fallbackName = "").name).isEqualTo(FallbackFileNames.FILE)
+        assertThat(directory.newChild().newFileNamed("holiday.jpg", fallbackName = "image.jpeg").name).isEqualTo("holiday.jpg")
+    }
+
+    @Test
+    fun `newFileNamed shortens a name too long for the file system and keeps the extension`() {
+        val directory = anOutgoingFiles().newDirectory()
+
+        val file = directory.newFileNamed("a".repeat(300) + ".jpg")
+
+        assertThat(file.name).isEqualTo("a".repeat(MAX_FILE_NAME_BYTES - 4) + ".jpg")
+        file.writeText("x")
+        assertThat(file.isFile).isTrue()
+    }
+
+    @Test
+    fun `truncateFileName counts bytes and never splits a character`() {
+        // Each "é" is 2 bytes, each emoji 4 bytes (a surrogate pair).
+        assertThat("photo.jpg".truncateFileName()).isEqualTo("photo.jpg")
+        assertThat("éééé.png".truncateFileName(maxBytes = 9)).isEqualTo("éé.png")
+        assertThat("\uD83D\uDE00\uD83D\uDE00.png".truncateFileName(maxBytes = 10)).isEqualTo("\uD83D\uDE00.png")
+        // An extension too long to be one is cut like the rest of the name.
+        assertThat(("a." + "b".repeat(300)).truncateFileName().toByteArray().size).isEqualTo(MAX_FILE_NAME_BYTES)
+        assertThat("a".repeat(300).truncateFileName()).isEqualTo("a".repeat(MAX_FILE_NAME_BYTES))
     }
 
     @Test

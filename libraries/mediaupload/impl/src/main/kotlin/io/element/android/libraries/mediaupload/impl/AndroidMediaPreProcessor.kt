@@ -12,9 +12,11 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.webkit.MimeTypeMap
 import androidx.exifinterface.media.ExifInterface
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import io.element.android.libraries.androidutils.file.FallbackFileNames
 import io.element.android.libraries.androidutils.file.TempDirectory
 import io.element.android.libraries.androidutils.file.getFileName
 import io.element.android.libraries.androidutils.file.safeRenameTo
@@ -105,14 +107,23 @@ class AndroidMediaPreProcessor(
         return MediaUploadInfo.AnyFile(file, info)
     }
 
+    /**
+     * Gives the processed file the name it is sent as, which the recipient sees as the body of the message.
+     * The intermediate files have random names, so the result must never keep one of them.
+     */
     private fun MediaUploadInfo.postProcess(uri: Uri, into: TempDirectory): MediaUploadInfo {
         Timber.d("Finished processing, post-processing ${uri.path.orEmpty().hash()}")
-        val name = context.getFileName(uri) ?: return this
-        val renamedFile = into.newFileNamed(name).also {
-            file.safeRenameTo(it)
+        // Each file gets its own directory, so files sent with the same name never overwrite each other.
+        val renamedFile = into.newChild().newFileNamed(
+            name = context.getFileName(uri),
+            fallbackName = defaultFileName(),
+        )
+        file.safeRenameTo(renamedFile)
+        // safeRenameTo swallows a failed rename: copy instead, so the file is not sent under its random name.
+        if (!renamedFile.isFile) {
+            file.copyTo(renamedFile, overwrite = true)
+            file.delete()
         }
-        // safeRenameTo swallows a failed rename, so check: the info must point at a real file.
-        if (!renamedFile.isFile) return this
         return when (this) {
             is MediaUploadInfo.AnyFile -> copy(file = renamedFile)
             is MediaUploadInfo.Audio -> copy(file = renamedFile)
@@ -120,6 +131,30 @@ class AndroidMediaPreProcessor(
             is MediaUploadInfo.Video -> copy(file = renamedFile)
             is MediaUploadInfo.VoiceMessage -> copy(file = renamedFile)
         }
+    }
+
+    /**
+     * A readable name for a file whose source has none, such as "image.jpeg".
+     */
+    private fun MediaUploadInfo.defaultFileName(): String {
+        val baseName = when (this) {
+            is MediaUploadInfo.Image -> FallbackFileNames.IMAGE
+            is MediaUploadInfo.Video -> FallbackFileNames.VIDEO
+            is MediaUploadInfo.Audio,
+            is MediaUploadInfo.VoiceMessage -> FallbackFileNames.AUDIO
+            is MediaUploadInfo.AnyFile -> FallbackFileNames.FILE
+        }
+        val mimeType = when (this) {
+            is MediaUploadInfo.Image -> imageInfo.mimetype
+            is MediaUploadInfo.Video -> videoInfo.mimetype
+            is MediaUploadInfo.Audio -> audioInfo.mimetype
+            is MediaUploadInfo.VoiceMessage -> audioInfo.mimetype
+            is MediaUploadInfo.AnyFile -> fileInfo.mimetype
+        }
+        // The intermediate files without an extension get ".tmp", which says nothing about the content.
+        val extension = mimeType?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
+            ?: file.extension.takeUnless { it.isEmpty() || it == "tmp" }
+        return if (extension != null) "$baseName.$extension" else baseName
     }
 
     /**
