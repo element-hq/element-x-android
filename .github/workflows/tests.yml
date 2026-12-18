@@ -129,15 +129,6 @@ jobs:
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       ELEMENT_ENTERPRISE_DEPLOY_KEY: ${{ secrets.ELEMENT_ENTERPRISE_DEPLOY_KEY }}
-      # https://github.com/codecov/codecov-action
-      - name: ☂️ Upload coverage reports to codecov
-        if: steps.screenshot-tests-coverage.outputs.available == 'true'
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          fail_ci_if_error: true
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: build/reports/kover/reportMerged.xml
-          verbose: true
 
   screenshot-tests:
     # Keep in sync with SCREENSHOT_TESTS_JOB_NAME
