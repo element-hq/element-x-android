@@ -24,13 +24,13 @@ import dev.zacsweers.metro.AssistedInject
 import im.vector.app.features.analytics.plan.MobileScreen
 import io.element.android.annotations.ContributesNode
 import io.element.android.features.leaveroom.api.LeaveRoomRenderer
-import io.element.android.features.roomdetails.api.RoomDetailsExtension
 import io.element.android.libraries.androidutils.system.startSharePlainTextIntent
 import io.element.android.libraries.architecture.appyx.launchMolecule
 import io.element.android.libraries.architecture.callback
 import io.element.android.libraries.di.RoomScope
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.notification.CallIntent
+import io.element.android.libraries.matrix.api.permalink.ShareableLinkBuilder
 import io.element.android.libraries.matrix.api.room.BaseRoom
 import io.element.android.services.analytics.api.AnalyticsService
 import kotlinx.coroutines.CoroutineScope
@@ -47,7 +47,7 @@ class RoomDetailsNode(
     private val room: BaseRoom,
     private val analyticsService: AnalyticsService,
     private val leaveRoomRenderer: LeaveRoomRenderer,
-    private val roomDetailsExtension: RoomDetailsExtension,
+    private val shareableLinkBuilder: ShareableLinkBuilder,
 ) : Node(buildContext, plugins = plugins), RoomDetailsNavigator {
     interface Callback : Plugin {
         fun navigateBack()
@@ -80,7 +80,7 @@ class RoomDetailsNode(
     }
 
     private fun CoroutineScope.onShareRoom(context: Context) = launch {
-        room.getPermalink()
+        shareableLinkBuilder.forRoom(room)
             .onSuccess { permalink ->
                 context.startSharePlainTextIntent(
                     activityResultLauncher = null,
@@ -122,7 +122,6 @@ class RoomDetailsNode(
 
         RoomDetailsView(
             state = state,
-            additionalSections = { with(roomDetailsExtension) { Render(Modifier) } },
             modifier = modifier,
             goBack = ::navigateUp,
             onActionClick = ::onActionClick,

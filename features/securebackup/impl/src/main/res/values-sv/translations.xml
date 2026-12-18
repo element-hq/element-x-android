@@ -25,7 +25,6 @@
   <string name="screen_encryption_reset_bullet_3">"Du måste verifiera alla dina befintliga enheter och kontakter igen"</string>
   <string name="screen_encryption_reset_footer">"Återställ bara din identitet om du inte har tillgång till en annan inloggad enhet och du har tappat bort din återställningsnyckel."</string>
   <string name="screen_encryption_reset_title">"Återställ din identitet ifall du inte kan bekräfta på annat sätt"</string>
-  <string name="screen_key_backup_disable_confirmation_action_turn_off">"Stäng av"</string>
   <string name="screen_key_backup_disable_confirmation_description">"Du kommer att förlora dina krypterade meddelanden om du loggas ut från alla enheter."</string>
   <string name="screen_key_backup_disable_confirmation_title">"Är du säker på att du vill stänga av säkerhetskopiering?"</string>
   <string name="screen_key_backup_disable_description">"Om du stänger av säkerhetskopiering tas din nuvarande säkerhetskopiering av krypteringsnycklar bort och andra säkerhetsfunktioner stängs av. I det här fallet kommer du att:"</string>
@@ -37,7 +36,6 @@
   <string name="screen_recovery_key_change_generate_key_description">"Dela inte detta med någon!"</string>
   <string name="screen_recovery_key_change_success">"Återställningsnyckel ändrad"</string>
   <string name="screen_recovery_key_change_title">"Byt återställningsnyckel?"</string>
-  <string name="screen_recovery_key_confirm_create_new_recovery_key">"Skapa ny återställningsnyckel"</string>
   <string name="screen_recovery_key_confirm_description">"Se till att ingen kan se den här skärmen"</string>
   <string name="screen_recovery_key_confirm_error_content">"Vänligen pröva igen för att bekräfta åtkomsten till din nyckellagring."</string>
   <string name="screen_recovery_key_confirm_error_title">"Felaktig återställningsnyckel"</string>

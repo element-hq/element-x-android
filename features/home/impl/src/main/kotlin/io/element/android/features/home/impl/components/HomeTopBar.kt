@@ -92,6 +92,7 @@ import io.element.android.libraries.ui.strings.CommonStrings
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.filter
 
 @Composable
 fun HomeTopBar(
@@ -128,17 +129,21 @@ fun HomeTopBar(
                     HomeNavigationBarItem.Chats -> {
                         when (spaceFiltersState) {
                             is SpaceFiltersState.Selected -> spaceFiltersState.selectedFilter.spaceRoom.displayName
-                            else -> stringResource(selectedNavigationItem.labelRes)
+                            SpaceFiltersState.Disabled,
+                            is SpaceFiltersState.Unselected,
+                            is SpaceFiltersState.Selecting -> stringResource(selectedNavigationItem.labelRes)
                         }
                     }
                     HomeNavigationBarItem.Spaces -> null
                 }
-                displayTitle?.let {
+                if (displayTitle != null) {
                     val style = when (spaceFiltersState) {
                         // Space name
                         is SpaceFiltersState.Selected -> ElementTheme.typography.fontHeadingSmMedium
                         // "Chats"
-                        else -> ElementTheme.typography.fontHeadingLgBold
+                        SpaceFiltersState.Disabled,
+                        is SpaceFiltersState.Unselected,
+                        is SpaceFiltersState.Selecting -> ElementTheme.typography.fontHeadingLgBold
                     }
                     AdaptativeTitle(
                         title = displayTitle,
@@ -260,7 +265,8 @@ private fun SpaceFilterButton(
         when (spaceFiltersState) {
             is SpaceFiltersState.Unselected -> spaceFiltersState.eventSink(SpaceFiltersEvent.Unselected.ShowFilters)
             is SpaceFiltersState.Selected -> spaceFiltersState.eventSink(SpaceFiltersEvent.Selected.ClearSelection)
-            else -> Unit
+            SpaceFiltersState.Disabled,
+            is SpaceFiltersState.Selecting -> Unit
         }
     }
 
@@ -307,9 +313,12 @@ private fun NavigationIcon(
         // Listen to page changes and switch account if needed
         val latestOnAccountSwitch by rememberUpdatedState(onAccountSwitch)
         LaunchedEffect(pagerState) {
-            snapshotFlow { pagerState.settledPage }.collect { page ->
-                latestOnAccountSwitch(SessionId(currentUserAndNeighbors[page].userId.value))
-            }
+            snapshotFlow { pagerState.settledPage }
+                // The current account is on page 1, so there is nothing to switch to
+                .filter { page -> page != 1 }
+                .collect { page ->
+                    latestOnAccountSwitch(SessionId(currentUserAndNeighbors[page].userId.value))
+                }
         }
         VerticalPager(
             state = pagerState,

@@ -29,7 +29,7 @@ import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.matrix.api.core.UserId
-import io.element.android.libraries.matrix.ui.media.ImageLoaderHolder
+import io.element.android.libraries.matrixmedia.api.ImageLoaderHolder
 import io.element.android.libraries.push.api.notifications.NotificationBitmapLoader
 import kotlin.time.Duration.Companion.seconds
 
@@ -115,26 +115,30 @@ class RingingCallNotificationCreator(
         // answering goes through ElementCallEntryPoint and lands in whichever call stack the
         // NativeCall flag selects. Naming the WebView activity here meant the notification's Answer
         // button always opened the WebView, even with native calls turned on.
-        val answerIntent = PendingIntentCompat.getActivity(
-            context,
-            ANSWER_REQUEST_CODE,
-            Intent(context, IncomingCallActivity::class.java).apply {
-                putExtra(IncomingCallActivity.EXTRA_NOTIFICATION_DATA, notificationData)
-                putExtra(IncomingCallActivity.EXTRA_ANSWER_IMMEDIATELY, true)
-            },
-            PendingIntent.FLAG_CANCEL_CURRENT,
-            false,
-        )!!
+        val answerIntent = checkNotNull(
+            PendingIntentCompat.getActivity(
+                context,
+                ANSWER_REQUEST_CODE,
+                Intent(context, IncomingCallActivity::class.java).apply {
+                    putExtra(IncomingCallActivity.EXTRA_NOTIFICATION_DATA, notificationData)
+                    putExtra(IncomingCallActivity.EXTRA_ANSWER_IMMEDIATELY, true)
+                },
+                PendingIntent.FLAG_CANCEL_CURRENT,
+                false,
+            )
+        )
 
-        val declineIntent = PendingIntentCompat.getBroadcast(
-            context,
-            DECLINE_REQUEST_CODE,
-            Intent(context, DeclineCallBroadcastReceiver::class.java).apply {
-                putExtra(DeclineCallBroadcastReceiver.EXTRA_NOTIFICATION_DATA, notificationData)
-            },
-            PendingIntent.FLAG_CANCEL_CURRENT,
-            false,
-        )!!
+        val declineIntent = checkNotNull(
+            PendingIntentCompat.getBroadcast(
+                context,
+                DECLINE_REQUEST_CODE,
+                Intent(context, DeclineCallBroadcastReceiver::class.java).apply {
+                    putExtra(DeclineCallBroadcastReceiver.EXTRA_NOTIFICATION_DATA, notificationData)
+                },
+                PendingIntent.FLAG_CANCEL_CURRENT,
+                false,
+            )
+        )
 
         val fullScreenIntent = PendingIntentCompat.getActivity(
             context,

@@ -392,6 +392,88 @@ internal class DefaultInvitePeoplePresenterTest {
     }
 
     @Test
+    fun `present - selecting a user before their profile is resolved keeps the selection consistent`() = runTest {
+        val repository = FakeUserRepository()
+        val presenter = createDefaultInvitePeoplePresenter(
+            userRepository = repository,
+            coroutineDispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true)
+        )
+        presenter.test {
+            val initialState = awaitItemAsDefault()
+            skipItems(1)
+            val unresolvedUser = aMatrixUser(id = A_USER_ID.value, displayName = null, avatarUrl = null)
+            val resolvedUser = aMatrixUser(id = A_USER_ID.value, displayName = "John Doe", avatarUrl = "mxc://avatar")
+
+            initialState.searchQuery.setTextAndPlaceCursorAtEnd(A_USER_ID.value)
+            repository.emitState(results = listOf(UserSearchResult(unresolvedUser, isUnresolved = true)), isSearching = true)
+            // The user is selected before their profile is resolved
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(unresolvedUser))
+            expectMostRecentItemAsDefault().also { state ->
+                assertThat(state.selectedUsers).containsExactly(unresolvedUser)
+                assertThat(state.searchResults.users().single().isSelected).isTrue()
+            }
+
+            // The profile is resolved
+            repository.emitStateWithUsers(users = listOf(resolvedUser))
+            expectMostRecentItemAsDefault().also { state ->
+                // The selected user is updated with the resolved profile, and is still selected in the search results
+                assertThat(state.selectedUsers).containsExactly(resolvedUser)
+                assertThat(state.searchResults.users().single().matrixUser).isEqualTo(resolvedUser)
+                assertThat(state.searchResults.users().single().isSelected).isTrue()
+                assertThat(state.canInvite).isTrue()
+            }
+
+            // Unselecting the resolved user clears the selection
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(resolvedUser))
+            expectMostRecentItemAsDefault().also { state ->
+                assertThat(state.selectedUsers).isEmpty()
+                assertThat(state.searchResults.users().single().isSelected).isFalse()
+                assertThat(state.canInvite).isFalse()
+            }
+        }
+    }
+
+    @Test
+    fun `present - a selected user whose profile changed is still selected in search results`() = runTest {
+        val repository = FakeUserRepository()
+        val presenter = createDefaultInvitePeoplePresenter(
+            userRepository = repository,
+            coroutineDispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true)
+        )
+        presenter.test {
+            val initialState = awaitItemAsDefault()
+            skipItems(1)
+            val selectedUser = aMatrixUser(id = A_USER_ID.value, displayName = "Old name")
+            val updatedUser = aMatrixUser(id = A_USER_ID.value, displayName = "New name")
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(selectedUser))
+
+            initialState.searchQuery.setTextAndPlaceCursorAtEnd("some query")
+            repository.emitStateWithUsers(users = listOf(updatedUser))
+            expectMostRecentItemAsDefault().also { state ->
+                assertThat(state.selectedUsers).containsExactly(updatedUser)
+                assertThat(state.searchResults.users().single().isSelected).isTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `present - toggling a selected user with different profile data unselects them`() = runTest {
+        val repository = FakeUserRepository()
+        val presenter = createDefaultInvitePeoplePresenter(
+            userRepository = repository,
+            coroutineDispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true)
+        )
+        presenter.test {
+            val initialState = awaitItemAsDefault()
+            skipItems(1)
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(aMatrixUser(id = A_USER_ID.value, displayName = null)))
+            assertThat(awaitItemAsDefault().selectedUsers).hasSize(1)
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(aMatrixUser(id = A_USER_ID.value, displayName = "John Doe")))
+            assertThat(awaitItemAsDefault().selectedUsers).isEmpty()
+        }
+    }
+
+    @Test
     fun `present - toggling a user and send invite success`() = runTest {
         val repository = FakeUserRepository()
         val inviteUserResult = lambdaRecorder<UserId, Result<Unit>> { userId: UserId ->
@@ -901,6 +983,10 @@ internal class DefaultInvitePeoplePresenterTest {
 
 private suspend fun <T> ReceiveTurbine<T>.awaitItemAsDefault(): DefaultInvitePeopleState {
     return awaitItem() as DefaultInvitePeopleState
+}
+
+private fun <T> ReceiveTurbine<T>.expectMostRecentItemAsDefault(): DefaultInvitePeopleState {
+    return expectMostRecentItem() as DefaultInvitePeopleState
 }
 
 fun TestScope.createDefaultInvitePeoplePresenter(

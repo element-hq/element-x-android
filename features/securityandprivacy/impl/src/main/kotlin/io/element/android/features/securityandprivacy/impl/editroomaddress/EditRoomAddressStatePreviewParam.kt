@@ -8,6 +8,7 @@
 
 package io.element.android.features.securityandprivacy.impl.editroomaddress
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.matrix.ui.room.address.RoomAddressValidity
@@ -30,7 +31,7 @@ fun anEditRoomAddressState(
     saveAction: AsyncAction<Unit> = AsyncAction.Uninitialized,
     eventSink: (EditRoomAddressEvent) -> Unit = {}
 ) = EditRoomAddressState(
-    roomAddress = roomAddress,
+    roomAddress = TextFieldState(roomAddress),
     roomAddressValidity = roomAddressValidity,
     homeserverName = homeserverName,
     saveAction = saveAction,

@@ -92,6 +92,7 @@ fun aNotifiableMessageEvent(
     senderDisambiguatedDisplayName: String = A_USER_NAME_2,
     roomName: String? = A_ROOM_NAME,
     noisy: Boolean = false,
+    canSendMessage: Boolean = true,
 ) = NotifiableMessageEvent(
     sessionId = sessionId,
     eventId = eventId,
@@ -116,6 +117,7 @@ fun aNotifiableMessageEvent(
     isUpdated = false,
     hasMentionOrReply = hasMentionOrReply,
     type = type,
+    canSendMessage = canSendMessage,
 )
 
 fun aNotifiableCallEvent(

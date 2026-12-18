@@ -63,6 +63,16 @@ enum class FeatureFlags(
         // False so it's displayed in the developer options screen
         isFinished = false,
     ),
+
+    // First in Labs, which lists its features in this order.
+    NativeCall(
+        key = "feature.native_call",
+        title = "Native calls (experimental)",
+        description = "Place calls with the native MatrixRTC stack instead of the Element Call WebView.",
+        defaultValue = { false },
+        isFinished = false,
+        isInLabs = true,
+    ),
     Threads(
         key = "feature.thread_timeline",
         title = "Threads",
@@ -151,31 +161,46 @@ enum class FeatureFlags(
         key = "feature.message_search",
         title = "Message search",
         description = "Index messages locally so they can be searched. Only messages received while enabled are indexed.",
-        defaultValue = { false },
+        defaultValue = { true },
         isFinished = false,
     ),
     NewTimelineEventRenderer(
         key = "feature.new_timeline_event_renderer",
         title = "New timeline event renderer",
         description = "Render formatted message bodies natively with Jetpack Compose instead of the rich text editor view.",
-        defaultValue = { false },
-        isFinished = false,
-        isInLabs = false,
-    ),
-    NativeCall(
-        key = "feature.native_call",
-        title = "Native calls (experimental)",
-        description = "Place calls with the native MatrixRTC stack instead of the Element Call WebView.",
-        defaultValue = { false },
-        isFinished = false,
-    ),
-    ShowAllActivityInRoomList(
-        key = "feature.show_all_activity_in_room_list",
-        title = "Show all activity in room list",
-        description = "Show all activity indicators in the room list, using unread messages instead of notifications.",
         defaultValue = { true },
-        // To hide it from the developer options, since it's displayed in the notification settings instead
-        isFinished = true,
+        isFinished = false,
         isInLabs = false,
-    )
+    ),
+    TimelineAnimations(
+        key = "feature.timeline_animations",
+        title = "Timeline animations",
+        description = "Enable animations in the timeline for a smoother user experience.",
+        defaultValue = { true },
+        isFinished = false,
+    ),
+    MatrixSchemeLinks(
+        key = "feature.matrix_scheme_links",
+        title = "Share links using the matrix: scheme",
+        description = "Links to users, rooms and messages shared from the app, and mentions in sent messages, " +
+            "use the matrix: scheme instead of https://matrix.to links.",
+        // Configured at build time, see BuildTimeConfig.MATRIX_SCHEME_LINKS_ENABLED.
+        defaultValue = { BuildConfig.MATRIX_SCHEME_LINKS_ENABLED },
+        isFinished = false,
+    ),
+}
+
+/**
+ * Feature flag to show all activity indicators in the room list, using unread messages instead of notifications.
+ *
+ * This is separate from the [FeatureFlags] enum because it is not a feature flag that can be toggled in developer options,
+ * but rather a setting that can be toggled in the app settings.
+ */
+object ShowAllActivityInRoomListFeature : Feature {
+    override val key: String = "feature.show_all_activity_in_room_list"
+    override val title: String = "Show all activity in room list"
+    override val description: String = "Show all activity indicators in the room list, using unread messages instead of notifications."
+    override val defaultValue: (BuildMeta) -> Boolean = { true }
+    override val isFinished: Boolean = false
+    override val isInLabs: Boolean = false
 }

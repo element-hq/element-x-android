@@ -21,7 +21,6 @@
   <string name="screen_encryption_reset_bullet_3">"آپ کو اپنے تمام موجودہ آلات اور رابطوں کی دوبارہ توثیق کرنی ہوگی۔"</string>
   <string name="screen_encryption_reset_footer">"اپنی شناخت صرف اس صورت میں بحال کر دیں جب آپ کو کسی دوسرے دخول کردہ آلے تک رسائی حاصل نہ ہو اور آپ اپنی بازیابی کلید کھو چکے ہوں۔"</string>
   <string name="screen_encryption_reset_title">"تصدیق نہیں کر سکتے؟ آپ کو اپنی شناخت بحال کر دینے کی ضرورت ہوگی۔"</string>
-  <string name="screen_key_backup_disable_confirmation_action_turn_off">"بند کریں"</string>
   <string name="screen_key_backup_disable_confirmation_description">"آپ اپنے مرموز کردہ پیغامات کھو جائیں گے اگر آپ تمام آلات سے خارج ہو جائیں۔"</string>
   <string name="screen_key_backup_disable_confirmation_title">"کیا آپ کو یقین ہے کہ آپ بپشتارہ بند کرنا چاہتے ہیں؟"</string>
   <string name="screen_key_backup_disable_description">"کلید کے ذخیرہ کو حذف کرنے سے خادم سے آپ کی تشفیری شناخت اور پیغام کی کلیدیں ہٹ جائیں گی اور درج ذیل حفاظتی خصوصیات بند ہو جائیں گی:"</string>
@@ -33,7 +32,6 @@
   <string name="screen_recovery_key_change_generate_key_description">"کسی کے ساتھ اس کا اشتراک نہ کریں!"</string>
   <string name="screen_recovery_key_change_success">"بازیابی کلید بدل دی"</string>
   <string name="screen_recovery_key_change_title">"بازیابی کلید بدلیں؟"</string>
-  <string name="screen_recovery_key_confirm_create_new_recovery_key">"نئی بازیابی کلید تخلیق کریں"</string>
   <string name="screen_recovery_key_confirm_description">"یقینی بنائیں کہ کوئی بھی اس صفحۂ نمائش کو نہیں دیکھ سکتا!"</string>
   <string name="screen_recovery_key_confirm_error_content">"برائے مہربانی اپنے کلید کے ذخیرے تک رسائی کی تصدیق کرنے کے لیے دوبارہ کوشش کریں۔"</string>
   <string name="screen_recovery_key_confirm_error_title">"غلط بازیابی کلید"</string>

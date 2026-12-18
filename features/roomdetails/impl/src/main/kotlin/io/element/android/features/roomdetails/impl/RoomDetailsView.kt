@@ -14,7 +14,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -26,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +34,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +47,6 @@ import io.element.android.features.userprofile.api.UserProfileState
 import io.element.android.features.userprofile.api.UserProfileVerificationState
 import io.element.android.features.userprofile.shared.blockuser.BlockUserDialogs
 import io.element.android.features.userprofile.shared.blockuser.BlockUserSection
-import io.element.android.libraries.androidutils.system.copyToClipboard
 import io.element.android.libraries.architecture.coverage.ExcludeFromCoverage
 import io.element.android.libraries.designsystem.atomic.atoms.MatrixBadgeAtom
 import io.element.android.libraries.designsystem.atomic.molecules.MatrixBadgeRowMolecule
@@ -124,7 +122,6 @@ fun RoomDetailsView(
     onProfileClick: (UserId) -> Unit,
     onReportRoomClick: () -> Unit,
     modifier: Modifier = Modifier,
-    additionalSections: @Composable ColumnScope.() -> Unit = {},
     leaveRoomView: @Composable () -> Unit,
 ) {
     val snackbarHostState = rememberSnackbarHostState(snackbarMessage = state.snackbarMessage)
@@ -199,8 +196,6 @@ fun RoomDetailsView(
                     onActionClick = onActionClick,
                 )
             }
-
-            additionalSections()
 
             PreferenceCategory {
                 if (state.hasNewContent) {
@@ -339,6 +334,7 @@ fun RoomDetailsView(
                 DebugInfoSection(
                     roomId = state.roomId,
                     roomVersion = state.roomVersion,
+                    onCopyRoomIdClick = { state.eventSink(RoomDetailsEvent.CopyRoomId) },
                 )
             }
         }
@@ -489,12 +485,19 @@ private fun RoomHeaderSection(
             contentDescription = stringResource(CommonStrings.a11y_room_avatar),
             modifier = Modifier
                 .clip(CircleShape)
-                .clickable(
-                    enabled = avatarUrl != null,
-                    onClickLabel = stringResource(CommonStrings.action_view),
-                ) {
-                    openAvatarPreview(avatarUrl!!)
-                }
+                .then(
+                    if (avatarUrl != null) {
+                        Modifier.clickable(
+                            interactionSource = null,
+                            indication = ripple(focusRingShape = CircleShape),
+                            onClickLabel = stringResource(CommonStrings.action_view),
+                        ) {
+                            openAvatarPreview(avatarUrl)
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
                 .testTag(TestTags.roomDetailAvatar)
         )
         Spacer(modifier = Modifier.height(24.dp))
@@ -532,8 +535,9 @@ private fun DmHeaderSection(
             .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val avatarUrl = otherMember.avatarUrl
         Avatar(
-            avatarData = AvatarData(otherMember.userId.value, roomName, otherMember.avatarUrl, AvatarSize.RoomDetailsHeader),
+            avatarData = AvatarData(otherMember.userId.value, roomName, avatarUrl, AvatarSize.RoomDetailsHeader),
             avatarType = AvatarType.Room(
                 heroes = persistentListOf(
                     otherMember.getAvatarData(size = AvatarSize.RoomDetailsHeader)
@@ -543,12 +547,19 @@ private fun DmHeaderSection(
             contentDescription = stringResource(CommonStrings.a11y_room_avatar),
             modifier = Modifier
                 .clip(CircleShape)
-                .clickable(
-                    enabled = otherMember.avatarUrl != null,
-                    onClickLabel = stringResource(CommonStrings.action_view),
-                ) {
-                    openAvatarPreview(otherMember.getBestName(), otherMember.avatarUrl!!)
-                }
+                .then(
+                    if (avatarUrl != null) {
+                        Modifier.clickable(
+                            interactionSource = null,
+                            indication = ripple(focusRingShape = CircleShape),
+                            onClickLabel = stringResource(CommonStrings.action_view),
+                        ) {
+                            openAvatarPreview(otherMember.getBestName(), avatarUrl)
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
                 .testTag(TestTags.roomDetailAvatar)
         )
         Spacer(modifier = Modifier.height(24.dp))
@@ -744,7 +755,8 @@ private fun ProfileItem(
                 iconSource = IconSource.Vector(CompoundIcons.ErrorSolid()),
                 tintColor = ElementTheme.colors.iconCriticalPrimary,
             )
-            else -> null
+            UserProfileVerificationState.UNKNOWN,
+            UserProfileVerificationState.UNVERIFIED -> null
         },
         onClick = onClick,
     )
@@ -865,10 +877,9 @@ private fun OtherActionsSection(
 private fun DebugInfoSection(
     roomId: RoomId,
     roomVersion: String?,
+    onCopyRoomIdClick: () -> Unit,
 ) {
-    val context = LocalContext.current
     PreferenceCategory {
-        val toastMessage = stringResource(CommonStrings.common_copied_to_clipboard)
         ListItem(
             content = {
                 Text("Internal room ID")
@@ -882,12 +893,7 @@ private fun DebugInfoSection(
             },
             leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Code())),
             trailingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Copy())),
-            onClick = {
-                context.copyToClipboard(
-                    text = roomId.value,
-                    toastMessage = toastMessage,
-                )
-            },
+            onClick = onCopyRoomIdClick,
         )
         ListItem(
             content = {

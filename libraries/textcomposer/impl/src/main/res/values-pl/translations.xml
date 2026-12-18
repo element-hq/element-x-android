@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="rich_text_editor_a11y_add_attachment">"Dodaj załącznik"</string>
+  <string name="rich_text_editor_a11y_add_emoji">"Dodaj emoji"</string>
   <string name="rich_text_editor_bullet_list">"Przełącz listę punktową"</string>
   <string name="rich_text_editor_close_formatting_options">"Anuluj i zamknij formatowanie tekstu"</string>
   <string name="rich_text_editor_code_block">"Przełącz blok kodu"</string>
@@ -27,7 +28,6 @@
   <string name="rich_text_editor_quote">"Przełącz cytat"</string>
   <string name="rich_text_editor_remove_link">"Usuń link"</string>
   <string name="rich_text_editor_unindent">"Bez wcięcia"</string>
-  <string name="rich_text_editor_url_placeholder">"Link"</string>
   <string name="screen_media_upload_preview_caption_warning">"Opis może być niedostępny dla osób korzystających ze starszej wersji aplikacji."</string>
   <string name="screen_room_voice_message_tooltip">"Przytrzymaj, aby nagrywać"</string>
 </resources>

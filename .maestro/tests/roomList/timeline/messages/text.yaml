@@ -3,7 +3,11 @@ appId: ${MAESTRO_APP_ID}
 - takeScreenshot: build/maestro/510-Timeline
 - tapOn:
     id: "text_editor"
-- inputText: "Hello world!"
+# Use a unique message so that a message sent by a previous run cannot satisfy the assertion
+- inputText: "Hello world! ${output.runId}"
 - tapOn: "Send message"
 - hideKeyboard
+- extendedWaitUntil:
+    visible: "Hello world! ${output.runId}"
+    timeout: 10000
 - takeScreenshot: build/maestro/511-Timeline

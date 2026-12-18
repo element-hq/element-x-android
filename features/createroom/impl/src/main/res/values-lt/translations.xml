@@ -6,5 +6,6 @@
   <string name="screen_create_room_private_option_description">"Tik visapusiškai pakviestieji asmenys gali jungtis."</string>
   <string name="screen_create_room_public_option_description">"Bet kas gali rasti šį kambarį.
 Tai galite bet kada pakeisti kambario nustatymuose."</string>
+  <string name="screen_create_room_room_address_section_title">"Adresas"</string>
   <string name="screen_create_room_topic_label">"Tema (nebūtina)"</string>
 </resources>

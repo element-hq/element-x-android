@@ -17,8 +17,16 @@ import io.element.android.libraries.matrix.api.media.MediaSource
 import io.element.android.libraries.matrix.test.AN_EVENT_ID
 import io.element.android.libraries.mediaplayer.api.MediaPlayer
 import io.element.android.libraries.mediaplayer.test.FakeMediaPlayer
+import io.element.android.libraries.voicerecorder.api.VoiceRecorder
+import io.element.android.libraries.voicerecorder.api.VoiceRecorderState
+import io.element.android.libraries.voicerecorder.test.FakeVoiceRecorder
+import io.mockk.coVerify
+import io.mockk.slot
+import io.mockk.spyk
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import java.io.File
+import java.net.URI
 
 class DefaultVoiceMessagePlayerTest {
     @Test
@@ -35,6 +43,25 @@ class DefaultVoiceMessagePlayerTest {
             matchInitialState()
             assertThat(player.prepare().isSuccess).isTrue()
             matchReadyState()
+        }
+    }
+
+    @Test
+    fun `prepare passes a file URI for servers with and without a port`() = runTest {
+        for (server in listOf("matrix.example:8449", "matrix.example")) {
+            val file = File("/cache/temp/voice/$server/exampleMediaId")
+            val repo = object : VoiceMessageMediaRepo {
+                override suspend fun getMediaFile() = Result.success(file)
+            }
+            val mediaPlayer = spyk(FakeMediaPlayer())
+            val player = createDefaultVoiceMessagePlayer(mediaPlayer = mediaPlayer, voiceMessageMediaRepo = repo)
+
+            player.prepare().getOrThrow()
+
+            val uri = slot<String>()
+            coVerify { mediaPlayer.setMedia(capture(uri), any(), MimeTypes.Ogg, any()) }
+            assertThat(uri.captured).startsWith("file:")
+            assertThat(File(URI(uri.captured))).isEqualTo(file.absoluteFile)
         }
     }
 
@@ -74,6 +101,22 @@ class DefaultVoiceMessagePlayerTest {
                 assertThat(it.isPlaying).isTrue()
                 assertThat(it.currentPosition).isEqualTo(1000)
             }
+        }
+    }
+
+    @Test
+    fun `play is ignored while a voice message is being recorded`() = runTest {
+        val voiceRecorder = FakeVoiceRecorder(startRecordResult = {})
+        val player = createDefaultVoiceMessagePlayer(voiceRecorder = voiceRecorder)
+        player.state.test {
+            matchInitialState()
+            // Simulate the media being downloaded while the user starts recording a voice message.
+            voiceRecorder.startRecord()
+            assertThat(voiceRecorder.state.value).isInstanceOf(VoiceRecorderState.Recording::class.java)
+            assertThat(player.prepare().isSuccess).isTrue()
+            matchReadyState()
+            player.play()
+            expectNoEvents()
         }
     }
 
@@ -281,8 +324,10 @@ private fun createDefaultVoiceMessagePlayer(
     ),
     voiceMessageMediaRepo: VoiceMessageMediaRepo = FakeVoiceMessageMediaRepo(),
     eventId: EventId? = AN_EVENT_ID,
+    voiceRecorder: VoiceRecorder = FakeVoiceRecorder(),
 ) = DefaultVoiceMessagePlayer(
     mediaPlayer = mediaPlayer,
+    voiceRecorder = voiceRecorder,
     voiceMessageMediaRepoFactory = { _, _, _ -> voiceMessageMediaRepo },
     eventId = eventId,
     mediaSource = MediaSource(

@@ -15,11 +15,10 @@ android {
     namespace = "io.element.android.features.callnative.impl"
 }
 
-setupDependencyInjection()
+setupDependencyInjection(generateNodeFactories = false)
 
-// Temporary: `-PelementCallLocalVersion` points this at a locally published build of
-// element-call-android, because the library has no remote repository yet. Goes with the mavenLocal
-// block in settings.gradle.kts. Only the BOM carries a version; every other artifact follows it.
+// `-PelementCallLocalVersion` points this at a locally published build of element-call-android.
+// Goes with the mavenLocal block in settings.gradle.kts. Only the BOM carries a version; every other artifact follows it.
 val elementCallVersion: String = providers.gradleProperty("elementCallLocalVersion")
     .getOrElse(libs.versions.element.call.get())
 
@@ -36,19 +35,23 @@ dependencies {
     implementation(projects.libraries.architecture)
     implementation(projects.libraries.di)
     implementation(projects.libraries.featureflag.api)
+    implementation(projects.features.lockscreen.api)
     implementation(projects.libraries.matrix.api)
     implementation(projects.libraries.preferences.api)
     // For NotificationIdProvider: the ongoing-call notification id is shared with the WebView call's
     // foreground service, so that the two paths cannot leave two call notifications in the shade.
     implementation(projects.libraries.push.api)
     implementation(projects.services.appnavstate.api)
+    // The call's analytics go to the embedded Element Call's PostHog project, through :features:callnative:posthog
+    // which only gplay builds include.
+    implementation(projects.services.analytics.api)
+    implementation(projects.libraries.core)
     implementation(libs.androidx.corektx)
 
     testCommonDependencies(libs)
     testImplementation(libs.element.call.test)
     testImplementation(projects.features.call.test)
-    testImplementation(projects.libraries.featureflag.test)
     testImplementation(projects.libraries.matrix.test)
-    testImplementation(projects.libraries.preferences.test)
     testImplementation(projects.services.appnavstate.test)
+    testImplementation(projects.services.analytics.test)
 }

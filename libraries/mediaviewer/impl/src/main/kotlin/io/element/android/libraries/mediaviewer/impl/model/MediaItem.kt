@@ -12,9 +12,9 @@ import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.UniqueId
 import io.element.android.libraries.matrix.api.media.MediaSource
 import io.element.android.libraries.matrix.api.timeline.Timeline
-import io.element.android.libraries.matrix.ui.media.MediaRequestData
 import io.element.android.libraries.matrix.ui.media.contentvalidation.ContentValidationState
 import io.element.android.libraries.matrix.ui.media.contentvalidation.ContentValidationValue
+import io.element.android.libraries.matrixmedia.api.MediaRequestData
 import io.element.android.libraries.mediaviewer.api.MediaInfo
 
 sealed interface MediaItem {
@@ -140,11 +140,14 @@ fun MediaItem.Event.blurHash(): String? {
     return when (this) {
         is MediaItem.Image -> blurHash
         is MediaItem.Video -> blurHash
-        else -> null
+        is MediaItem.Audio,
+        is MediaItem.Voice,
+        is MediaItem.File -> null
     }
 }
 
 fun MediaItem.isMediaValid(): Boolean? = when (this) {
     is MediaItem.Event -> validationState.getCurrentOverallState() == ContentValidationValue.Valid
-    else -> null
+    is MediaItem.DateSeparator,
+    is MediaItem.LoadingIndicator -> null
 }

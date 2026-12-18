@@ -11,18 +11,29 @@ import android.Manifest
 import android.app.Application
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
+import io.element.android.call.api.ElementCallConnection
+import io.element.android.call.api.ElementCallSnapshot
+import io.element.android.call.api.rtc.MatrixRtcCallIntent
 import io.element.android.call.test.FakeElementCallController
+import io.element.android.call.ui.ElementCallActivity
 import io.element.android.features.call.api.CallData
+import io.element.android.libraries.matrix.api.room.RoomInfo
 import io.element.android.libraries.matrix.test.A_ROOM_ID
 import io.element.android.libraries.matrix.test.A_SESSION_ID
+import io.element.android.libraries.matrix.test.FakeMatrixClient
+import io.element.android.libraries.matrix.test.FakeMatrixClientProvider
+import io.element.android.libraries.matrix.test.room.FakeBaseRoom
+import io.element.android.libraries.matrix.test.room.aRoomInfo
 import io.element.android.tests.testutils.robolectric.RobolectricTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import kotlin.time.Duration.Companion.seconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultNativeCallEntryPointTest : RobolectricTest() {
@@ -84,6 +95,76 @@ class DefaultNativeCallEntryPointTest : RobolectricTest() {
         assertThat(controller.startedCalls).isEmpty()
     }
 
+    @Test
+    fun `the call screen opens once the controller has the call`() = runTest {
+        grantMicrophonePermission()
+        val controller = FakeElementCallController()
+        val entryPoint = createEntryPoint(controller)
+
+        entryPoint.startCall(A_CALL_DATA)
+        runCurrent()
+        // Opened before the call exists, the screen would find nothing to show and close at once.
+        assertThat(shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity).isNull()
+
+        controller.state.value = ElementCallSnapshot(
+            callData = controller.startedCalls.single(),
+            connection = ElementCallConnection.RequestingPermission,
+        )
+        runCurrent()
+
+        val started = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        assertThat(started?.component?.className).isEqualTo(ElementCallActivity::class.java.name)
+    }
+
+    @Test
+    fun `the call screen does not open when the call never starts`() = runTest {
+        grantMicrophonePermission()
+        val controller = FakeElementCallController()
+        val entryPoint = createEntryPoint(controller)
+
+        entryPoint.startCall(A_CALL_DATA)
+        advanceTimeBy(10.seconds)
+
+        assertThat(shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity).isNull()
+    }
+
+    @Test
+    fun `the call carries the user's choice of voice or video`() = runTest {
+        grantMicrophonePermission()
+        val controller = FakeElementCallController()
+        val entryPoint = createEntryPoint(controller)
+
+        entryPoint.startCall(A_CALL_DATA)
+        entryPoint.startCall(A_CALL_DATA.copy(isAudioCall = false))
+        runCurrent()
+
+        assertThat(controller.startedCalls.map { it.intent }).containsExactly(MatrixRtcCallIntent.AUDIO, MatrixRtcCallIntent.VIDEO).inOrder()
+    }
+
+    @Test
+    fun `a DM is said to be one, so it rings instead of opening on the lobby`() = runTest {
+        grantMicrophonePermission()
+        val controller = FakeElementCallController()
+        val entryPoint = createEntryPoint(controller, roomInfo = aRoomInfo(isDm = true))
+
+        entryPoint.startCall(A_CALL_DATA)
+        runCurrent()
+
+        assertThat(controller.startedCalls.single().isDm).isTrue()
+    }
+
+    @Test
+    fun `a room that cannot be read is taken as a group`() = runTest {
+        grantMicrophonePermission()
+        val controller = FakeElementCallController()
+        val entryPoint = createEntryPoint(controller, roomInfo = null)
+
+        entryPoint.startCall(A_CALL_DATA)
+        runCurrent()
+
+        assertThat(controller.startedCalls.single().isDm).isFalse()
+    }
+
     private fun grantMicrophonePermission() {
         shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.RECORD_AUDIO)
     }
@@ -91,10 +172,18 @@ class DefaultNativeCallEntryPointTest : RobolectricTest() {
     private fun TestScope.createEntryPoint(
         controller: FakeElementCallController,
         sessionCanBeRestored: Boolean = true,
+        roomInfo: RoomInfo? = aRoomInfo(isDm = false),
     ) = DefaultNativeCallEntryPoint(
         context = InstrumentationRegistry.getInstrumentation().targetContext as Application,
         controllers = FakeElementCallControllers(controller.takeIf { sessionCanBeRestored }),
         appCoroutineScope = this,
+        matrixClientProvider = FakeMatrixClientProvider {
+            Result.success(
+                FakeMatrixClient().apply {
+                    roomInfo?.let { givenGetRoomResult(A_ROOM_ID, FakeBaseRoom(roomId = A_ROOM_ID, initialRoomInfo = it)) }
+                }
+            )
+        },
     )
 
     private companion object {

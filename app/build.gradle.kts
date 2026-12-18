@@ -8,9 +8,9 @@
 
 @file:Suppress("UnstableApiUsage")
 
+import com.android.build.api.variant.BuildConfigField
 import com.android.build.api.variant.FilterConfiguration.FilterType.ABI
 import com.android.build.gradle.internal.tasks.factory.dependsOn
-import com.android.build.gradle.tasks.GenerateBuildConfig
 import com.google.firebase.appdistribution.gradle.firebaseAppDistribution
 import config.BuildTimeConfig
 import extension.AssetCopyTask
@@ -24,8 +24,8 @@ import extension.buildConfigFieldStr
 import extension.environmentOrGradleValue
 import extension.locales
 import extension.setupDependencyInjection
+import extension.setupSentryMappingUpload
 import extension.testCommonDependencies
-import org.sonarqube.gradle.SonarResolverTask
 import java.util.Locale
 
 plugins {
@@ -47,6 +47,15 @@ android {
         targetSdk = Versions.TARGET_SDK
         versionCode = Versions.VERSION_CODE
         versionName = Versions.VERSION_NAME
+
+        // Used by the activity-alias ".ElementLinksActivity" in AndroidManifest.xml
+        manifestPlaceholders["elementLinksEnabled"] = BuildTimeConfig.ELEMENT_LINKS_ENABLED.toString()
+        val elementMobileLinkPath = BuildTimeConfig.ELEMENT_MOBILE_LINK_PATH
+        // The value is used with android:path, which is an exact match, so ensure it is a valid exact path.
+        require(elementMobileLinkPath.startsWith("/") && elementMobileLinkPath.none { it == '*' || it.isWhitespace() }) {
+            "BuildTimeConfig.ELEMENT_MOBILE_LINK_PATH must be an exact path starting with '/' and without wildcard, got '$elementMobileLinkPath'"
+        }
+        manifestPlaceholders["elementMobileLinkPath"] = elementMobileLinkPath
 
         // Keep abiFilter for the universalApk
         ndk {
@@ -217,7 +226,16 @@ androidComponents {
         "x86_64" to 4,
     )
 
+    // Keep the git info lazy: these providers are only evaluated when the BuildConfig task runs, so they're task inputs
+    // and not configuration cache inputs. Calling `.get()` at configuration time would invalidate the configuration cache
+    // on every commit or branch switch.
+    val gitRevision = providers.of(GitRevisionValueSource::class.java) {}
+    val gitBranchName = providers.of(GitBranchNameValueSource::class.java) {}
+
     onVariants { variant ->
+        variant.buildConfigFields?.put("GIT_REVISION", gitRevision.map { BuildConfigField("String", "\"$it\"", null) })
+        variant.buildConfigFields?.put("GIT_BRANCH_NAME", gitBranchName.map { BuildConfigField("String", "\"$it\"", null) })
+
         // Register the R8 keep rules source folders for optimized build types (release, nightly).
         // Replaces the deprecated `optimization.keepRules.files` DSL (AGP 9+).
         if (variant.buildType != "debug") {
@@ -225,19 +243,9 @@ androidComponents {
                 // Common rules, always applied.
                 keepRules.addStaticSourceDirectory("proguard/common")
 
-                // Depending on whether the app flavor is enterprise or not we want to use different proguard rules.
-                val flavorProguardDir = if (isEnterpriseBuild) {
-                    // Custom rules for enterprise builds
-                    "../enterprise/proguard"
-                } else {
-                    // Custom fules for FOSS builds
-                    "proguard/foss"
-                }
-
-                if (File(projectDir, flavorProguardDir).exists()) {
-                    keepRules.addStaticSourceDirectory(flavorProguardDir)
-                } else {
-                    logger.warn("Proguard folder ${File(projectDir, flavorProguardDir).absolutePath} does not exist")
+                // F-Droid builds are not obfuscated. GPlay builds are obfuscated, as required by Google Play.
+                if (variant.flavorName == "fdroid") {
+                    keepRules.addStaticSourceDirectory("proguard/fdroid")
                 }
             }
         }
@@ -259,16 +267,14 @@ androidComponents {
     configureLicensesTasks(reportingExtension)
 }
 
-// Configure the SonarQube plugin to wait for the resource generation tasks to complete before running the analysis.
-tasks.withType<SonarResolverTask>().configureEach {
-    dependsOn("generateGplayDebugResValues", "generateGplayDebugAndroidTestResValues")
-}
+// Upload the R8 mapping file to Sentry, for GPlay release and nightly builds built on the CI.
+setupSentryMappingUpload()
 
-setupDependencyInjection()
+setupDependencyInjection(generateNodeFactories = false)
 
 dependencies {
     allLibrariesImpl()
-    allServicesImpl()
+    allServicesImpl(project)
     if (isEnterpriseBuild) {
         allEnterpriseImpl(project)
         implementation(projects.appicon.enterprise)
@@ -280,7 +286,6 @@ dependencies {
     implementation(projects.features.migration.api)
     implementation(projects.appnav)
     implementation(projects.appconfig)
-    implementation(projects.libraries.uiStrings)
     implementation(projects.services.analytics.compose)
 
     if (ModulesConfig.pushProvidersConfig.includeFirebase) {
@@ -290,6 +295,9 @@ dependencies {
         implementation(projects.libraries.pushproviders.unifiedpush)
     }
 
+    // The native call's PostHog client. F-Droid builds must not include PostHog, see https://github.com/element-hq/element-x-android/issues/7801
+    "gplayImplementation"(projects.features.callnative.posthog)
+
     // Google Play Services fused location backend. Discovered at runtime via ServiceLoader by the
     // location feature.
     "gplayImplementation"(libs.maplibre.compose.location.runtime.gms)
@@ -298,30 +306,17 @@ dependencies {
     implementation(libs.androidx.splash)
     implementation(libs.androidx.core)
     implementation(libs.androidx.corektx)
-    implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.startup)
     implementation(libs.androidx.preference)
-    implementation(libs.coil)
 
     implementation(platform(libs.network.okhttp.bom))
     implementation(libs.network.okhttp.logging)
-    implementation(libs.serialization.json)
-
-    implementation(libs.matrix.emojibase.bindings)
 
     testCommonDependencies(libs)
     testImplementation(projects.libraries.matrix.test)
     testImplementation(projects.services.toolbox.test)
-}
-
-tasks.withType<GenerateBuildConfig>().configureEach {
-    outputs.upToDateWhen { false }
-    val gitRevision = providers.of(GitRevisionValueSource::class.java) {}.get()
-    val gitBranchName = providers.of(GitBranchNameValueSource::class.java) {}.get()
-    android.defaultConfig.buildConfigFieldStr("GIT_REVISION", gitRevision)
-    android.defaultConfig.buildConfigFieldStr("GIT_BRANCH_NAME", gitBranchName)
 }
 
 licensee {

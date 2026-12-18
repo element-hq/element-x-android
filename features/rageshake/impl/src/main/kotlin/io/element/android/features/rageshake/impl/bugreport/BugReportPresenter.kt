@@ -8,6 +8,7 @@
 
 package io.element.android.features.rageshake.impl.bugreport
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.MutableState
@@ -21,6 +22,7 @@ import dev.zacsweers.metro.Inject
 import io.element.android.features.rageshake.api.reporter.BugReporter
 import io.element.android.features.rageshake.api.reporter.BugReporterListener
 import io.element.android.features.rageshake.impl.crash.CrashDataStore
+import io.element.android.features.rageshake.impl.reporter.CanIncludeLogsProvider
 import io.element.android.features.rageshake.impl.screenshot.ScreenshotHolder
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.architecture.Presenter
@@ -33,6 +35,7 @@ class BugReportPresenter(
     private val bugReporter: BugReporter,
     private val crashDataStore: CrashDataStore,
     private val screenshotHolder: ScreenshotHolder,
+    private val canIncludeLogsProvider: CanIncludeLogsProvider,
     @AppCoroutineScope
     private val appCoroutineScope: CoroutineScope,
 ) : Presenter<BugReportState> {
@@ -71,6 +74,9 @@ class BugReportPresenter(
         val crashInfo: String by remember {
             crashDataStore.crashInfo()
         }.collectAsState(initial = "")
+        val canIncludeLogs: Boolean by remember {
+            canIncludeLogsProvider.canIncludeLogs()
+        }.collectAsState(initial = false)
 
         val sendingProgress = remember {
             mutableFloatStateOf(0f)
@@ -81,22 +87,30 @@ class BugReportPresenter(
         val formState: MutableState<BugReportFormState> = rememberSaveable {
             mutableStateOf(BugReportFormState.Default)
         }
+        val description = rememberTextFieldState()
+        val ghIssueNumber = rememberTextFieldState()
         val uploadListener = BugReporterUploadListener(sendingProgress, sendingAction)
 
         fun handleEvent(event: BugReportEvent) {
             when (event) {
                 BugReportEvent.SendBugReport -> {
-                    if (formState.value.description.length < 10 && formState.value.ghIssueNumber == null) {
+                    val descriptionText = description.text.toString()
+                    val ghIssueNumberValue = ghIssueNumber.text.toGhIssueNumber()
+                    if (descriptionText.length < 10 && ghIssueNumberValue == null) {
                         sendingAction.value = AsyncAction.Failure(BugReportFormError.DescriptionTooShort)
                     } else {
                         sendingAction.value = AsyncAction.Loading
-                        appCoroutineScope.sendBugReport(formState.value, crashInfo.isNotEmpty(), uploadListener)
+                        appCoroutineScope.sendBugReport(
+                            formState = formState.value,
+                            description = descriptionText,
+                            ghIssueNumber = ghIssueNumberValue,
+                            hasCrashLogs = crashInfo.isNotEmpty(),
+                            canIncludeLogs = canIncludeLogs,
+                            listener = uploadListener,
+                        )
                     }
                 }
                 BugReportEvent.ResetAll -> appCoroutineScope.resetAll()
-                is BugReportEvent.SetDescription -> updateFormState(formState) {
-                    copy(description = event.description)
-                }
                 is BugReportEvent.SetCanContact -> updateFormState(formState) {
                     copy(canContact = event.canContact)
                 }
@@ -113,14 +127,14 @@ class BugReportPresenter(
                     sendingProgress.floatValue = 0f
                     sendingAction.value = AsyncAction.Uninitialized
                 }
-                is BugReportEvent.SetGhIssueNumber -> updateFormState(formState) {
-                    copy(ghIssueNumber = event.ghIssueNumber)
-                }
             }
         }
 
         return BugReportState(
+            description = description,
+            ghIssueNumber = ghIssueNumber,
             hasCrashLogs = crashInfo.isNotEmpty(),
+            canIncludeLogs = canIncludeLogs,
             sendingProgress = sendingProgress.floatValue,
             sending = sendingAction.value,
             formState = formState.value,
@@ -135,17 +149,21 @@ class BugReportPresenter(
 
     private fun CoroutineScope.sendBugReport(
         formState: BugReportFormState,
+        description: String,
+        ghIssueNumber: Int?,
         hasCrashLogs: Boolean,
+        canIncludeLogs: Boolean,
         listener: BugReporterListener,
     ) = launch {
+        val withLogs = canIncludeLogs && formState.sendLogs
         bugReporter.sendBugReport(
-            withDevicesLogs = formState.sendLogs,
-            withCrashLogs = hasCrashLogs && formState.sendLogs,
+            withDevicesLogs = withLogs,
+            withCrashLogs = hasCrashLogs && withLogs,
             withScreenshot = formState.sendScreenshot,
-            problemDescription = formState.description,
+            problemDescription = description,
             canContact = formState.canContact,
             sendPushRules = formState.sendPushRules,
-            ghIssueNumber = formState.ghIssueNumber,
+            ghIssueNumber = ghIssueNumber,
             listener = listener,
         )
     }

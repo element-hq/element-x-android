@@ -52,7 +52,7 @@ private fun ExecOperations.runCommand(cmd: String): String {
 
 fun Project.readLocalProperty(name: String): String? = Properties().apply {
     try {
-        load(rootProject.file("local.properties").reader())
+        load(isolated.rootProject.projectDirectory.file("local.properties").asFile.reader())
     } catch (ignored: IOException) {
     }
 }.getProperty(name)

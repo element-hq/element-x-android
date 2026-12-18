@@ -16,6 +16,7 @@ import io.element.android.libraries.matrix.impl.timeline.item.virtual.VirtualTim
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.matrix.rustcomponents.sdk.TimelineItem
+import timber.log.Timber
 
 class MatrixTimelineItemMapper(
     private val fetchDetailsForEvent: suspend (EventId) -> Result<Unit>,
@@ -28,8 +29,9 @@ class MatrixTimelineItemMapper(
         val asEvent = it.asEvent()
         if (asEvent != null) {
             val eventTimelineItem = eventTimelineItemMapper.map(asEvent)
-            if (eventTimelineItem.hasNotLoadedInReplyTo() && eventTimelineItem.eventId != null) {
-                fetchEventDetails(eventTimelineItem.eventId!!)
+            val eventId = eventTimelineItem.eventId
+            if (eventTimelineItem.hasNotLoadedInReplyTo() && eventId != null) {
+                fetchEventDetails(eventId)
             }
 
             return MatrixTimelineItem.Event(uniqueId, eventTimelineItem)
@@ -44,5 +46,6 @@ class MatrixTimelineItemMapper(
 
     private fun fetchEventDetails(eventId: EventId) = coroutineScope.launch {
         fetchDetailsForEvent(eventId)
+            .onFailure { Timber.w(it, "Failed to fetch details for event $eventId") }
     }
 }

@@ -76,7 +76,7 @@ class UnifiedPushParserTest {
 
     companion object {
         val UNIFIED_PUSH_DATA =
-            "{\"notification\":{\"event_id\":\"$AN_EVENT_ID\",\"room_id\":\"$A_ROOM_ID\",\"counts\":{\"unread\":1},\"prio\":\"high\"}}"
+            """{"notification":{"event_id":"$AN_EVENT_ID","room_id":"$A_ROOM_ID","counts":{"unread":1},"prio":"high"}}"""
     }
 }
 

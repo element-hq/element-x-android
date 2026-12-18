@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -40,8 +42,6 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
@@ -54,7 +54,7 @@ import io.element.android.libraries.designsystem.atomic.molecules.IconTitleSubti
 import io.element.android.libraries.designsystem.components.BigIcon
 import io.element.android.libraries.designsystem.components.button.BackButton
 import io.element.android.libraries.designsystem.components.dialogs.ErrorDialog
-import io.element.android.libraries.designsystem.components.form.textFieldState
+import io.element.android.libraries.designsystem.components.form.StripLineSeparatorsInputTransformation
 import io.element.android.libraries.designsystem.modifiers.bringIntoViewOnImeVisible
 import io.element.android.libraries.designsystem.modifiers.onTabOrEnterKeyFocusNext
 import io.element.android.libraries.designsystem.preview.ElementPreview
@@ -63,6 +63,7 @@ import io.element.android.libraries.designsystem.theme.components.Button
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.PasswordVisibilityToggle
 import io.element.android.libraries.designsystem.theme.components.Scaffold
+import io.element.android.libraries.designsystem.theme.components.SecureTextField
 import io.element.android.libraries.designsystem.theme.components.TextField
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
 import io.element.android.libraries.testtags.TestTags
@@ -177,16 +178,12 @@ private fun LoginForm(
     isLoading: Boolean,
     onSubmit: () -> Unit,
 ) {
-    var loginFieldState by textFieldState(stateValue = state.formState.login)
-    var passwordFieldState by textFieldState(stateValue = state.formState.password)
-
     val focusManager = LocalFocusManager.current
-    val eventSink = state.eventSink
 
     Column {
         TextField(
             label = stringResource(R.string.screen_login_form_header),
-            value = loginFieldState,
+            state = state.login,
             enabled = !isLoading,
             modifier = Modifier
                 .fillMaxWidth()
@@ -197,28 +194,23 @@ private fun LoginForm(
                     contentType = ContentType.Username
                 },
             placeholder = stringResource(CommonStrings.common_username),
-            onValueChange = {
-                val sanitized = it.sanitize()
-                loginFieldState = sanitized
-                eventSink(LoginPasswordEvent.SetLogin(sanitized))
-            },
+            inputTransformation = StripLineSeparatorsInputTransformation,
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Next
             ),
-            keyboardActions = KeyboardActions(onNext = {
+            onKeyboardAction = {
                 focusManager.moveFocus(FocusDirection.Down)
-            }),
-            singleLine = true,
-            trailingIcon = if (loginFieldState.isNotEmpty()) {
+            },
+            lineLimits = TextFieldLineLimits.SingleLine,
+            trailingIcon = if (state.login.text.isNotEmpty()) {
                 {
                     Box(
                         Modifier.clickable(
                             onClickLabel = stringResource(CommonStrings.action_clear),
                             role = Role.Button,
                         ) {
-                            loginFieldState = ""
-                            eventSink(LoginPasswordEvent.SetLogin(""))
+                            state.login.clearText()
                         }
                     ) {
                         Icon(
@@ -238,8 +230,8 @@ private fun LoginForm(
             passwordVisible = false
         }
         Spacer(Modifier.height(20.dp))
-        TextField(
-            value = passwordFieldState,
+        SecureTextField(
+            state = state.password,
             enabled = !isLoading,
             modifier = Modifier
                 .fillMaxWidth()
@@ -249,13 +241,9 @@ private fun LoginForm(
                 .semantics {
                     contentType = ContentType.Password
                 },
-            onValueChange = {
-                val sanitized = it.sanitize()
-                passwordFieldState = sanitized
-                eventSink(LoginPasswordEvent.SetPassword(sanitized))
-            },
+            inputTransformation = StripLineSeparatorsInputTransformation,
             placeholder = stringResource(CommonStrings.common_password),
-            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+            textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
             trailingIcon = {
                 PasswordVisibilityToggle(
                     visible = passwordVisible,
@@ -266,19 +254,9 @@ private fun LoginForm(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Done,
             ),
-            keyboardActions = KeyboardActions(
-                onDone = { onSubmit() }
-            ),
-            singleLine = true,
+            onKeyboardAction = { onSubmit() },
         )
     }
-}
-
-/**
- * Ensure that the string does not contain any line separator, which can happen when pasting values.
- */
-private fun String.sanitize(): String {
-    return filterNot { it == '\n' || it == '\r' }
 }
 
 @Composable

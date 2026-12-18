@@ -8,6 +8,7 @@
 
 package io.element.android.features.login.impl.screens.confirmaccountprovider
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.features.login.impl.changeserver.ChangeServerState
 import io.element.android.features.login.impl.changeserver.aChangeServerState
@@ -34,7 +35,7 @@ open class ConfirmAccountProviderStatePreviewParam : PreviewParameterProvider<Co
         )
 }
 
-private fun aConfirmAccountProviderState(
+internal fun aConfirmAccountProviderState(
     accountProviderInput: String = "matrix.org",
     accountProviderSuggestion: String? = null,
     isAccountCreation: Boolean = false,
@@ -42,7 +43,7 @@ private fun aConfirmAccountProviderState(
     changeServerState: ChangeServerState = aChangeServerState(),
     eventSink: (ConfirmAccountProviderEvent) -> Unit = {},
 ) = ConfirmAccountProviderState(
-    accountProviderInput = accountProviderInput,
+    accountProviderInput = TextFieldState(accountProviderInput),
     accountProviderSuggestion = accountProviderSuggestion,
     isAccountCreation = isAccountCreation,
     loginModeState = loginModeState,

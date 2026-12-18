@@ -14,7 +14,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -22,7 +21,7 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import im.vector.app.features.analytics.plan.Composer
-import io.element.android.features.enterprise.api.remoteconfig.CustomMapTilerConfigProvider
+import io.element.android.features.location.api.LocationService
 import io.element.android.features.location.api.live.ActiveLiveLocationShareManager
 import io.element.android.features.location.impl.common.LocationConstraintsCheck
 import io.element.android.features.location.impl.common.MapDefaults
@@ -38,7 +37,6 @@ import io.element.android.features.location.impl.common.userlocation.UserLocatio
 import io.element.android.features.location.impl.live.LiveLocationStore
 import io.element.android.features.messages.api.MessageComposerContext
 import io.element.android.libraries.architecture.AsyncAction
-import io.element.android.libraries.architecture.AsyncData
 import io.element.android.libraries.architecture.Presenter
 import io.element.android.libraries.architecture.runUpdatingState
 import io.element.android.libraries.core.extensions.flatMap
@@ -73,7 +71,7 @@ class ShareLocationPresenter(
     private val liveLocationShareManager: ActiveLiveLocationShareManager,
     private val liveLocationStore: LiveLocationStore,
     private val userLocationStateFactory: UserLocationState.Factory,
-    private val customMapTilerConfigProvider: CustomMapTilerConfigProvider,
+    private val locationService: LocationService,
 ) : Presenter<ShareLocationState> {
     @AssistedFactory
     fun interface Factory {
@@ -94,10 +92,7 @@ class ShareLocationPresenter(
         var pendingLiveLocationShare by remember { mutableStateOf(false) }
         val startLiveLocationAction = remember { mutableStateOf<AsyncAction<Unit>>(AsyncAction.Uninitialized) }
         val currentUser by client.userProfile.collectAsState()
-        val customMapConfig by produceState(AsyncData.Loading()) {
-            // Ignore errors
-            value = AsyncData.Success(customMapTilerConfigProvider.get().getOrNull())
-        }
+        val mapTilerConfig by locationService.mapTilerConfig.collectAsState()
         val sendLiveLocationPermissions by room.permissionsAsState(SendLiveLocationPermissions.DEFAULT) { perms ->
             perms.sendLiveLocationPermissions()
         }
@@ -135,7 +130,11 @@ class ShareLocationPresenter(
                         ShareLocationState.Dialog.LiveLocationDurations(durations.toImmutableList())
                     }
                 }
-                else -> {
+                LocationConstraintsCheck.PermissionRationale,
+                LocationConstraintsCheck.PermissionShouldBeRequested,
+                LocationConstraintsCheck.PermissionDenied,
+                LocationConstraintsCheck.LocationServiceDisabled,
+                LocationConstraintsCheck.NotEnoughPowerLevel -> {
                     if (locationConstraints is LocationConstraintsCheck.PermissionShouldBeRequested) {
                         permissionsState.eventSink(PermissionsEvent.RequestPermissions)
                     }
@@ -201,7 +200,7 @@ class ShareLocationPresenter(
         }
 
         return ShareLocationState(
-            customMapTilerConfig = customMapConfig,
+            mapTilerConfig = mapTilerConfig,
             currentUser = currentUser,
             dialogState = dialogState,
             trackUserLocation = trackUserPosition,
@@ -252,14 +251,20 @@ class ShareLocationPresenter(
                         threadedTimeline.use { block(it) }
                     }
             }
-            else -> block(room.liveTimeline)
+            Timeline.Mode.Live,
+            is Timeline.Mode.FocusedOnEvent,
+            Timeline.Mode.PinnedEvents,
+            Timeline.Mode.Media -> block(room.liveTimeline)
         }
     }
 }
 
 private fun Timeline.Mode.canShareLiveLocation() = when (this) {
     is Timeline.Mode.Thread -> false
-    else -> true
+    Timeline.Mode.Live,
+    is Timeline.Mode.FocusedOnEvent,
+    Timeline.Mode.PinnedEvents,
+    Timeline.Mode.Media -> true
 }
 
 private fun generateBody(uri: String): String = "Location was shared at $uri"

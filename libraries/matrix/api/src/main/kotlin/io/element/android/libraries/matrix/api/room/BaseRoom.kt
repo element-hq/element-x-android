@@ -57,6 +57,13 @@ interface BaseRoom : Closeable {
     val roomInfoFlow: StateFlow<RoomInfo>
 
     /**
+     * A flow that emits each time the `m.room.power_levels` state event of the room is updated.
+     * Note that [RoomInfo.roomPowerLevels] does not contain the power levels required for each event type,
+     * so [roomInfoFlow] may not emit when only those values change.
+     */
+    val powerLevelsUpdates: Flow<Unit>
+
+    /**
      * Get the latest room info we have received from the SDK stream.
      */
     fun info(): RoomInfo = roomInfoFlow.value
@@ -187,6 +194,18 @@ interface BaseRoom : Closeable {
     suspend fun getPermalinkFor(eventId: EventId): Result<String>
 
     /**
+     * Get the link for the room, using the `matrix:` scheme.
+     */
+    suspend fun getMatrixUri(): Result<String>
+
+    /**
+     * Get the link for the provided [eventId], using the `matrix:` scheme.
+     * @param eventId The event id to get the link for.
+     * @return The link, or a failure.
+     */
+    suspend fun getMatrixUriFor(eventId: EventId): Result<String>
+
+    /**
      * Returns the visibility for this room in the room directory.
      * If the room is not published, the result will be [RoomVisibility.Private].
      */
@@ -239,7 +258,7 @@ interface BaseRoom : Closeable {
      *
      * @param notificationEventId the id of the call notification event to watch.
      */
-    suspend fun subscribeToCallDecline(notificationEventId: EventId): Flow<UserId>
+    fun subscribeToCallDecline(notificationEventId: EventId): Flow<UserId>
 
     /**
      * Returns the id of the thread the given event belongs to, fetching the event from the server if it is not cached locally.

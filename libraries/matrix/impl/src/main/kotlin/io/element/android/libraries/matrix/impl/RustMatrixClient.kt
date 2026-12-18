@@ -8,6 +8,9 @@
 
 package io.element.android.libraries.matrix.impl
 
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
 import io.element.android.libraries.androidutils.file.getSizeOfFiles
 import io.element.android.libraries.core.bool.orFalse
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
@@ -16,7 +19,9 @@ import io.element.android.libraries.core.data.bytes
 import io.element.android.libraries.core.data.tryOrNull
 import io.element.android.libraries.core.extensions.mapFailure
 import io.element.android.libraries.core.extensions.runCatchingExceptions
+import io.element.android.libraries.di.annotations.AppCoroutineScope
 import io.element.android.libraries.featureflag.api.FeatureFlagService
+import io.element.android.libraries.featureflag.api.FeatureFlags
 import io.element.android.libraries.matrix.api.HomeserverCapabilitiesProvider
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.analytics.SdkStoreSizes
@@ -47,8 +52,8 @@ import io.element.android.libraries.matrix.api.room.join.JoinRule
 import io.element.android.libraries.matrix.api.roomdirectory.RoomVisibility
 import io.element.android.libraries.matrix.api.roomlist.RoomListService
 import io.element.android.libraries.matrix.api.scanner.ContentScanner
+import io.element.android.libraries.matrix.api.search.SearchBackfillStrategy
 import io.element.android.libraries.matrix.api.spaces.SpaceService
-import io.element.android.libraries.matrix.api.sync.SlidingSyncVersion
 import io.element.android.libraries.matrix.api.sync.SyncState
 import io.element.android.libraries.matrix.api.user.MatrixSearchUserResults
 import io.element.android.libraries.matrix.api.user.MatrixUser
@@ -81,9 +86,9 @@ import io.element.android.libraries.matrix.impl.roomlist.RoomListFactory
 import io.element.android.libraries.matrix.impl.roomlist.RustRoomListService
 import io.element.android.libraries.matrix.impl.roomlist.roomOrNull
 import io.element.android.libraries.matrix.impl.search.RustMessageSearchService
+import io.element.android.libraries.matrix.impl.search.RustSearchBackfillService
 import io.element.android.libraries.matrix.impl.spaces.RustSpaceService
 import io.element.android.libraries.matrix.impl.sync.RustSyncService
-import io.element.android.libraries.matrix.impl.sync.map
 import io.element.android.libraries.matrix.impl.user.UserSearchResultMapper
 import io.element.android.libraries.matrix.impl.user.into
 import io.element.android.libraries.matrix.impl.user.map
@@ -99,7 +104,9 @@ import io.element.android.services.toolbox.api.systemclock.SystemClock
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -107,18 +114,20 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import org.matrix.rustcomponents.sdk.AuthData
-import org.matrix.rustcomponents.sdk.AuthDataPasswordDetails
 import org.matrix.rustcomponents.sdk.BeaconInfoListener
 import org.matrix.rustcomponents.sdk.BeaconInfoUpdate
 import org.matrix.rustcomponents.sdk.Client
@@ -131,6 +140,7 @@ import org.matrix.rustcomponents.sdk.ProfileListener
 import org.matrix.rustcomponents.sdk.RoomInfoListener
 import org.matrix.rustcomponents.sdk.SendQueueRoomErrorListener
 import org.matrix.rustcomponents.sdk.TaskHandle
+import org.matrix.rustcomponents.sdk.TotalUnreadNotificationsListener
 import org.matrix.rustcomponents.sdk.UserProfile
 import org.matrix.rustcomponents.sdk.use
 import timber.log.Timber
@@ -140,7 +150,9 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.io.encoding.Base64
 import kotlin.jvm.optionals.getOrNull
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 import org.matrix.rustcomponents.sdk.CreateRoomParameters as RustCreateRoomParameters
 import org.matrix.rustcomponents.sdk.RoomPreset as RustRoomPreset
 import org.matrix.rustcomponents.sdk.SyncService as ClientSyncService
@@ -149,23 +161,37 @@ import org.matrix.rustcomponents.sdk.SyncService as ClientSyncService
 private const val AVATAR_THUMBNAIL_SIZE_IN_PIXEL = 240L
 
 @Suppress("LargeClass")
+@AssistedInject
 class RustMatrixClient(
-    override val sessionPaths: SessionPaths,
-    val innerClient: Client,
+    @Assisted override val sessionPaths: SessionPaths,
+    @Assisted val innerClient: Client,
+    @Assisted private val innerSyncService: ClientSyncService,
+    @Assisted baseCacheDirectory: File,
+    @Assisted override val contentScanner: ContentScanner?,
+    @Assisted override val isMessageSearchAvailable: Boolean,
+    @Assisted private val sessionDelegate: RustClientSessionDelegate,
     private val sessionStore: SessionStore,
-    private val sessionDelegate: RustClientSessionDelegate,
-    private val innerSyncService: ClientSyncService,
-    appCoroutineScope: CoroutineScope,
+    @AppCoroutineScope appCoroutineScope: CoroutineScope,
     dispatchers: CoroutineDispatchers,
-    baseCacheDirectory: File,
     clock: SystemClock,
     timelineEventFilterFactory: TimelineEventFilterFactory,
     private val featureFlagService: FeatureFlagService,
-    private val analyticsService: AnalyticsService,
+    analyticsService: AnalyticsService,
     private val workManagerScheduler: WorkManagerScheduler,
-    override val contentScanner: ContentScanner?,
-    override val isMessageSearchAvailable: Boolean,
+    searchBackfillServiceFactory: RustSearchBackfillService.Factory,
 ) : MatrixClient {
+    @AssistedFactory
+    interface Factory {
+        fun create(
+            sessionPaths: SessionPaths,
+            innerClient: Client,
+            innerSyncService: ClientSyncService,
+            baseCacheDirectory: File,
+            contentScanner: ContentScanner?,
+            isMessageSearchAvailable: Boolean,
+            sessionDelegate: RustClientSessionDelegate,
+        ): RustMatrixClient
+    }
     override val sessionId: UserId = UserId(innerClient.userId())
     override val deviceId: DeviceId = DeviceId(innerClient.deviceId())
     override val server: String? = innerClient.server()
@@ -244,6 +270,7 @@ class RustMatrixClient(
         client = innerClient,
         isSyncServiceReady = syncService.syncState.map { it == SyncState.Running },
         sessionCoroutineScope = sessionCoroutineScope,
+        sessionDispatcher = sessionDispatcher,
     )
 
     private val roomInfoMapper = RoomInfoMapper()
@@ -280,6 +307,13 @@ class RustMatrixClient(
 
     private var clientDelegateTaskHandle: TaskHandle? = innerClient.setDelegate(sessionDelegate)
 
+    private val homeserverCapabilitiesLazy = lazy {
+        RustHomeserverCapabilitiesProvider(innerClient.homeserverCapabilities(), sessionDispatcher)
+    }
+    override val homeserverCapabilities: HomeserverCapabilitiesProvider by homeserverCapabilitiesLazy
+
+    override val searchBackfillService = searchBackfillServiceFactory.create(innerClient)
+
     private val _userProfile: MutableStateFlow<MatrixUser> = MutableStateFlow(
         MatrixUser(
             userId = sessionId,
@@ -296,32 +330,51 @@ class RustMatrixClient(
         override fun onUpdate(profile: UserProfile) {
             val matrixUser = profile.map()
             _userProfile.tryEmit(matrixUser)
-            sessionCoroutineScope.launch {
+            sessionCoroutineScope.launch(sessionDispatcher) {
                 storeUserProfile(matrixUser)
             }
         }
     }
 
-    override val ignoredUsersFlow = mxCallbackFlow<ImmutableList<UserId>> {
-        // Fetch the initial value manually, the SDK won't return it automatically
-        channel.trySend(innerClient.ignoredUsers().map(::UserId).toImmutableList())
+    private val _ignoredUsersFlow = MutableStateFlow<ImmutableList<UserId>>(persistentListOf())
+    override val ignoredUsersFlow: StateFlow<ImmutableList<UserId>> = _ignoredUsersFlow.asStateFlow()
 
-        innerClient.subscribeToIgnoredUsers(object : IgnoredUsersListener {
-            override fun call(ignoredUserIds: List<String>) {
-                channel.trySend(ignoredUserIds.map(::UserId).toImmutableList())
-            }
-        })
-    }
-        .buffer(Channel.UNLIMITED)
-        .stateIn(sessionCoroutineScope, started = SharingStarted.Eagerly, initialValue = persistentListOf())
+    // Subscribe before fetching the ignored users from the server: the SDK immediately emits its in-memory value, which is
+    // empty until the account data is received by the sync, so it must not override the value fetched from the server.
+    private val ignoredUsersTaskHandle: TaskHandle = innerClient.subscribeToIgnoredUsers(object : IgnoredUsersListener {
+        override fun call(ignoredUserIds: List<String>) {
+            _ignoredUsersFlow.value = ignoredUserIds.map(::UserId).toImmutableList()
+        }
+    })
 
     private val _isShuttingDown = AtomicBoolean(false)
     override val isShuttingDown: Boolean
         get() = _isShuttingDown.get()
 
+    override val totalUnreadCountFlow: StateFlow<Long> =
+        mxCallbackFlow {
+            val listener = object : TotalUnreadNotificationsListener {
+                override fun onUpdate(count: ULong) {
+                    trySend(count.toLong())
+                }
+            }
+            innerClient.observeTotalUnreadNotifications(listener, 100.milliseconds.toJavaDuration())
+        }.stateIn(
+            scope = sessionCoroutineScope,
+            started = SharingStarted.WhileSubscribed(),
+            initialValue = runCatchingExceptions { innerClient.totalUnreadNotifications().toLong() }.getOrDefault(0L),
+        )
+
     init {
         // Make sure the session delegate has a reference to the client to be able to logout on auth error
         sessionDelegate.bindClient(this)
+
+        // The SDK does not restore the ignored users list from its store at startup, and the sync will usually not send
+        // the account data again if it has not changed, so the list would stay empty. Fetch it from the server instead.
+        // This can be removed once https://github.com/matrix-org/matrix-rust-sdk/issues/7299 is fixed.
+        sessionCoroutineScope.launch(sessionDispatcher) {
+            refreshIgnoredUsers()
+        }
 
         sessionCoroutineScope.launch {
             // Start notification settings
@@ -332,6 +385,9 @@ class RustMatrixClient(
 
         // Schedule regular database vacuuming to ensure DB performance remains optimal
         scheduleDatabaseVacuum()
+
+        // Schedule background search backfill if needed
+        scheduleBackgroundSearchBackfill()
     }
 
     private suspend fun setupUserProfile() {
@@ -365,12 +421,6 @@ class RustMatrixClient(
             }
             .getOrNull()
             ?: sessionId.value.substringAfter(":")
-    }
-
-    override suspend fun getUrl(url: String): Result<ByteArray> = withContext(sessionDispatcher) {
-        runCatchingExceptions {
-            innerClient.getUrl(url)
-        }.mapFailure { it.mapClientException() }
     }
 
     override suspend fun getRoom(roomId: RoomId): BaseRoom? = withContext(sessionDispatcher) {
@@ -417,6 +467,14 @@ class RustMatrixClient(
         }
     }
 
+    override suspend fun hasEncryptedRooms(): Result<Boolean> = withContext(sessionDispatcher) {
+        runCatchingExceptions {
+            innerClient.hasEncryptedRooms(5.seconds.toJavaDuration())
+        }.onFailure {
+            Timber.e(it, "Failed to check whether the user has encrypted rooms")
+        }
+    }
+
     override suspend fun ignoreUser(userId: UserId): Result<Unit> = withContext(sessionDispatcher) {
         runCatchingExceptions {
             innerClient.ignoreUser(userId.value)
@@ -426,6 +484,16 @@ class RustMatrixClient(
     override suspend fun unignoreUser(userId: UserId): Result<Unit> = withContext(sessionDispatcher) {
         runCatchingExceptions {
             innerClient.unignoreUser(userId.value)
+        }
+    }
+
+    private suspend fun refreshIgnoredUsers() {
+        runCatchingExceptions {
+            innerClient.ignoredUsers()
+        }.onSuccess { ignoredUserIds ->
+            _ignoredUsersFlow.value = ignoredUserIds.map(::UserId).toImmutableList()
+        }.onFailure {
+            Timber.w(it, "Failed to fetch the ignored users")
         }
     }
 
@@ -501,7 +569,7 @@ class RustMatrixClient(
      * Store the user profile in the session storage, including a base64 encoded thumbnail of the avatar,
      * so that the avatar can be rendered without having to use this client.
      */
-    private suspend fun storeUserProfile(matrixUser: MatrixUser) {
+    private suspend fun storeUserProfile(matrixUser: MatrixUser) = withContext(sessionDispatcher) {
         val avatarUrl = matrixUser.avatarUrl
         val storedSession = sessionStore.getSession(sessionId.value)
         val avatarData = when {
@@ -528,7 +596,7 @@ class RustMatrixClient(
     override suspend fun searchUsers(searchTerm: String, limit: Long): Result<MatrixSearchUserResults> =
         withContext(sessionDispatcher) {
             runCatchingExceptions {
-                innerClient.searchUsers(searchTerm, limit.toULong()).let(UserSearchResultMapper::map)
+                UserSearchResultMapper.map(innerClient.searchUsers(searchTerm, limit.toULong()))
             }
         }
 
@@ -659,7 +727,7 @@ class RustMatrixClient(
                     var room = (roomId?.let { roomFactory.getJoinedRoomOrPreview(it, serverNames) } as? GetRoomResult.NotJoined)?.notJoinedRoom
                     if (room == null) {
                         val preview = innerClient.getRoomPreviewFromRoomAlias(roomIdOrAlias.roomAlias.value)
-                        room = NotJoinedRustRoom(sessionId, null, RoomPreviewInfoMapper.map(preview.info()))
+                        room = NotJoinedRustRoom(sessionId, null, RoomPreviewInfoMapper.map(preview.info()), sessionDispatcher)
                     }
                     room
                 }
@@ -668,7 +736,7 @@ class RustMatrixClient(
 
                     if (room == null) {
                         val preview = innerClient.getRoomPreviewFromRoomId(roomIdOrAlias.roomId.value, serverNames)
-                        room = NotJoinedRustRoom(sessionId, null, RoomPreviewInfoMapper.map(preview.info()))
+                        room = NotJoinedRustRoom(sessionId, null, RoomPreviewInfoMapper.map(preview.info()), sessionDispatcher)
                     }
                     room
                 }
@@ -676,7 +744,7 @@ class RustMatrixClient(
         }.mapFailure { it.mapClientException() }
     }
 
-    internal suspend fun destroy() {
+    override suspend fun destroy() {
         innerNotificationClient.close()
 
         roomFactory.destroy()
@@ -687,6 +755,8 @@ class RustMatrixClient(
         sessionCoroutineScope.cancel()
         clientDelegateTaskHandle?.cancelAndDestroy()
         ownProfileTaskHandle?.cancelAndDestroy()
+        ignoredUsersTaskHandle.cancelAndDestroy()
+        searchBackfillService.cancelSearchBackfill()
         sessionVerificationService.destroy()
 
         sessionDelegate.clearCurrentClient()
@@ -694,6 +764,9 @@ class RustMatrixClient(
         innerSpaceService.close()
         notificationService.close()
         encryptionService.close()
+        if (homeserverCapabilitiesLazy.isInitialized()) {
+            homeserverCapabilitiesLazy.value.close()
+        }
         innerClient.close()
     }
 
@@ -701,44 +774,57 @@ class RustMatrixClient(
         return getCacheSize(includeCryptoDb = false)
     }
 
-    override suspend fun getDatabaseSizes(): Result<SdkStoreSizes> = runCatchingExceptions {
-        innerClient.getStoreSizes().run {
-            SdkStoreSizes(
-                stateStore = stateStore?.bytes,
-                eventCacheStore = eventCacheStore?.bytes,
-                mediaStore = mediaStore?.bytes,
-                cryptoStore = cryptoStore?.bytes,
-            )
+    override suspend fun getDatabaseSizes(): Result<SdkStoreSizes> = withContext(sessionDispatcher) {
+        runCatchingExceptions {
+            innerClient.getStoreSizes().run {
+                SdkStoreSizes(
+                    stateStore = stateStore?.bytes,
+                    eventCacheStore = eventCacheStore?.bytes,
+                    mediaStore = mediaStore?.bytes,
+                    cryptoStore = cryptoStore?.bytes,
+                    searchIndex = searchIndex?.bytes,
+                )
+            }
         }
     }
 
     override suspend fun clearCache() {
-        _isShuttingDown.set(true)
-        innerClient.clearCaches(innerSyncService)
-        destroy()
+        withContext(sessionDispatcher) {
+            _isShuttingDown.set(true)
+            innerClient.clearCaches(innerSyncService)
+            destroy()
+        }
     }
 
     override suspend fun logout(userInitiated: Boolean, ignoreSdkError: Boolean) {
         _isShuttingDown.set(true)
-        sessionCoroutineScope.cancel()
         // Remove current delegate so we don't receive an auth error
         clientDelegateTaskHandle?.cancelAndDestroy()
         clientDelegateTaskHandle = null
+        // The session scope is only torn down once we know the logout will go ahead,
+        // so the session is still fully usable if the logout request fails.
+        @Suppress("SuspendFunSwallowedCancellation")
         withContext(sessionDispatcher) {
             if (userInitiated) {
+                // Stop the sync first so it doesn't race the invalidation of the access token
+                syncService.stopSync()
                 try {
                     innerClient.logout()
+                } catch (e: CancellationException) {
+                    withContext(NonCancellable) { restoreSessionAfterFailedShutdown() }
+                    throw e
                 } catch (failure: Throwable) {
                     if (ignoreSdkError) {
                         Timber.e(failure, "Fail to call logout on HS. Still delete local files.")
                     } else {
-                        // If the logout failed we need to restore the delegate
-                        clientDelegateTaskHandle = innerClient.setDelegate(sessionDelegate)
                         Timber.e(failure, "Fail to call logout on HS.")
+                        restoreSessionAfterFailedShutdown()
                         throw failure
                     }
                 }
             }
+            sessionCoroutineScope.cancel()
+            syncService.stopSync()
             destroy()
 
             deleteSessionDirectory()
@@ -746,6 +832,18 @@ class RustMatrixClient(
                 sessionStore.removeSession(sessionId.value)
             }
         }
+    }
+
+    /**
+     * Restores the session after a failed logout or account deactivation, which removed the delegate and stopped the sync.
+     */
+    private suspend fun restoreSessionAfterFailedShutdown() {
+        // Restore the delegate so we keep receiving auth errors, then mark the session as usable again
+        clientDelegateTaskHandle = innerClient.setDelegate(sessionDelegate)
+        _isShuttingDown.set(false)
+        // Restart the sync stopped before the request. This also lets the SyncOrchestrator, which ignored any state
+        // change while the client was shutting down, evaluate the new state and stop the sync again if the app is not active.
+        syncService.startSync()
     }
 
     override fun canDeactivateAccount(): Boolean {
@@ -763,40 +861,38 @@ class RustMatrixClient(
         // Remove current delegate so we don't receive an auth error
         clientDelegateTaskHandle?.cancelAndDestroy()
         clientDelegateTaskHandle = null
-        runCatchingExceptions {
-            // First call without AuthData, should fail
-            val firstAttempt = runCatchingExceptions {
+        // Stop the sync first so it doesn't race the invalidation of the access token
+        syncService.stopSync()
+
+        @Suppress("SuspendFunSwallowedCancellation")
+        val deactivationResult = try {
+            runCatchingExceptions {
                 innerClient.deactivateAccount(
-                    authData = null,
+                    password = password,
                     eraseData = eraseData,
                 )
             }
-            if (firstAttempt.isFailure) {
-                Timber.w(firstAttempt.exceptionOrNull(), "Expected failure, try again")
-                // This is expected, try again with the password
-                runCatchingExceptions {
-                    innerClient.deactivateAccount(
-                        authData = AuthData.Password(
-                            passwordDetails = AuthDataPasswordDetails(
-                                identifier = sessionId.value,
-                                password = password,
-                            ),
-                        ),
-                        eraseData = eraseData,
-                    )
-                }.onFailure {
-                    Timber.e(it, "Failed to deactivate account")
-                    // If the deactivation failed we need to restore the delegate
-                    clientDelegateTaskHandle = innerClient.setDelegate(sessionDelegate)
-                    throw it
-                }
-            }
-            destroy()
-            deleteSessionDirectory()
-            sessionStore.removeSession(sessionId.value)
-        }.onFailure {
-            Timber.e(it, "Failed to deactivate account")
+        } catch (e: CancellationException) {
+            withContext(NonCancellable) { restoreSessionAfterFailedShutdown() }
+            throw e
         }
+        deactivationResult.fold(
+            onSuccess = {
+                // The account is gone, so the session can't be restored even if the cleanup fails
+                runCatchingExceptions {
+                    destroy()
+                    deleteSessionDirectory()
+                    sessionStore.removeSession(sessionId.value)
+                }.onFailure { exception ->
+                    Timber.e(exception, "Failed to clean up the session after deactivating the account")
+                }
+            },
+            onFailure = {
+                Timber.e(it, "Failed to deactivate account")
+                restoreSessionAfterFailedShutdown()
+                Result.failure(it)
+            },
+        )
     }
 
     override suspend fun getAccountManagementUrl(action: AccountManagementAction?): Result<String?> = withContext(sessionDispatcher) {
@@ -814,7 +910,7 @@ class RustMatrixClient(
 
     override suspend fun getRoomInfo(roomId: RoomId): Result<RoomInfo?> = withContext(sessionDispatcher) {
         runCatchingExceptions {
-            innerRoomListService.roomOrNull(roomId.value)?.use { room ->
+            innerRoomListService.roomOrNull(roomId)?.use { room ->
                 roomInfoMapper.map(room.roomInfo())
             }
         }
@@ -822,7 +918,7 @@ class RustMatrixClient(
 
     override fun getRoomInfoFlow(roomId: RoomId): Flow<Optional<RoomInfo>> {
         return mxCallbackFlow {
-            val roomNotFound = innerRoomListService.roomOrNull(roomId.value).use { it == null }
+            val roomNotFound = innerRoomListService.roomOrNull(roomId).use { it == null }
             if (roomNotFound) {
                 channel.send(Optional.empty())
             }
@@ -847,16 +943,11 @@ class RustMatrixClient(
     override fun sendQueueDisabledFlow(): Flow<RoomId> = mxCallbackFlow {
         innerClient.subscribeToSendQueueStatus(object : SendQueueRoomErrorListener {
             override fun onError(roomId: String, error: ClientException) {
+                Timber.e(error, "Send queue error for room $roomId")
                 trySend(RoomId(roomId))
             }
         })
     }.buffer(Channel.UNLIMITED)
-
-    override suspend fun currentSlidingSyncVersion(): Result<SlidingSyncVersion> = withContext(sessionDispatcher) {
-        runCatchingExceptions {
-            innerClient.session().slidingSyncVersion.map()
-        }
-    }
 
     override suspend fun canReportRoom(): Boolean = withContext(sessionDispatcher) {
         runCatchingExceptions {
@@ -945,8 +1036,8 @@ class RustMatrixClient(
         }
     }
 
-    override suspend fun resetWellKnownConfig(): Result<Unit> {
-        return runCatchingExceptions {
+    override suspend fun resetWellKnownConfig(): Result<Unit> = withContext(sessionDispatcher) {
+        runCatchingExceptions {
             Timber.d("Resetting well-known config for session $sessionId")
             innerClient.resetWellKnown()
         }
@@ -989,8 +1080,23 @@ class RustMatrixClient(
         sessionCoroutineScope.launch { workManagerScheduler.submit(request) }
     }
 
-    override fun homeserverCapabilities(): HomeserverCapabilitiesProvider {
-        return RustHomeserverCapabilitiesProvider(innerClient.homeserverCapabilities())
+    override fun totalUnreadCount(): Result<Long> = runCatchingExceptions {
+        innerClient.totalUnreadNotifications().toLong()
+    }
+
+    private fun scheduleBackgroundSearchBackfill() {
+        featureFlagService.isFeatureEnabledFlow(FeatureFlags.MessageSearch)
+            .distinctUntilChanged()
+            .onEach { isEnabled ->
+                if (isEnabled) {
+                    searchBackfillService.schedulePeriodicSearchBackfill(SearchBackfillStrategy.BACKGROUND)
+                } else {
+                    searchBackfillService.cancelPeriodicSearchBackfill()
+                }
+            }
+            // Checking the pending work is a blocking call, do not do it on the main thread
+            .flowOn(sessionDispatcher)
+            .launchIn(sessionCoroutineScope)
     }
 }
 
@@ -1004,13 +1110,13 @@ private fun defaultRoomCreationPowerLevels(isPublic: Boolean, isSpace: Boolean) 
     redact = null,
     invite = if (isPublic) 0 else 50,
     notifications = null,
-    users = mapOf(),
+    users = emptyMap(),
     events = if (!isSpace) {
         mapOf(
             "m.call.member" to 0,
             "org.matrix.msc3401.call.member" to 0,
         )
     } else {
-        mapOf()
+        emptyMap()
     }
 )
