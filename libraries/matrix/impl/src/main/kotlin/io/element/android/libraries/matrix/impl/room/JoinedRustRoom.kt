@@ -61,20 +61,17 @@ import io.element.android.services.toolbox.api.systemclock.SystemClock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.WhileSubscribed
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import org.matrix.rustcomponents.sdk.DateDividerMode
 import org.matrix.rustcomponents.sdk.IdentityStatusChangeListener
 import org.matrix.rustcomponents.sdk.KnockRequestsListener
 import org.matrix.rustcomponents.sdk.LiveLocationException
+import org.matrix.rustcomponents.sdk.RoomMembersChangesListener
 import org.matrix.rustcomponents.sdk.RoomMessageEventMessageType
 import org.matrix.rustcomponents.sdk.RoomSendQueueUpdate
 import org.matrix.rustcomponents.sdk.SendQueueListener
@@ -176,12 +173,16 @@ class JoinedRustRoom(
     }
 
     private fun subscribeToRoomMembersChange() {
-        val powerLevelChanges = roomInfoFlow.map { it.roomPowerLevels }.distinctUntilChanged()
-        val membershipChanges = liveTimeline.membershipChangeEventReceived.onStart { emit(Unit) }
-        combine(membershipChanges, powerLevelChanges) { _, _ -> }
-            // Skip initial one
-            .drop(1)
-            // The new events should already be in the SDK cache, no need to fetch them from the server
+        mxCallbackFlow<Unit> {
+            innerRoom.subscribeToMembersChanges(object : RoomMembersChangesListener {
+                override fun onChange() {
+                    channel.trySend(Unit)
+                }
+            })
+        }
+            // Changes received while a reload runs fold into a single follow-up reload
+            .conflate()
+            // The changes are already in the SDK cache, no need to fetch them from the server
             .onEach { baseRoom.roomMemberListFetcher.fetchRoomMembers(source = RoomMemberListFetcher.Source.CACHE) }
             .launchIn(roomCoroutineScope)
             .invokeOnCompletion {
