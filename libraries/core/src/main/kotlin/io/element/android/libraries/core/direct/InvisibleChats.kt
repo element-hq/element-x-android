@@ -9,7 +9,7 @@ package io.element.android.libraries.core.direct
 
 /** Shown wherever an invisible chat is created. */
 const val INVISIBLE_CHAT_WARNING = "Experimental. An invisible chat exists only on its members' devices: nothing is kept on a server, " +
-    "so it cannot be restored if every member signs out or loses their device, and it may stop working or be lost as Element Tachyon changes."
+    "so it cannot be restored if every member signs out or loses their device, and it may stop working or be lost as Tachyon changes."
 
 /**
  * What went wrong with an invisible chat, in words the user can act on: the SDK's own account of it, reworded
@@ -21,7 +21,7 @@ fun invisibleChatFailure(error: Throwable, isInvisible: Boolean): String? {
         "no succession key" in text -> "Recovery has to be set up on this account before it can use invisible chats."
         "no key package" in text || "no cross-signing identity" in text ->
             "This person can't be invited to an invisible chat yet. They need to be signed in to an app that supports them " +
-                "with the same encryption, such as Element Tachyon, with recovery set up."
+                "with the same encryption, such as Tachyon, with recovery set up."
         "could not be resolved" in text || "unknown room" in text -> "This device no longer holds that invisible chat. Ask to be invited again."
         isInvisible -> "The invisible chat could not do that: $text"
         else -> null
