@@ -23,6 +23,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
+import io.element.android.compound.tokens.generated.CompoundIcons
+import io.element.android.libraries.core.direct.DirectRoute
+import io.element.android.libraries.designsystem.components.list.ListItemContent
+import io.element.android.libraries.designsystem.theme.components.IconSource
 import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
@@ -86,16 +90,38 @@ private fun ReadReceiptBottomSheetContent(
     state: ReadReceiptBottomSheetState,
     onUserDataClick: (UserId) -> Unit,
 ) {
+    val receipts = state.selectedEvent?.readReceiptState?.receipts.orEmpty()
+    // Where a message of ours in an invisible chat has got to (read when the sheet opens).
+    val delivery = state.selectedEvent?.eventId?.let { DirectRoute.delivery(it.value) }
     LazyColumn {
-        item {
-            ListItem(
-                content = {
-                    Text(text = stringResource(id = CommonStrings.common_seen_by))
+        if (delivery != null) {
+            val nobody = delivery.direct.isEmpty() && delivery.server.isEmpty() && delivery.relayed.isEmpty()
+            item { ListItem(content = { Text(text = if (nobody) "Not delivered to anyone yet" else "Delivered to") }) }
+            items(items = delivery.direct) { DeliveryUserRow(userId = UserId(it), how = "Directly", onUserDataClick = onUserDataClick) }
+            items(items = delivery.relayed) {
+                DeliveryUserRow(userId = UserId(it), how = "Via another member", onUserDataClick = onUserDataClick)
+            }
+            if (delivery.server.isNotEmpty()) {
+                item {
+                    ListItem(
+                        leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Host())),
+                        supportingContent = { Text(text = "Server, for " + delivery.server.joinToString()) },
+                        content = { Text(text = DirectRoute.serverName) },
+                    )
                 }
-            )
+            }
+        }
+        if (delivery == null || receipts.isNotEmpty()) {
+            item {
+                ListItem(
+                    content = {
+                        Text(text = stringResource(id = CommonStrings.common_seen_by))
+                    }
+                )
+            }
         }
         items(
-            items = state.selectedEvent?.readReceiptState?.receipts.orEmpty()
+            items = receipts
         ) {
             val member = rememberRoomMember(it.userId)
             MatrixUserRow(
@@ -116,6 +142,19 @@ private fun ReadReceiptBottomSheetContent(
             )
         }
     }
+}
+
+@Composable
+private fun DeliveryUserRow(userId: UserId, how: String, onUserDataClick: (UserId) -> Unit) {
+    val member = rememberRoomMember(userId)
+    MatrixUserRow(
+        modifier = Modifier.clickable { onUserDataClick(userId) },
+        matrixUser = MatrixUser(userId = userId, displayName = member?.displayName, avatarUrl = member?.avatarUrl),
+        avatarSize = AvatarSize.ReadReceiptList,
+        trailingContent = {
+            Text(text = how, style = ElementTheme.typography.fontBodySmRegular, color = ElementTheme.colors.textSecondary)
+        }
+    )
 }
 
 @PreviewsDayNight

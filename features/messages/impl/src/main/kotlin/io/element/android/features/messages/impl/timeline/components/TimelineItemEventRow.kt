@@ -36,7 +36,9 @@ import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import io.element.android.libraries.core.direct.DirectRoute
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -367,12 +369,15 @@ fun TimelineItemEventRow(
 
         // Read receipts / Send state
         val sendState = event.pendingSend()?.second
+        val deliveryVersion by DirectRoute.deliveryVersion.collectAsState()
+        val delivery = remember(deliveryVersion, event.eventId) { event.eventId?.let { DirectRoute.delivery(it.value) } }
         TimelineItemReadReceiptView(
             state = ReadReceiptViewState(
                 sendState = sendState,
                 isLastOutgoingMessage = isLastOutgoingMessage,
                 renderReadReceipts = timelineRoomInfo.renderReadReceipts,
                 knownReceipts = event.readReceiptState.receipts,
+                delivery = delivery,
             ),
             onReadReceiptsClick = { onReadReceiptClick(event) },
             // Not slid: the read receipts sit outside the slid content, so they stay pinned to the end edge in selection mode.

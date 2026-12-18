@@ -392,6 +392,19 @@ class RustMatrixClient(
             }
         }
 
+        // Where the messages this device sent in invisible chats have got to, for the UI to show.
+        DirectRoute.serverName = sessionId.domainName.orEmpty()
+        DirectRoute.delivery = { eventId ->
+            runCatchingExceptions { innerClient.photonDelivery(eventId) }.getOrNull()
+                ?.let { DirectRoute.Delivery(direct = it.direct, server = it.server, relayed = it.relayed, pending = it.pending) }
+        }
+        sessionCoroutineScope.launch(sessionDispatcher) {
+            while (true) {
+                runCatchingExceptions { DirectRoute.deliveryVersion.value = innerClient.photonDeliveryVersion().toLong() }
+                delay(1.seconds)
+            }
+        }
+
         // The SDK does not restore the ignored users list from its store at startup, and the sync will usually not send
         // the account data again if it has not changed, so the list would stay empty. Fetch it from the server instead.
         // This can be removed once https://github.com/matrix-org/matrix-rust-sdk/issues/7299 is fixed.

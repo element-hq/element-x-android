@@ -61,7 +61,41 @@ fun TimelineItemReadReceiptView(
     onReadReceiptsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val content: @Composable (() -> Unit)? = when (state.sendState) {
+    val delivery = state.delivery
+    val isSent = state.sendState == null || state.sendState is LocalEventSendState.Sent
+    val content: @Composable (() -> Unit)? = when {
+        // An invisible chat's message that has not reached everyone says so, whichever message it is and whoever
+        // has read it, and says where it has got to when tapped.
+        isSent && delivery != null && delivery.pending.isNotEmpty() -> {
+            @Composable {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    DeliveryIcon(delivered = false, onClick = onReadReceiptsClick)
+                    if (state.receipts.isNotEmpty()) {
+                        ReadReceiptsAvatars(receipts = state.receipts, onClick = onReadReceiptsClick)
+                    }
+                }
+            }
+        }
+        isSent && delivery != null && state.isLastOutgoingMessage && state.receipts.isEmpty() -> {
+            @Composable { DeliveryIcon(delivered = true, onClick = onReadReceiptsClick) }
+        }
+        else -> sendStateContent(state, onReadReceiptsClick)
+    }
+
+    // Only show the row if there is content to display
+    content?.let {
+        ReadReceiptsRow(
+            modifier = modifier,
+            content = it,
+        )
+    }
+}
+
+private fun sendStateContent(
+    state: ReadReceiptViewState,
+    onReadReceiptsClick: () -> Unit,
+): @Composable (() -> Unit)? {
+    return when (state.sendState) {
         // If null, assume it's Sent and act the same way
         null if state.isLastOutgoingMessage && state.receipts.isEmpty() -> {
             @Composable { SentIcon() }
@@ -88,14 +122,6 @@ fun TimelineItemReadReceiptView(
             null
         }
     }
-
-    // Only show the row if there is content to display
-    content?.let {
-        ReadReceiptsRow(
-            modifier = modifier,
-            content = it,
-        )
-    }
 }
 
 @Composable
@@ -114,6 +140,20 @@ private fun SentIcon() {
         modifier = Modifier.padding(2.dp),
         imageVector = CompoundIcons.CheckCircle(),
         contentDescription = stringResource(id = CommonStrings.common_sent),
+        tint = ElementTheme.colors.iconSecondary
+    )
+}
+
+/** The send receipt of an invisible chat's message: a tick once it has reached everyone, "…" until then. */
+@Composable
+private fun DeliveryIcon(delivered: Boolean, onClick: () -> Unit) {
+    Icon(
+        modifier = Modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick, onClickLabel = "Show where this message has been delivered")
+            .padding(2.dp),
+        imageVector = if (delivered) CompoundIcons.CheckCircle() else CompoundIcons.OverflowHorizontal(),
+        contentDescription = if (delivered) stringResource(id = CommonStrings.common_sent) else "Not delivered to everyone yet",
         tint = ElementTheme.colors.iconSecondary
     )
 }
