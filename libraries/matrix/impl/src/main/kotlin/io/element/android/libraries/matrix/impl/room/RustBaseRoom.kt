@@ -85,7 +85,7 @@ class RustBaseRoom(
     override val roomCoroutineScope = sessionCoroutineScope.childScope(coroutineDispatchers.main, "RoomScope-$roomId")
 
     override val roomInfoFlow: StateFlow<RoomInfo> = innerRoom.roomInfoUpdates(coroutineDispatchers)
-        .map { roomInfoMapper.map(it, isInvisible = initialRoomInfo.isInvisible) }
+        .map { roomInfoMapper.map(it, isInvisible = initialRoomInfo.isInvisible, invisibleKeyAgreement = initialRoomInfo.invisibleKeyAgreement) }
         .stateIn(roomCoroutineScope + coroutineDispatchers.io, started = SharingStarted.Lazily, initialValue = initialRoomInfo)
 
     override val powerLevelsUpdates: Flow<Unit> = mxCallbackFlow {

@@ -96,7 +96,7 @@ class RustRoomFactory(
         roomSyncSubscriber = roomSyncSubscriber,
         roomMembershipObserver = roomMembershipObserver,
         roomInfoMapper = roomInfoMapper,
-        initialRoomInfo = roomInfoMapper.map(roomInfo, isInvisible = sdkRoom.isPhoton()),
+        initialRoomInfo = roomInfoMapper.map(roomInfo, isInvisible = sdkRoom.isPhoton(), invisibleKeyAgreement = sdkRoom.photonKeyAgreement()),
         sessionCoroutineScope = sessionCoroutineScope,
     )
 

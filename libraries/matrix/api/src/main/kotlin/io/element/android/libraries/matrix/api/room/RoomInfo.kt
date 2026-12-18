@@ -77,6 +77,8 @@ data class RoomInfo(
     val successorRoom: SuccessorRoom?,
     /** An invisible chat (Hadron): held by its members' devices, with no room on the server. */
     val isInvisible: Boolean = false,
+    /** The key agreement an invisible chat is encrypted with (e.g. X-Wing), null for any other room. */
+    val invisibleKeyAgreement: String? = null,
     val roomVersion: String?,
     val privilegedCreatorRole: Boolean,
     val isLowPriority: Boolean,

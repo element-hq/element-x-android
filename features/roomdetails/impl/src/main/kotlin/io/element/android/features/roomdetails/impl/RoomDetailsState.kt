@@ -53,10 +53,15 @@ data class RoomDetailsState(
     val roomVersion: String?,
     val roomHistoryVisibility: RoomHistoryVisibility,
     val hasNewContent: Boolean,
+    /** Set for an invisible chat (Hadron): the key agreement its MLS group uses. */
+    val invisibleKeyAgreement: String? = null,
     val eventSink: (RoomDetailsEvent) -> Unit
 ) {
     val roomBadges = buildList {
-        if (isEncrypted) {
+        if (invisibleKeyAgreement != null) {
+            // No `m.room.encryption` event says so, but it is encrypted, by MLS.
+            add(RoomBadge.HADRON)
+        } else if (isEncrypted) {
             add(RoomBadge.ENCRYPTED)
         } else {
             add(RoomBadge.NOT_ENCRYPTED)
@@ -89,6 +94,7 @@ sealed interface RoomTopicState {
 }
 
 enum class RoomBadge {
+    HADRON,
     ENCRYPTED,
     NOT_ENCRYPTED,
     PUBLIC,

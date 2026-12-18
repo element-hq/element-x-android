@@ -179,6 +179,7 @@ fun RoomDetailsView(
             }
             BadgeList(
                 roomBadge = state.roomBadges,
+                keyAgreement = state.invisibleKeyAgreement,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
             Spacer(Modifier.height(32.dp))
@@ -309,7 +310,22 @@ fun RoomDetailsView(
                     )
                 }
             }
-            if (state.isEncrypted) {
+            if (state.invisibleKeyAgreement != null) {
+                PreferenceCategory(
+                    title = stringResource(R.string.screen_room_details_security_title)
+                ) {
+                    ListItem(
+                        leadingContent = ListItemContent.Icon(IconSource.Vector(CompoundIcons.Lock())),
+                        content = { Text("Encrypted with Hadron") },
+                        supportingContent = {
+                            Text(
+                                "Messages are end-to-end encrypted with MLS between the members' devices, " +
+                                    "using ${state.invisibleKeyAgreement} key agreement."
+                            )
+                        },
+                    )
+                }
+            } else if (state.isEncrypted) {
                 PreferenceCategory(
                     title = stringResource(R.string.screen_room_details_security_title)
                 ) {
@@ -596,13 +612,14 @@ private fun DmHeaderSection(
 @Composable
 private fun BadgeList(
     roomBadge: ImmutableList<RoomBadge>,
+    keyAgreement: String?,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier) {
         if (roomBadge.isNotEmpty()) {
             MatrixBadgeRowMolecule(
                 data = roomBadge.map {
-                    it.toMatrixBadgeData()
+                    it.toMatrixBadgeData(keyAgreement)
                 }.toImmutableList(),
             )
         }
@@ -610,8 +627,15 @@ private fun BadgeList(
 }
 
 @Composable
-private fun RoomBadge.toMatrixBadgeData(): MatrixBadgeAtom.MatrixBadgeData {
+private fun RoomBadge.toMatrixBadgeData(keyAgreement: String?): MatrixBadgeAtom.MatrixBadgeData {
     return when (this) {
+        RoomBadge.HADRON -> {
+            MatrixBadgeAtom.MatrixBadgeData(
+                text = "Encrypted (Hadron, $keyAgreement)",
+                icon = CompoundIcons.LockSolid(),
+                type = MatrixBadgeAtom.Type.Positive,
+            )
+        }
         RoomBadge.ENCRYPTED -> {
             MatrixBadgeAtom.MatrixBadgeData(
                 text = stringResource(R.string.screen_room_details_badge_encrypted),

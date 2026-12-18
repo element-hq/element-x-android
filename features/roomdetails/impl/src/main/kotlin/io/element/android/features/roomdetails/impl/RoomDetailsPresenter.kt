@@ -201,6 +201,7 @@ class RoomDetailsPresenter(
             roomTopic = topicState,
             memberCount = joinedMemberCount,
             isEncrypted = isEncrypted,
+            invisibleKeyAgreement = roomInfo.invisibleKeyAgreement,
             canInvite = permissions.canInvite,
             canEdit = roomType == RoomDetailsType.Room && permissions.editDetailsPermissions.hasAny,
             roomCallState = roomCallState,
