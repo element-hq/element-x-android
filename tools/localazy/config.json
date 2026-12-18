@@ -188,6 +188,7 @@
     {
       "name" : ":features:login:impl",
       "includeRegex" : [
+        "screen\\.multi_account_limit\\..*",
         "screen_onboarding_.*",
         "screen\\.onboarding\\..*",
         "screen\\.change_server\\..*",
