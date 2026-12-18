@@ -168,7 +168,7 @@ class PlatformLocationProvider(
     }
 }
 
-private fun Context.hasLocationPermission(): Boolean =
+internal fun Context.hasLocationPermission(): Boolean =
     checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
         PackageManager.PERMISSION_GRANTED ||
         checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
