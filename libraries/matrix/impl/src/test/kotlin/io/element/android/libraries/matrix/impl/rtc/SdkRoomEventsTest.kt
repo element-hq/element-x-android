@@ -50,7 +50,7 @@ class SdkRoomEventsTest {
 
     @Test
     fun `a redaction names the event it redacts from its content`() {
-        val redaction = aMessageLikeEvent("""{"redacts":"${'$'}hand"}""").toFfiEventIn(REDACTION_EVENT_TYPE)
+        val redaction = aMessageLikeEvent($$"""{"redacts":"$hand"}""").toFfiEventIn(REDACTION_EVENT_TYPE)
 
         assertThat(redaction.redactedEventId()).isEqualTo("\$hand")
         assertThat(aMessageLikeEvent("{}").toFfiEventIn(REDACTION_EVENT_TYPE).redactedEventId()).isNull()

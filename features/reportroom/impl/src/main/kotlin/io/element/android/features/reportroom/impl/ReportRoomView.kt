@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -90,10 +91,9 @@ fun ReportRoomView(
                 .padding(vertical = 16.dp)
         ) {
             TextField(
-                value = state.reason,
-                onValueChange = { state.eventSink(ReportRoomEvent.UpdateReason(it)) },
+                state = state.reason,
                 placeholder = stringResource(R.string.screen_report_room_reason_placeholder),
-                minLines = 3,
+                lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
                 enabled = !isReporting,
                 modifier = Modifier
                     .fillMaxWidth()

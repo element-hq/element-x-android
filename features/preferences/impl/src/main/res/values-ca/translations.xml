@@ -28,6 +28,7 @@
   <string name="screen_edit_profile_error_title">"No s\'ha pogut actualitzar el perfil"</string>
   <string name="screen_edit_profile_title">"Edita perfil"</string>
   <string name="screen_edit_profile_updating_details">"Actualitzant perfil…"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Invitacions"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Configuració addicional"</string>
   <string name="screen_notification_settings_calls_label">"Trucades d\'àudio i vídeo"</string>
   <string name="screen_notification_settings_configuration_mismatch">"Configuració no coincident"</string>
@@ -50,7 +51,7 @@ Si continues, és possible que alguna de les teves configuracions canviï."</str
   <string name="screen_notification_settings_mode_all">"Tot"</string>
   <string name="screen_notification_settings_mode_mentions">"Mencions"</string>
   <string name="screen_notification_settings_notification_section_title">"Notifica\'m a"</string>
-  <string name="screen_notification_settings_room_mention_label">"Notifica\'m a @sala"</string>
+  <string name="screen_notification_settings_room_mention_label">"Mencions de @room"</string>
   <string name="screen_notification_settings_system_notifications_action_required">"Per rebre notificacions, canvia la teva %1$s."</string>
   <string name="screen_notification_settings_system_notifications_action_required_content_link">"configuració del sistema"</string>
   <string name="screen_notification_settings_system_notifications_turned_off">"Notificacions del sistema desactivades"</string>

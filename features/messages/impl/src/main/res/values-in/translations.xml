@@ -43,6 +43,7 @@ Apakah Anda yakin ingin melanjutkan?"</string>
     <item quantity="other">"%1$d derajat"</item>
   </plurals>
   <string name="screen_image_edition_title">"Sunting Foto"</string>
+  <string name="screen_media_upload_preview_a11y_draw">"Gambar"</string>
   <string name="screen_media_upload_preview_caption_warning">"Keterangan mungkin tidak terlihat oleh orang yang menggunakan aplikasi lama."</string>
   <string name="screen_media_upload_preview_change_video_quality_prompt">"Ketuk untuk mengubah kualitas unggahan video"</string>
   <string name="screen_media_upload_preview_error_could_not_be_uploaded">"Dokumen tidak dapat diunggah."</string>
@@ -78,7 +79,7 @@ Apakah Anda yakin ingin melanjutkan?"</string>
   <string name="screen_room_attachment_source_files">"Lampiran"</string>
   <string name="screen_room_attachment_source_gallery">"Pustaka Foto &amp; Video"</string>
   <string name="screen_room_attachment_source_location">"Membagi Lokasi"</string>
-  <string name="screen_room_attachment_source_poll">"Jajak pendapat"</string>
+  <string name="screen_room_attachment_source_poll">"Pemungutan suara"</string>
   <string name="screen_room_attachment_text_formatting">"Pemformatan Teks"</string>
   <string name="screen_room_confirm_removal_reason_label">"Alasan (opsional)"</string>
   <string name="screen_room_confirm_removal_reason_placeholder">"Masukkan alasan"</string>

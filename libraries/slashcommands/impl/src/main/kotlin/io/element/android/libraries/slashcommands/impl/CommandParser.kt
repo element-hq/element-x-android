@@ -359,25 +359,35 @@ class CommandParser(
                 // Rich text editor mode
                 messageParts.getOrNull(2)?.let { html ->
                     // html must match "href="https://matrix.to/#/@user:domain.org">@user:domain.org</a>"
-                    val regex = "href=\"https://matrix.to/#/([^\"]+)\">([^<]+)</a>".toRegex()
+                    // or "href="matrix:u/user:domain.org">@user:domain.org</a>"
+                    val regex = """href="([^"]+)">([^<]+)</a>""".toRegex()
                     val matchResult = regex.find(html)
-                    val userId = matchResult?.groupValues?.getOrNull(1)
-                    userId?.takeIf {
-                        userId == matchResult.groupValues.getOrNull(2) && MatrixPatterns.isUserId(it)
-                    }
+                    val userId = matchResult?.groupValues?.getOrNull(1)?.userIdFromLink()
+                    userId?.takeIf { it == matchResult.groupValues.getOrNull(2) }
                 }
             }
             else -> {
                 // Can be markdown format like "[@user:domain.org](https://matrix.to/#/@user:domain.org)"
-                val regex = "\\[([^\\]]+)]\\(https://matrix.to/#/([^\\]]+)\\)".toRegex()
+                // or "[@user:domain.org](matrix:u/user:domain.org)"
+                val regex = """\[([^\]]+)]\(([^\]]+)\)""".toRegex()
                 val matchResult = regex.find(str)
-                val userId = matchResult?.groupValues?.getOrNull(1)
-                userId?.takeIf {
-                    userId == matchResult.groupValues.getOrNull(2) && MatrixPatterns.isUserId(it)
-                }
+                val userId = matchResult?.groupValues?.getOrNull(2)?.userIdFromLink()
+                userId?.takeIf { it == matchResult.groupValues.getOrNull(1) }
             }
         }
             ?.let(::UserId)
+    }
+
+    /**
+     * Extracts the user id from a `matrix.to` link or a `matrix:` URI to a user, or returns null if the link is not a link to a valid user id.
+     */
+    private fun String.userIdFromLink(): String? {
+        val userId = when {
+            startsWith(MATRIX_TO_PREFIX) -> removePrefix(MATRIX_TO_PREFIX)
+            startsWith(MATRIX_URI_USER_PREFIX) -> "@" + removePrefix(MATRIX_URI_USER_PREFIX).substringBefore('?')
+            else -> return null
+        }
+        return userId.takeIf { MatrixPatterns.isUserId(it) }
     }
 
     private fun syntaxError(command: Command) = SlashCommand.ErrorSyntax(
@@ -440,3 +450,6 @@ class CommandParser(
         return message.substring(partsSize + gapsNumber).trim().takeIf { it.isNotEmpty() }
     }
 }
+
+private const val MATRIX_TO_PREFIX = "https://matrix.to/#/"
+private const val MATRIX_URI_USER_PREFIX = "matrix:u/"

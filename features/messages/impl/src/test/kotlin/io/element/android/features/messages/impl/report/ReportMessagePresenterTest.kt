@@ -8,6 +8,7 @@
 
 package io.element.android.features.messages.impl.report
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.designsystem.utils.snackbar.SnackbarDispatcher
@@ -19,6 +20,7 @@ import io.element.android.libraries.matrix.test.A_USER_ID
 import io.element.android.libraries.matrix.test.room.FakeJoinedRoom
 import io.element.android.tests.testutils.WarmUpRule
 import io.element.android.tests.testutils.lambda.lambdaRecorder
+import io.element.android.tests.testutils.lambda.value
 import io.element.android.tests.testutils.test
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -33,21 +35,30 @@ class ReportMessagePresenterTest {
         val presenter = createReportMessagePresenter()
         presenter.test {
             val initialState = awaitItem()
-            assertThat(initialState.reason).isEmpty()
+            assertThat(initialState.reason.text.toString()).isEmpty()
             assertThat(initialState.blockUser).isFalse()
             assertThat(initialState.result).isInstanceOf(AsyncAction.Uninitialized::class.java)
         }
     }
 
     @Test
-    fun `presenter - update reason`() = runTest {
-        val presenter = createReportMessagePresenter()
+    fun `presenter - update reason and report`() = runTest {
+        val reportContentResult = lambdaRecorder<EventId, String, UserId?, Result<Unit>> { _, _, _ ->
+            Result.success(Unit)
+        }
+        val room = FakeJoinedRoom(
+            reportContentResult = reportContentResult
+        )
+        val presenter = createReportMessagePresenter(joinedRoom = room)
         presenter.test {
             val initialState = awaitItem()
             val reason = "This user is making the chat very toxic."
-            initialState.eventSink(ReportMessageEvent.UpdateReason(reason))
-
-            assertThat(awaitItem().reason).isEqualTo(reason)
+            initialState.reason.setTextAndPlaceCursorAtEnd(reason)
+            assertThat(initialState.reason.text.toString()).isEqualTo(reason)
+            initialState.eventSink(ReportMessageEvent.Report)
+            assertThat(awaitItem().result).isInstanceOf(AsyncAction.Loading::class.java)
+            assertThat(awaitItem().result).isInstanceOf(AsyncAction.Success::class.java)
+            reportContentResult.assertions().isCalledOnce().with(value(AN_EVENT_ID), value(reason), value(null))
         }
     }
 

@@ -16,12 +16,15 @@ import io.element.android.libraries.matrix.api.notificationsettings.Notification
 import io.element.android.libraries.matrix.api.room.RoomNotificationMode
 import io.element.android.libraries.matrix.api.room.RoomNotificationSettings
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
 import org.matrix.rustcomponents.sdk.Client
+import org.matrix.rustcomponents.sdk.NotificationSettings
 import org.matrix.rustcomponents.sdk.NotificationSettingsDelegate
 import org.matrix.rustcomponents.sdk.NotificationSettingsException
 import timber.log.Timber
@@ -31,11 +34,12 @@ class RustNotificationSettingsService(
     sessionCoroutineScope: CoroutineScope,
     private val dispatchers: CoroutineDispatchers,
 ) : NotificationSettingsService {
-    private val notificationSettings by suspendLazy(sessionCoroutineScope.coroutineContext + dispatchers.io) { client.getNotificationSettings() }
+    private val notificationSettingsLazy = suspendLazy(sessionCoroutineScope.coroutineContext + dispatchers.io) { client.getNotificationSettings() }
+    private val notificationSettings: Deferred<NotificationSettings> get() = notificationSettingsLazy.value
     private val _notificationSettingsChangeFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val notificationSettingsChangeFlow: SharedFlow<Unit> = _notificationSettingsChangeFlow.asSharedFlow()
 
-    private var notificationSettingsDelegate = object : NotificationSettingsDelegate {
+    private val notificationSettingsDelegate = object : NotificationSettingsDelegate {
         override fun settingsDidChange() {
             _notificationSettingsChangeFlow.tryEmit(Unit)
         }
@@ -45,21 +49,31 @@ class RustNotificationSettingsService(
         notificationSettings.await().setDelegate(notificationSettingsDelegate)
     }
 
-    suspend fun destroy() {
-        notificationSettings.await().setDelegate(null)
+    fun destroy() {
+        // Only destroy the instance if it was actually created. Awaiting it here could suspend forever,
+        // since the session scope used to create it may already be cancelled.
+        if (!notificationSettingsLazy.isInitialized()) return
+        val deferred = notificationSettingsLazy.value
+        if (deferred.isCompleted && !deferred.isCancelled) {
+            @OptIn(ExperimentalCoroutinesApi::class)
+            deferred.getCompleted().let {
+                it.setDelegate(null)
+                it.destroy()
+            }
+        }
     }
 
     override suspend fun getRoomNotificationSettings(roomId: RoomId, isEncrypted: Boolean, isOneToOne: Boolean): Result<RoomNotificationSettings> = withContext(
         dispatchers.io
     ) {
         runCatchingExceptions {
-                notificationSettings.await().getRoomNotificationSettings(roomId.value, isEncrypted, isOneToOne).let(RoomNotificationSettingsMapper::map)
+                RoomNotificationSettingsMapper.map(notificationSettings.await().getRoomNotificationSettings(roomId.value, isEncrypted, isOneToOne))
         }
     }
 
     override suspend fun getDefaultRoomNotificationMode(isEncrypted: Boolean, isOneToOne: Boolean): Result<RoomNotificationMode> = withContext(dispatchers.io) {
         runCatchingExceptions {
-                notificationSettings.await().getDefaultRoomNotificationMode(isEncrypted, isOneToOne).let(RoomNotificationSettingsMapper::mapMode)
+                RoomNotificationSettingsMapper.mapMode(notificationSettings.await().getDefaultRoomNotificationMode(isEncrypted, isOneToOne))
         }
     }
 
@@ -70,7 +84,7 @@ class RustNotificationSettingsService(
     ): Result<Unit> = withContext(dispatchers.io) {
         runCatchingExceptions {
             try {
-                notificationSettings.await().setDefaultRoomNotificationMode(isEncrypted, isDM, mode.let(RoomNotificationSettingsMapper::mapMode))
+                notificationSettings.await().setDefaultRoomNotificationMode(isEncrypted, isDM, RoomNotificationSettingsMapper.mapMode(mode))
             } catch (exception: NotificationSettingsException.RuleNotFound) {
                 // `setDefaultRoomNotificationMode` updates multiple rules including unstable rules (e.g. the polls push rules defined in the MSC3930)
                 // since production home servers may not have these rules yet, we drop the RuleNotFound error
@@ -81,7 +95,7 @@ class RustNotificationSettingsService(
 
     override suspend fun setRoomNotificationMode(roomId: RoomId, mode: RoomNotificationMode): Result<Unit> = withContext(dispatchers.io) {
         runCatchingExceptions {
-            notificationSettings.await().setRoomNotificationMode(roomId.value, mode.let(RoomNotificationSettingsMapper::mapMode))
+            notificationSettings.await().setRoomNotificationMode(roomId.value, RoomNotificationSettingsMapper.mapMode(mode))
         }
     }
 

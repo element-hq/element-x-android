@@ -43,6 +43,13 @@
     <item quantity="other">"%1$d°"</item>
   </plurals>
   <string name="screen_image_edition_title">"写真を編集"</string>
+  <string name="screen_media_upload_preview_a11y_draw">"描画"</string>
+  <string name="screen_media_upload_preview_a11y_markup_blur">"ぼかし"</string>
+  <string name="screen_media_upload_preview_a11y_markup_color">"色を選択"</string>
+  <string name="screen_media_upload_preview_a11y_markup_open">"画像に描画"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_regular">"普通のペン"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thick">"太いペン"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thin">"細いペン"</string>
   <string name="screen_media_upload_preview_caption_warning">"古いアプリケーションを使用しているユーザーはキャプションを見られない可能性があります。"</string>
   <string name="screen_media_upload_preview_change_video_quality_prompt">"動画のアップロード画質を変更するにはタップしてください"</string>
   <string name="screen_media_upload_preview_error_could_not_be_uploaded">"ファイルをアップロードに失敗しました。"</string>
@@ -81,9 +88,9 @@
   <string name="screen_room_attachment_source_poll">"投票"</string>
   <string name="screen_room_attachment_text_formatting">"書式設定"</string>
   <string name="screen_room_confirm_removal_reason_label">"理由 (任意)"</string>
-  <string name="screen_room_confirm_removal_reason_placeholder">"入力…"</string>
+  <string name="screen_room_confirm_removal_reason_placeholder">"理由を入力…"</string>
   <string name="screen_room_confirm_removal_reason_supporting_text">"(任意)"</string>
-  <string name="screen_room_confirm_removal_title">"削除の確認"</string>
+  <string name="screen_room_confirm_removal_title">"メッセージを削除しますか？"</string>
   <string name="screen_room_encrypted_history_banner">"過去のメッセージを現在表示できません。"</string>
   <string name="screen_room_encrypted_history_banner_unverified">"このルームの過去のメッセージを表示できません。確認するには、この端末を検証してください。"</string>
   <string name="screen_room_invite_again_alert_message">"招待し直しますか？"</string>
@@ -91,6 +98,9 @@
   <string name="screen_room_maximum_messages_selected">"最大数のメッセージを選択中"</string>
   <string name="screen_room_mentions_at_room_subtitle">"ルーム全体に通知"</string>
   <string name="screen_room_mentions_at_room_title">"全員"</string>
+  <plurals name="screen_room_messages_forwarded">
+    <item quantity="other">"%1$d件の転送されたメッセージ"</item>
+  </plurals>
   <string name="screen_room_permalink_same_room_android">"すでにこのルームを表示しています"</string>
   <string name="screen_room_pinned_banner_indicator">"%2$s 個のうち %1$s"</string>
   <string name="screen_room_pinned_banner_indicator_description">"%1$s 個のピン留めされたメッセージ"</string>
@@ -142,6 +152,10 @@
   <string name="screen_timeline_item_menu_send_failure_changed_identity">"%1$s の検証済みのデジタルIDがリセットされたため、メッセージは送信されませんでした。"</string>
   <string name="screen_timeline_item_menu_send_failure_unsigned_device">"%1$s に未検証の端末が存在するため、メッセージは送信されませんでした。"</string>
   <string name="screen_timeline_item_menu_send_failure_you_unsigned_device">"未検証の端末が存在するため、メッセージは送信されませんでした。"</string>
+  <string name="screen_timeline_sample_answer">"1枚食べちゃったからだ 🍪"</string>
+  <string name="screen_timeline_sample_question">"クッキー12枚焼いたはずけど、11枚しかないよ 👀"</string>
+  <string name="screen_timeline_sample_recipient">"Sally"</string>
+  <string name="screen_timeline_sample_sender">"Bob"</string>
   <string name="timeline_decryption_failure_historical_event_no_key_backup">"この端末で過去のメッセージを表示できません"</string>
   <string name="timeline_decryption_failure_historical_event_unverified_device">"過去のメッセージを表示するには、この端末を検証する必要があります"</string>
   <string name="timeline_decryption_failure_historical_event_user_not_joined">"このメッセージにアクセスできません"</string>

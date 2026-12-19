@@ -3,7 +3,7 @@
   <string name="banner_battery_optimization_content_android">"Desactiva l\'optimització de bateria d\'aquesta aplicació per assegurar-te de rebre totes les notificacions."</string>
   <string name="banner_battery_optimization_title_android">"No arriben les notificacions?"</string>
   <string name="banner_set_up_recovery_content">"Recupera la teva identitat criptogràfica i l\'historial de missatges amb una clau de recuperació si has perdut l\'accés a tots els teus dispositius existents."</string>
-  <string name="banner_set_up_recovery_submit">"Configura la recuperació"</string>
+  <string name="banner_set_up_recovery_submit">"Obtén la clau de recuperació"</string>
   <string name="banner_set_up_recovery_title">"Configura la recuperació per protegir el teu compte"</string>
   <string name="confirm_recovery_key_banner_message">"Confirma la clau de recuperació per mantenir l\'accés a l\'emmagatzematge de claus i a l\'historial de missatges."</string>
   <string name="confirm_recovery_key_banner_primary_button_title">"Introdueix clau de recuperació"</string>
@@ -11,7 +11,6 @@
   <string name="confirm_recovery_key_banner_title">"L\'emmagatzematge de claus no està sincronitzat"</string>
   <string name="full_screen_intent_banner_message_android">"Per assegurar que mai et perdis una trucada important, canvia la configuració per permetre les notificacions en pantalla completa quan el telèfon està bloquejat."</string>
   <string name="full_screen_intent_banner_title_android">"Millora l\'experiència de les trucades"</string>
-  <string name="screen_home_tab_chats">"Xats"</string>
   <string name="screen_invites_decline_chat_message">"Segur que vols rebutjar la invitació per unir-te a %1$s?"</string>
   <string name="screen_invites_decline_chat_title">"Rebutja invitació"</string>
   <string name="screen_invites_decline_direct_chat_message">"Segur que vols rebutjar el xat privat amb %1$s?"</string>
@@ -38,8 +37,6 @@ De moment, pots desseleccionar els filtres per veure tots els xats."</string>
   <string name="screen_roomlist_filter_unreads_empty_state_title">"Enhorabona!
 No tens missatges sense llegir!"</string>
   <string name="screen_roomlist_knock_event_sent_description">"Sol·licitud d\'unió enviada"</string>
-  <string name="screen_roomlist_main_space_title">"Xats"</string>
-  <string name="screen_roomlist_mark_as_read">"Marca com a llegit"</string>
   <string name="screen_roomlist_mark_as_unread">"Marca com a no llegit"</string>
   <string name="screen_roomlist_tombstoned_room_description">"La sala ha estat actualitzada"</string>
 </resources>

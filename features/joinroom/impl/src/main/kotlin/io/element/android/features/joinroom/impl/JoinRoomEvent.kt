@@ -17,7 +17,6 @@ sealed interface JoinRoomEvent {
     data object KnockRoom : JoinRoomEvent
     data object ForgetRoom : JoinRoomEvent
     data class CancelKnock(val requiresConfirmation: Boolean) : JoinRoomEvent
-    data class UpdateKnockMessage(val message: String) : JoinRoomEvent
     data object ClearActionStates : JoinRoomEvent
     data class AcceptInvite(val inviteData: InviteData) : JoinRoomEvent
     data class DeclineInvite(val inviteData: InviteData, val blockUser: Boolean) : JoinRoomEvent

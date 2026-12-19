@@ -8,6 +8,7 @@
 
 package io.element.android.features.lockscreen.impl.setup.pin
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.lockscreen.impl.LockScreenConfig
 import io.element.android.features.lockscreen.impl.fixtures.aLockScreenConfig
@@ -104,7 +105,7 @@ class SetupPinPresenterTest {
     }
 
     private fun SetupPinState.onPinEntryChanged(pinEntry: String) {
-        eventSink(SetupPinEvent.OnPinEntryChanged(pinEntry, isConfirmationStep))
+        activePinTextFieldState.setTextAndPlaceCursorAtEnd(pinEntry)
     }
 
     private fun createSetupPinPresenter(

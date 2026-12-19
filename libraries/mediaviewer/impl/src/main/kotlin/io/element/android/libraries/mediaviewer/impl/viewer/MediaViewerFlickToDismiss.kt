@@ -84,7 +84,8 @@ private fun DismissFlickEffects(
                 currentOnResetting()
             }
         }
-        else -> Unit
+        FlickToDismissState.GestureState.Dismissed,
+        FlickToDismissState.GestureState.Idle -> Unit
     }
 }
 

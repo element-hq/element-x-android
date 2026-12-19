@@ -64,7 +64,12 @@ class LinkNewDeviceRootPresenter(
                 is LinkMobileStep.Error -> {
                     qrCodeData = AsyncData.Failure(finalStep.errorType)
                 }
-                else -> Unit
+                LinkMobileStep.Starting,
+                LinkMobileStep.QrRotating,
+                is LinkMobileStep.WaitingForAuth,
+                is LinkMobileStep.QrScanned,
+                LinkMobileStep.SyncingSecrets,
+                LinkMobileStep.Done -> Unit
             }
         }
 

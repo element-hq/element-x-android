@@ -3,19 +3,21 @@ appId: ${MAESTRO_APP_ID}
 - tapOn:
     id: "home_screen-settings"
 - tapOn: "Remove this device"
-# Give the screen the time to work out what the user has to be asked before removing the device
-- waitForAnimationToEnd:
-    timeout: 3000
+# Give the screen the time to work out what the user has to be asked before removing the device.
+# The question depends on the account: another verified device, or only a recovery key, or no recovery at all.
+- extendedWaitUntil:
+    visible: "Are you sure you want to remove this device\\?|Continue to remove this device|Remove this device anyway"
+    timeout: 30000
 - takeScreenshot: build/maestro/900-SignOutScreen
 # Ensure pressing back cancels
 - back
 - tapOn: "Remove this device"
-- waitForAnimationToEnd:
-    timeout: 3000
-# The question depends on the account: another verified device, or only a recovery key, or no recovery at all.
+- extendedWaitUntil:
+    visible: "Are you sure you want to remove this device\\?|Continue to remove this device|Remove this device anyway"
+    timeout: 30000
 - runFlow:
     when:
-      visible: "Are you sure you want to remove this device?"
+      visible: "Are you sure you want to remove this device\\?"
     commands:
       - tapOn: "Remove"
 - runFlow:

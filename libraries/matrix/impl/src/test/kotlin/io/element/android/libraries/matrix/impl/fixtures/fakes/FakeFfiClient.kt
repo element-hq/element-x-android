@@ -71,14 +71,16 @@ class FakeFfiClient(
     private val isUserStatusSupportedResult: () -> Boolean = { false },
     private val isProfilesSlidingSyncExtensionSupportedResult: () -> Boolean = { false },
     private val subscribeToOwnProfileResult: (ProfileListener) -> Unit = {},
-    private val getUrlResult: (String) -> ByteArray = { lambdaError() },
-    private val getMediaThumbnailResult: (MediaSource, ULong, ULong) -> ByteArray = { _, _, _ -> byteArrayOf() },
+    private val getMediaThumbnailResult: (MediaSource, ULong, ULong, Boolean) -> ByteArray = { _, _, _, _ -> byteArrayOf() },
     private val contentScannerResult: () -> ContentScanner = { FakeFfiContentScanner() },
     private val runSearchBackfillResult: (SearchBackfillStrategy) -> TaskHandle = { lambdaError() },
     private val closeResult: () -> Unit = {},
     private val setDelegateResult: (ClientDelegate?) -> Unit = {},
     private val ignoredUsersResult: () -> List<String> = { emptyList() },
     private val subscribeToIgnoredUsersResult: (IgnoredUsersListener) -> Unit = {},
+    private val logoutResult: () -> Unit = { lambdaError() },
+    private val deactivateAccountResult: (String, Boolean) -> Unit = { _, _ -> lambdaError() },
+    private val sessionVerificationController: SessionVerificationController = FakeFfiSessionVerificationController(),
 ) : Client(NoHandle) {
     override fun userId(): String = userId
     override fun deviceId(): String = deviceId
@@ -110,7 +112,7 @@ class FakeFfiClient(
     override suspend fun deletePusher(identifiers: PusherIdentifiers) = Unit
     override suspend fun clearCaches(syncService: SyncService?) = simulateLongTask { clearCachesResult() }
     override suspend fun setUtdDelegate(utdDelegate: UnableToDecryptDelegate) = withUtdHook(utdDelegate)
-    override suspend fun getSessionVerificationController(): SessionVerificationController = FakeFfiSessionVerificationController()
+    override suspend fun getSessionVerificationController(): SessionVerificationController = sessionVerificationController
     override suspend fun ignoredUsers(): List<String> = simulateLongTask { ignoredUsersResult() }
 
     override fun subscribeToIgnoredUsers(listener: IgnoredUsersListener): TaskHandle {
@@ -131,8 +133,8 @@ class FakeFfiClient(
         return getProfileResult(userId)
     }
 
-    override suspend fun getMediaThumbnail(mediaSource: MediaSource, width: ULong, height: ULong): ByteArray {
-        return getMediaThumbnailResult(mediaSource, width, height)
+    override suspend fun getMediaThumbnail(mediaSource: MediaSource, width: ULong, height: ULong, animated: Boolean): ByteArray {
+        return getMediaThumbnailResult(mediaSource, width, height, animated)
     }
 
     override suspend fun homeserverLoginDetails(): HomeserverLoginDetails {
@@ -169,10 +171,6 @@ class FakeFfiClient(
         setAccountDataResult(eventType, content)
     }
 
-    override suspend fun getUrl(url: String): ByteArray = simulateLongTask {
-        getUrlResult(url)
-    }
-
     override suspend fun contentScanner(): ContentScanner = simulateLongTask {
         contentScannerResult()
     }
@@ -180,4 +178,6 @@ class FakeFfiClient(
     override fun runSearchBackfill(strategy: SearchBackfillStrategy): TaskHandle = runSearchBackfillResult(strategy)
 
     override fun close() = closeResult()
+    override suspend fun logout() = logoutResult()
+    override suspend fun deactivateAccount(password: String, eraseData: Boolean) = deactivateAccountResult(password, eraseData)
 }

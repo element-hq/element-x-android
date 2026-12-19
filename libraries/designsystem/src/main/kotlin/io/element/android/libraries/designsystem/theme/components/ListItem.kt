@@ -19,9 +19,16 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -151,18 +158,15 @@ fun ListItem(
     }
 
     androidx.compose.material3.ListItem(
-        modifier = if (onClick != null) {
-            Modifier
-                .clickable(enabled = enabled || alwaysClickable, onClick = onClick)
-                .then(modifier)
-        } else {
-            modifier
-        }
-            .withAccessibilityModifier(
-                content = trailingContent ?: leadingContent,
-                enabled = enabled || alwaysClickable,
+        modifier = Modifier
+            .listItemClickable(
+                leadingContent = leadingContent,
+                trailingContent = trailingContent,
+                enabled = enabled,
+                alwaysClickable = alwaysClickable,
                 onClick = onClick,
-            ),
+            )
+            .then(modifier),
         overlineContent = null,
         supportingContent = decoratedSupportingContent,
         leadingContent = decoratedLeadingContent,
@@ -173,44 +177,104 @@ fun ListItem(
     )
 }
 
-private fun Modifier.withAccessibilityModifier(
-    content: ListItemContent?,
+/**
+ * Make the list item clickable and expose the right role to accessibility services.
+ * If the leading or trailing content is a Checkbox, Switch or RadioButton, the item gets the role and state of this control
+ * (the trailing content takes precedence), and only exposes a toggle action if [onClick] is set.
+ * Otherwise, a clickable item is exposed as a button.
+ */
+private fun Modifier.listItemClickable(
+    leadingContent: ListItemContent?,
+    trailingContent: ListItemContent?,
     enabled: Boolean,
+    alwaysClickable: Boolean,
     onClick: (() -> Unit)?,
-): Modifier = this.then(
-    when (content) {
-        is ListItemContent.Checkbox -> {
-            Modifier.toggleable(
-                value = content.checked,
-                role = Role.Checkbox,
-                enabled = content.enabled && enabled,
-                onValueChange = { onClick?.invoke() }
-            )
-        }
-        is ListItemContent.Switch -> {
-            Modifier.toggleable(
-                value = content.checked,
-                role = Role.Switch,
-                enabled = content.enabled && enabled,
-                onValueChange = { onClick?.invoke() }
-            )
-        }
-        is ListItemContent.RadioButton -> {
-            Modifier.selectable(
-                selected = content.selected,
-                role = Role.RadioButton,
-                enabled = content.enabled && enabled,
-                onClick = { onClick?.invoke() }
-            )
-        }
-        ListItemContent.Badge,
-        is ListItemContent.Custom,
-        is ListItemContent.Icon,
-        is ListItemContent.Text,
-        is ListItemContent.Counter,
-        null -> Modifier
+): Modifier {
+    val controlContent = listOf(trailingContent, leadingContent).firstOrNull {
+        it is ListItemContent.Checkbox || it is ListItemContent.Switch || it is ListItemContent.RadioButton
     }
-)
+    return this.then(
+        when (controlContent) {
+            is ListItemContent.Checkbox -> toggleableControl(
+                checked = controlContent.checked,
+                role = Role.Checkbox,
+                enabled = controlContent.enabled && enabled,
+                alwaysClickable = alwaysClickable,
+                onClick = onClick,
+            )
+            is ListItemContent.Switch -> toggleableControl(
+                checked = controlContent.checked,
+                role = Role.Switch,
+                enabled = controlContent.enabled && enabled,
+                alwaysClickable = alwaysClickable,
+                onClick = onClick,
+            )
+            is ListItemContent.RadioButton -> selectableControl(
+                selected = controlContent.selected,
+                enabled = controlContent.enabled && enabled,
+                alwaysClickable = alwaysClickable,
+                onClick = onClick,
+            )
+            ListItemContent.Badge,
+            is ListItemContent.Custom,
+            is ListItemContent.Icon,
+            is ListItemContent.Text,
+            is ListItemContent.Counter,
+            null -> if (onClick != null) {
+                Modifier.clickable(
+                    enabled = enabled || alwaysClickable,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+            } else {
+                Modifier
+            }
+        }
+    )
+}
+
+private fun toggleableControl(
+    checked: Boolean,
+    role: Role,
+    enabled: Boolean,
+    alwaysClickable: Boolean,
+    onClick: (() -> Unit)?,
+): Modifier = if (onClick != null) {
+    Modifier.toggleable(
+        value = checked,
+        role = role,
+        enabled = enabled || alwaysClickable,
+        onValueChange = { onClick() },
+    )
+} else {
+    // Expose the role and state of the control, but no click action.
+    Modifier.semantics(mergeDescendants = true) {
+        this.role = role
+        toggleableState = ToggleableState(checked)
+        if (!enabled) disabled()
+    }
+}
+
+private fun selectableControl(
+    selected: Boolean,
+    enabled: Boolean,
+    alwaysClickable: Boolean,
+    onClick: (() -> Unit)?,
+): Modifier = if (onClick != null) {
+    Modifier.selectable(
+        selected = selected,
+        role = Role.RadioButton,
+        enabled = enabled || alwaysClickable,
+        onClick = onClick,
+    )
+} else {
+    // Expose the role and state of the control, but no click action.
+    Modifier.semantics(mergeDescendants = true) {
+        role = Role.RadioButton
+        this.selected = selected
+        if (!enabled) disabled()
+    }
+}
 
 /**
  * The style to use for a [ListItem].
@@ -222,12 +286,14 @@ sealed interface ListItemStyle {
     data object Destructive : ListItemStyle
 
     @Composable
+    @ReadOnlyComposable
     fun contentColor() = when (this) {
         Default, Primary -> ListItemDefaultColors.content
         Destructive -> ElementTheme.colors.textCriticalPrimary
     }
 
     @Composable
+    @ReadOnlyComposable
     fun supportingTextColor() = when (this) {
         Default, Primary -> ListItemDefaultColors.supportingText
         // FIXME once we have a defined color for this value
@@ -235,6 +301,7 @@ sealed interface ListItemStyle {
     }
 
     @Composable
+    @ReadOnlyComposable
     fun leadingIconColor() = when (this) {
         Default -> ListItemDefaultColors.leadingIcon
         Primary -> ElementTheme.colors.iconPrimary
@@ -242,6 +309,7 @@ sealed interface ListItemStyle {
     }
 
     @Composable
+    @ReadOnlyComposable
     fun trailingIconColor() = when (this) {
         Default -> ListItemDefaultColors.trailingIcon
         Primary -> ElementTheme.colors.iconPrimary
@@ -250,12 +318,12 @@ sealed interface ListItemStyle {
 }
 
 object ListItemDefaultColors {
-    val content: Color @Composable get() = ElementTheme.colors.textPrimary
-    val contentDisabled: Color @Composable get() = ElementTheme.colors.textDisabled
-    val supportingText: Color @Composable get() = ElementTheme.materialColors.onSurfaceVariant
-    val leadingIcon: Color @Composable get() = ElementTheme.colors.iconSecondary
-    val trailingIcon: Color @Composable get() = ElementTheme.colors.iconPrimary
-    val iconDisabled: Color @Composable get() = ElementTheme.colors.iconDisabled
+    val content: Color @Composable @ReadOnlyComposable get() = ElementTheme.colors.textPrimary
+    val contentDisabled: Color @Composable @ReadOnlyComposable get() = ElementTheme.colors.textDisabled
+    val supportingText: Color @Composable @ReadOnlyComposable get() = ElementTheme.materialColors.onSurfaceVariant
+    val leadingIcon: Color @Composable @ReadOnlyComposable get() = ElementTheme.colors.iconSecondary
+    val trailingIcon: Color @Composable @ReadOnlyComposable get() = ElementTheme.colors.iconPrimary
+    val iconDisabled: Color @Composable @ReadOnlyComposable get() = ElementTheme.colors.iconDisabled
 
     val colors: ListItemColors
         @Composable get() = ListItemDefaults.colors(
@@ -572,32 +640,26 @@ private object PreviewItems {
         }
     }
 
-    @Composable
     fun content() = @Composable {
         Text("List item")
     }
 
-    @Composable
     fun text() = @Composable {
         Text("Supporting line text lorem ipsum dolor sit amet, consectetur.")
     }
 
-    @Composable
     fun textSingleLine() = @Composable {
         Text("Supporting line text lorem ipsum dolor sit amet, consectetur.", overflow = TextOverflow.Ellipsis, maxLines = 1)
     }
 
-    @Composable
     fun checkbox(): ListItemContent {
         return ListItemContent.Checkbox(checked = false)
     }
 
-    @Composable
     fun radioButton(): ListItemContent {
         return ListItemContent.RadioButton(selected = false)
     }
 
-    @Composable
     fun switch(): ListItemContent {
         return ListItemContent.Switch(checked = false)
     }

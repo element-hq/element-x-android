@@ -8,12 +8,13 @@
 
 package io.element.android.features.login.impl.screens.confirmaccountprovider
 
+import androidx.compose.foundation.text.input.TextFieldState
 import io.element.android.features.login.impl.changeserver.ChangeServerState
 import io.element.android.features.login.impl.login.LoginModeState
 import io.element.android.libraries.architecture.AsyncData
 
 data class ConfirmAccountProviderState(
-    val accountProviderInput: String,
+    val accountProviderInput: TextFieldState,
     // The full account provider from history that the current input is a prefix of, offered as inline autocomplete.
     val accountProviderSuggestion: String?,
     val isAccountCreation: Boolean,
@@ -22,7 +23,7 @@ data class ConfirmAccountProviderState(
     val eventSink: (ConfirmAccountProviderEvent) -> Unit
 ) {
     val submitEnabled: Boolean
-        get() = accountProviderInput.isNotBlank() &&
+        get() = accountProviderInput.text.isNotBlank() &&
             loginModeState.loginMode is AsyncData.Uninitialized &&
             changeServerState.changeServerAction is AsyncData.Uninitialized
 

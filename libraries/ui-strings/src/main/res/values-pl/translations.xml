@@ -70,6 +70,7 @@
   <string name="a11y_remove_reaction_with">"Usuń reakcję z %1$s"</string>
   <string name="a11y_room_avatar">"Awatar pokoju"</string>
   <string name="a11y_send_files">"Wyślij pliki"</string>
+  <string name="a11y_send_sticker">"Wyślij naklejkę: %1$s"</string>
   <string name="a11y_sender_location">"Lokalizacja nadawcy"</string>
   <string name="a11y_sent_by_sender_at_date">"Wysłane przez %1$s o %2$s"</string>
   <string name="a11y_session_verification_time_limited_action_required">"Wymagane jest działanie ograniczone czasowo, została jedna minuta"</string>
@@ -147,6 +148,7 @@
   <string name="action_go_back">"Wróć"</string>
   <string name="action_go_to_roles_and_permissions">"Przejdź do ról i uprawnień"</string>
   <string name="action_go_to_settings">"Przejdź do ustawień"</string>
+  <string name="action_got_it">"Rozumiem"</string>
   <string name="action_ignore">"Ignoruj"</string>
   <string name="action_invite">"Zaproś"</string>
   <string name="action_invite_friends">"Zaproś znajomych"</string>
@@ -214,6 +216,7 @@
   <string name="action_tap_for_options">"Dotknij, by wyświetlić opcje"</string>
   <string name="action_translate">"Przetłumacz"</string>
   <string name="action_try_again">"Spróbuj ponownie"</string>
+  <string name="action_undo">"Cofnij"</string>
   <string name="action_unpin">"Odepnij"</string>
   <string name="action_video_call">"Rozmowa wideo"</string>
   <string name="action_view">"Wyświetl"</string>
@@ -436,6 +439,7 @@ Powód: %1$s."</string>
   <string name="common_spoiler">"Spoiler"</string>
   <string name="common_starting_chat">"Rozpoczynanie czatu…"</string>
   <string name="common_sticker">"Naklejka"</string>
+  <string name="common_stickers">"Naklejki"</string>
   <string name="common_success">"Sukces"</string>
   <string name="common_suggested">"Polecane"</string>
   <string name="common_suggestions">"Sugestie"</string>
@@ -505,6 +509,9 @@ Powód: %1$s."</string>
   <string name="screen_room_error_failed_retrieving_user_details">"Nie można pobrać danych użytkownika"</string>
   <string name="screen_room_grouped_state_events_expand">"Rozwiń"</string>
   <string name="screen_room_grouped_state_events_reduce">"Zmniejsz"</string>
+  <string name="screen_room_image_packs_title">"Emoji i naklejki"</string>
+  <string name="screen_room_image_packs_usage_emoji">"Emoji"</string>
+  <string name="screen_room_image_packs_usage_stickers">"Naklejki"</string>
   <string name="screen_room_live_location_banner">"Udostępnianie lokalizacji na żywo"</string>
   <string name="screen_room_title">"Czat"</string>
   <string name="screen_space_list_parent_space">"Przestrzeń %1$s"</string>

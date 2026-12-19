@@ -12,7 +12,6 @@
   <string name="notification_invite_body">"მოგიწვიათ ჩატში"</string>
   <string name="notification_mentioned_you_body">"მოგახსენათ: %1$s"</string>
   <string name="notification_reaction_body">"რეაგირება მოხდა: %1$s"</string>
-  <string name="notification_room_action_mark_as_read">"წაკითხულად მონიშვნა"</string>
   <string name="notification_room_action_quick_reply">"Სწრაფი პასუხი"</string>
   <string name="notification_room_invite_body">"მოგიწვიათ ოთახში"</string>
   <string name="notification_sender_me">"მე"</string>

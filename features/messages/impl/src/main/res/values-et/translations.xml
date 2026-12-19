@@ -44,6 +44,13 @@ Kas sa oled kindel, et soovid jätkata?"</string>
     <item quantity="other">"%1$d kraadi"</item>
   </plurals>
   <string name="screen_image_edition_title">"Muuda fotot"</string>
+  <string name="screen_media_upload_preview_a11y_draw">"Joonista"</string>
+  <string name="screen_media_upload_preview_a11y_markup_blur">"Hägusta"</string>
+  <string name="screen_media_upload_preview_a11y_markup_color">"Vali värv"</string>
+  <string name="screen_media_upload_preview_a11y_markup_open">"Joonista pildile"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_regular">"Tavaline pliiats"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thick">"Paks pliiats"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thin">"Peenike pliiats"</string>
   <string name="screen_media_upload_preview_caption_warning">"Selgitused ja alapealkirjad ei pruugi olla nähtavad vanemate rakenduste kasutajatele."</string>
   <string name="screen_media_upload_preview_change_video_quality_prompt">"Klõpsa üleslaaditava video kvaliteedi muutmiseks"</string>
   <string name="screen_media_upload_preview_error_could_not_be_uploaded">"Faili üleslaadimine ei õnnestunud."</string>
@@ -129,8 +136,8 @@ Kas sa oled kindel, et soovid jätkata?"</string>
   <string name="screen_room_timeline_reactions_show_reactions_summary">"Näita reageerimiste kokkuvõtet"</string>
   <string name="screen_room_timeline_read_marker_title">"Uus"</string>
   <plurals name="screen_room_timeline_redacted_messages">
-    <item quantity="one">"%1$d eemaldas sõnumi"</item>
-    <item quantity="other">"%1$d eemaldas sõnumid"</item>
+    <item quantity="one">"%1$d eemaldatud sõnum"</item>
+    <item quantity="other">"%1$d eemaldatud sõnumit"</item>
   </plurals>
   <plurals name="screen_room_timeline_state_changes">
     <item quantity="one">"%1$d jututoa muudatus"</item>
@@ -156,6 +163,10 @@ Kas sa oled kindel, et soovid jätkata?"</string>
   <string name="screen_timeline_item_menu_send_failure_changed_identity">"Sõnum on saatmata, kuna kasutaja %1$s digitaalse identiteet on lähtestatud."</string>
   <string name="screen_timeline_item_menu_send_failure_unsigned_device">"Sõnum on saatmata, kuna %1$s pole verifitseerinud kõiki oma seadmeid."</string>
   <string name="screen_timeline_item_menu_send_failure_you_unsigned_device">"Kuna sa pole üks või enamgi oma seadet verifitseerinud, siis sinu sõnum on saatmata."</string>
+  <string name="screen_timeline_sample_answer">"Nojah, panin ühe pintslisse 🍪"</string>
+  <string name="screen_timeline_sample_question">"Küpsetasin tosin küpsist, aga siin on neid kõigest 11 👀"</string>
+  <string name="screen_timeline_sample_recipient">"Kati"</string>
+  <string name="screen_timeline_sample_sender">"Mati"</string>
   <string name="timeline_decryption_failure_historical_event_no_key_backup">"Vanu sõnumeid ei saa selles seadmes näha"</string>
   <string name="timeline_decryption_failure_historical_event_unverified_device">"Ligipääsuks vanadele sõnumitele pead selle seadme verifitseerima"</string>
   <string name="timeline_decryption_failure_historical_event_user_not_joined">"Sul pole ligipääsu antud sõnumile"</string>

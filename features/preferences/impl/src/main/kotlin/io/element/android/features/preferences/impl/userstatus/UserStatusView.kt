@@ -21,7 +21,7 @@ import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
@@ -173,7 +173,7 @@ private fun CurrentStatusRow(
     ListItem(
         content = { Text(text = text) },
         leadingContent = ListItemContent.Custom { EmojiText(emoji) },
-        trailingContent = ListItemContent.Custom({
+        trailingContent = ListItemContent.Custom {
             IconButton(
                 onClick = onClear,
                 // Remove the extra padding caused by IconButton
@@ -184,7 +184,7 @@ private fun CurrentStatusRow(
                     contentDescription = stringResource(CommonStrings.action_clear),
                 )
             }
-        }),
+        },
         onClick = onClick,
         modifier = modifier,
     )
@@ -284,7 +284,7 @@ private fun CustomStatusInputRow(
                 modifier = Modifier.focusRequester(focusRequester),
                 state = textFieldState,
                 placeholder = stringResource(R.string.screen_settings_user_status_custom_hint),
-                inputTransformation = InputTransformation.maxLength(CUSTOM_STATUS_TEXT_MAX_LENGTH),
+                inputTransformation = InputTransformation.maxLengthReject(CUSTOM_STATUS_TEXT_MAX_LENGTH),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 onKeyboardAction = { if (hasChanges) onConfirm() },
                 lineLimits = TextFieldLineLimits.SingleLine,
@@ -303,7 +303,7 @@ private fun CustomStatusInputRow(
                 }
             )
         },
-        trailingContent = ListItemContent.Custom({
+        trailingContent = ListItemContent.Custom {
             // Layout measures both buttons to determine the max natural width,
             // then places only the active one.
             Layout(
@@ -323,8 +323,8 @@ private fun CustomStatusInputRow(
                     )
                 }
             }
-        }),
-        leadingContent = ListItemContent.Custom({
+        },
+        leadingContent = ListItemContent.Custom {
             Surface(
                 shape = CircleShape,
                 border = BorderStroke(1.dp, ElementTheme.colors.bgSubtleSecondary),
@@ -341,7 +341,7 @@ private fun CustomStatusInputRow(
                     EmojiText(emoji)
                 }
             }
-        }),
+        },
         modifier = modifier,
     )
 }

@@ -19,6 +19,7 @@ import io.element.android.features.messages.api.timeline.voicemessages.composer.
 import io.element.android.features.messages.api.timeline.voicemessages.composer.VoiceMessageComposerState
 import io.element.android.features.messages.impl.messagecomposer.aReplyMode
 import io.element.android.features.messages.test.FakeMessageComposerContext
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.audio.api.AudioFocus
 import io.element.android.libraries.audio.api.AudioFocusRequester
 import io.element.android.libraries.audio.test.FakeAudioFocus
@@ -59,12 +60,16 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 class DefaultVoiceMessageComposerPresenterTest {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     @get:Rule
     val warmUpRule = WarmUpRule()
 
@@ -88,12 +93,17 @@ class DefaultVoiceMessageComposerPresenterTest {
         },
     )
     private val mediaPreProcessor = FakeMediaPreProcessor().apply { givenAudioResult() }
-    private val mediaSender = DefaultMediaSender(
-        preProcessor = mediaPreProcessor,
-        room = joinedRoom,
-        timelineMode = Timeline.Mode.Live,
-        mediaOptimizationConfigProvider = { MediaOptimizationConfig(compressImages = true, videoCompressionPreset = VideoCompressionPreset.STANDARD) },
-    )
+
+    // Lazy: temporaryFolder only exists once the rule has run, which is after property initialisers.
+    private val mediaSender by lazy {
+        DefaultMediaSender(
+            preProcessor = mediaPreProcessor,
+            room = joinedRoom,
+            timelineMode = Timeline.Mode.Live,
+            outgoingFiles = OutgoingFiles(temporaryFolder.root),
+            mediaOptimizationConfigProvider = { MediaOptimizationConfig(compressImages = true, videoCompressionPreset = VideoCompressionPreset.STANDARD) },
+        )
+    }
     private val requestAudioFocusResult = lambdaRecorder<AudioFocusRequester, () -> Unit, Unit> { _, _ -> }
     private val releaseAudioFocusResult = lambdaRecorder<Unit> { }
     private val audioFocus: AudioFocus = FakeAudioFocus(
@@ -358,27 +368,21 @@ class DefaultVoiceMessageComposerPresenterTest {
             awaitItem().eventSink(VoiceMessageComposerEvent.RecorderEvent(VoiceMessageRecorderEvent.Start))
             awaitItem().eventSink(VoiceMessageComposerEvent.RecorderEvent(VoiceMessageRecorderEvent.Stop))
             awaitItem().eventSink(VoiceMessageComposerEvent.PlayerEvent(VoiceMessagePlayerEvent.Seek(0.5f)))
-            awaitItem().apply {
-                assertThat(voiceMessageState).isEqualTo(
-                    aPreviewState(playbackProgress = 0.5f, time = 0.seconds, showCursor = true)
-                )
-            }
-            awaitItem().apply {
-                assertThat(voiceMessageState).isEqualTo(
-                    aPreviewState(playbackProgress = 0.5f, time = 0.seconds, showCursor = true, duration = PLAYER_DURATION)
-                )
-            }
+            assertThat(awaitItem().voiceMessageState).isEqualTo(
+                aPreviewState(playbackProgress = 0.5f, time = 0.seconds, showCursor = true)
+            )
+            assertThat(awaitItem().voiceMessageState).isEqualTo(
+                aPreviewState(playbackProgress = 0.5f, time = 0.seconds, showCursor = true, duration = PLAYER_DURATION)
+            )
             awaitItem().apply {
                 assertThat(voiceMessageState).isEqualTo(
                     aPreviewState(playbackProgress = 0.5f, time = 5.seconds, showCursor = true, duration = PLAYER_DURATION)
                 )
                 eventSink(VoiceMessageComposerEvent.PlayerEvent(VoiceMessagePlayerEvent.Seek(0.2f)))
             }
-            awaitItem().apply {
-                assertThat(voiceMessageState).isEqualTo(
-                    aPreviewState(playbackProgress = 0.2f, time = 5.seconds, showCursor = true, duration = PLAYER_DURATION)
-                )
-            }
+            assertThat(awaitItem().voiceMessageState).isEqualTo(
+                aPreviewState(playbackProgress = 0.2f, time = 5.seconds, showCursor = true, duration = PLAYER_DURATION)
+            )
             val finalState = awaitItem().apply {
                 assertThat(voiceMessageState).isEqualTo(
                     aPreviewState(playbackProgress = 0.2f, time = 2.seconds, showCursor = true, duration = PLAYER_DURATION)
@@ -415,9 +419,7 @@ class DefaultVoiceMessageComposerPresenterTest {
             awaitItem().eventSink(VoiceMessageComposerEvent.RecorderEvent(VoiceMessageRecorderEvent.Stop))
             awaitItem().eventSink(VoiceMessageComposerEvent.PlayerEvent(VoiceMessagePlayerEvent.Play))
             awaitItem().eventSink(VoiceMessageComposerEvent.DeleteVoiceMessage)
-            awaitItem().apply {
-                assertThat(voiceMessageState).isEqualTo(aPausedState())
-            }
+            assertThat(awaitItem().voiceMessageState).isEqualTo(aPausedState())
 
             val finalState = awaitItem()
             assertThat(finalState.voiceMessageState).isEqualTo(VoiceMessageState.Idle)

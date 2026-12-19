@@ -155,7 +155,7 @@ class DefaultVoiceMessagePlayer(
         filename = filename,
     )
 
-    private var internalState = MutableStateFlow(
+    private val internalState = MutableStateFlow(
         VoiceMessagePlayer.State(
             isReady = false,
             isPlaying = false,
@@ -197,7 +197,7 @@ class DefaultVoiceMessagePlayer(
         repo.getMediaFile().mapCatchingExceptions<Unit, File> { mediaFile ->
             val state = internalState.value
             mediaPlayer.setMedia(
-                uri = mediaFile.path,
+                uri = mediaFile.toURI().toString(),
                 mediaId = eventId.value,
                 // Files in the voice cache have no extension so we need to set the mime type manually.
                 mimeType = MimeTypes.Ogg,

@@ -10,6 +10,7 @@ package io.element.android.features.callnative.impl
 import io.element.android.call.api.ElementCallData
 import io.element.android.call.api.ElementCallEndReason
 import io.element.android.call.api.ElementCallLifecycleListener
+import io.element.android.call.api.rtc.MatrixRtcCallIntent
 import io.element.android.features.call.api.CallData
 import io.element.android.features.call.api.CurrentCall
 import io.element.android.features.call.api.CurrentCallTracker
@@ -64,6 +65,6 @@ class ElementXCallLifecycleListener(
     private fun ElementCallData.toCallData() = CallData(
         sessionId = sessionId,
         roomId = roomId(),
-        isAudioCall = isAudioCall,
+        isAudioCall = intent == MatrixRtcCallIntent.AUDIO,
     )
 }

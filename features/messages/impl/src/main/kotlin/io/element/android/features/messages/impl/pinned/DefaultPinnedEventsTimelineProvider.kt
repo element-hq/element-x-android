@@ -75,7 +75,9 @@ class DefaultPinnedEventsTimelineProvider(
     suspend fun invokeOnTimeline(action: suspend Timeline.() -> Unit) {
         when (val asyncTimeline = timelineStateFlow.value) {
             is AsyncData.Success -> action(asyncTimeline.data)
-            else -> Unit
+            AsyncData.Uninitialized,
+            is AsyncData.Loading,
+            is AsyncData.Failure -> Unit
         }
     }
 
@@ -91,7 +93,8 @@ class DefaultPinnedEventsTimelineProvider(
                         { timelineStateFlow.emit(AsyncData.Failure(it)) }
                     )
             }
-            else -> Unit
+            is AsyncData.Loading,
+            is AsyncData.Success -> Unit
         }
     }
 }

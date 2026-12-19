@@ -19,7 +19,8 @@ data class RoomSummary(
         is LatestEventValue.None -> null
         is LatestEventValue.Local -> latestEvent.timestamp
         is LatestEventValue.Remote -> latestEvent.timestamp
-        is LatestEventValue.RoomInvite -> latestEvent.timestamp
+        // Invites are stripped state, so they carry no origin_server_ts. See matrix-rust-sdk#7381.
+        is LatestEventValue.RoomInvite -> null
     }
     val isDm = info.isDm
 }

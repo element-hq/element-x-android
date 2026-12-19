@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.AndroidComposeUiTest
+import androidx.compose.ui.test.ComposeUiTestConfig
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -147,7 +148,7 @@ class WaveformPlaybackViewTest : RobolectricTest() {
     @Test
     fun `smooth progress only follows the player samples when animations are disabled`() {
         val motionDurationScale = TestMotionDurationScale(scaleFactor = 0f)
-        runAndroidComposeUiTest(effectContext = motionDurationScale) {
+        runAndroidComposeUiTest(ComposeUiTestConfig(effectContext = motionDurationScale)) {
             val playbackProgress = mutableFloatStateOf(0.2f)
             val smoothProgress = setSmoothPlaybackProgress(
                 playbackProgress = { playbackProgress.floatValue },
@@ -168,7 +169,7 @@ class WaveformPlaybackViewTest : RobolectricTest() {
     @Test
     fun `smooth progress restarts when animations are enabled again`() {
         val motionDurationScale = TestMotionDurationScale(scaleFactor = 1f)
-        runAndroidComposeUiTest(effectContext = motionDurationScale) {
+        runAndroidComposeUiTest(ComposeUiTestConfig(effectContext = motionDurationScale)) {
             val playbackProgress = mutableFloatStateOf(0.2f)
             val smoothProgress = setSmoothPlaybackProgress(
                 playbackProgress = { playbackProgress.floatValue },
