@@ -29,7 +29,11 @@ class BackStack<T : Parcelable>(
     data class Entry<T : Parcelable>(
         val id: String,
         val target: T,
-    )
+    ) {
+        companion object {
+            fun <T : Parcelable> create(target: T) = Entry(id = UUID.randomUUID().toString(), target = target)
+        }
+    }
 
     val entries: SnapshotStateList<Entry<T>> = mutableStateListOf<Entry<T>>().apply {
         addAll(savedState?.let(::restore) ?: listOf(newEntry(initialElement)))
@@ -86,7 +90,7 @@ class BackStack<T : Parcelable>(
         return ids.zip(targets) { id, target -> Entry(id, target) }.takeIf { it.isNotEmpty() }
     }
 
-    private fun newEntry(target: T) = Entry(id = UUID.randomUUID().toString(), target = target)
+    private fun newEntry(target: T) = Entry.create(target)
 
     private companion object {
         const val KEY_IDS = "ids"

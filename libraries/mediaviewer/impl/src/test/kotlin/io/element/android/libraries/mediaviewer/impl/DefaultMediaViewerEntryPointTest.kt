@@ -30,7 +30,8 @@ import io.element.android.libraries.mediaviewer.impl.viewer.createMediaViewerPre
 import io.element.android.libraries.mediaviewer.test.FakeLocalMediaFactory
 import io.element.android.services.toolbox.test.systemclock.FakeSystemClock
 import io.element.android.tests.testutils.lambda.lambdaError
-import io.element.android.tests.testutils.node.TestParentNode
+import io.element.android.tests.testutils.node.TestHostParentNode
+import io.element.android.tests.testutils.node.hostedNode
 import io.element.android.tests.testutils.testCoroutineDispatchers
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -51,7 +52,7 @@ class DefaultMediaViewerEntryPointTest {
         val entryPoint = DefaultMediaViewerEntryPoint()
         val mockMediaUri: Uri = mockk("localMediaUri")
         val localMediaFactory = FakeLocalMediaFactory(mockMediaUri)
-        val parentNode = TestParentNode.create { buildContext, plugins ->
+        val parentNode = TestHostParentNode.create { buildContext, plugins ->
             MediaViewerNode(
                 buildContext = buildContext,
                 plugins = plugins,
@@ -89,9 +90,9 @@ class DefaultMediaViewerEntryPointTest {
             params = params,
             callback = callback,
         )
-        assertThat(result).isInstanceOf(MediaViewerNode::class.java)
-        assertThat(result.plugins).contains(params)
-        assertThat(result.plugins).contains(callback)
+        assertThat(result.hostedNode()).isInstanceOf(MediaViewerNode::class.java)
+        assertThat(result.hostedNode().plugins).contains(params)
+        assertThat(result.hostedNode().plugins).contains(callback)
     }
 
     @Test
@@ -100,7 +101,7 @@ class DefaultMediaViewerEntryPointTest {
         val entryPoint = DefaultMediaViewerEntryPoint()
         val mockMediaUri: Uri = mockk("localMediaUri")
         val localMediaFactory = FakeLocalMediaFactory(mockMediaUri)
-        val parentNode = TestParentNode.create { buildContext, plugins ->
+        val parentNode = TestHostParentNode.create { buildContext, plugins ->
             MediaViewerNode(
                 buildContext = buildContext,
                 plugins = plugins,
@@ -141,8 +142,8 @@ class DefaultMediaViewerEntryPointTest {
             params = params,
             callback = callback,
         )
-        assertThat(result).isInstanceOf(MediaViewerNode::class.java)
-        assertThat(result.plugins).contains(
+        assertThat(result.hostedNode()).isInstanceOf(MediaViewerNode::class.java)
+        assertThat(result.hostedNode().plugins).contains(
             MediaViewerEntryPoint.Params.Avatar(
                 avatarInfo = AvatarInfo(filename = "avatar.png"),
                 mediaSource = MediaSource(url = "avatarUrl"),
@@ -150,6 +151,6 @@ class DefaultMediaViewerEntryPointTest {
                 blurHash = null,
             )
         )
-        assertThat(result.plugins).contains(callback)
+        assertThat(result.hostedNode().plugins).contains(callback)
     }
 }

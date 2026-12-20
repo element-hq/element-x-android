@@ -15,9 +15,9 @@ import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.mediaviewer.api.MediaGalleryEntryPoint
 import io.element.android.libraries.mediaviewer.impl.gallery.root.MediaGalleryFlowNode
-import io.element.android.libraries.mediaviewer.test.FakeMediaViewerEntryPoint
 import io.element.android.tests.testutils.lambda.lambdaError
-import io.element.android.tests.testutils.node.TestParentNode
+import io.element.android.tests.testutils.node.TestHostParentNode
+import io.element.android.tests.testutils.node.hostedNode
 import org.junit.Rule
 import org.junit.Test
 
@@ -31,11 +31,10 @@ class DefaultMediaGalleryEntryPointTest {
     @Test
     fun `test node builder`() {
         val entryPoint = DefaultMediaGalleryEntryPoint()
-        val parentNode = TestParentNode.create { buildContext, plugins ->
+        val parentNode = TestHostParentNode.create { buildContext, plugins ->
             MediaGalleryFlowNode(
                 buildContext = buildContext,
                 plugins = plugins,
-                mediaViewerEntryPoint = FakeMediaViewerEntryPoint(),
             )
         }
         val callback = object : MediaGalleryEntryPoint.Callback {
@@ -48,7 +47,7 @@ class DefaultMediaGalleryEntryPointTest {
             buildContext = BuildContext.root(null),
             callback = callback,
         )
-        assertThat(result).isInstanceOf(MediaGalleryFlowNode::class.java)
-        assertThat(result.plugins).contains(callback)
+        assertThat(result.hostedNode()).isInstanceOf(MediaGalleryFlowNode::class.java)
+        assertThat(result.hostedNode().plugins).contains(callback)
     }
 }

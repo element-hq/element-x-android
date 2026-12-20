@@ -18,14 +18,17 @@ import io.element.android.libraries.di.DependencyInjectionGraphOwner
 
 /**
  * Marker interface for objects passed to a [Node] at creation time (inputs, callbacks...).
- * Replaces Appyx's `Plugin`.
+ *
+ * While migrating, this is an alias of Appyx's `Plugin` so the `Callback` and `Params` types exposed by feature APIs
+ * (`FooEntryPoint.Callback : Plugin`) can be given to both Appyx and Navigation 3 nodes. Once Appyx is gone,
+ * it becomes a plain `interface Plugin` and nothing else needs to change.
  */
-interface Plugin
+typealias Plugin = com.bumble.appyx.core.plugin.Plugin
 
 /**
- * Inputs of a [Node]. Retrieve them with [Node.inputs].
+ * Inputs of a [Node]. Retrieve them with [Node.inputs]. Aliased for the same reason as [Plugin].
  */
-interface NodeInputs : Plugin
+typealias NodeInputs = io.element.android.libraries.architecture.NodeInputs
 
 /**
  * Something that can provide DI bindings (graphs) to the [Node]s below it.

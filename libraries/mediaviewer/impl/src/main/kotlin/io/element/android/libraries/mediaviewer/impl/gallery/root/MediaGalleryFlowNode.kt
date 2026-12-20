@@ -11,20 +11,15 @@ package io.element.android.libraries.mediaviewer.impl.gallery.root
 import android.os.Parcelable
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.bumble.appyx.core.modality.BuildContext
-import com.bumble.appyx.core.node.Node
-import com.bumble.appyx.core.plugin.Plugin
-import com.bumble.appyx.navmodel.backstack.BackStack
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
 import io.element.android.annotations.ContributesNode
-import io.element.android.libraries.architecture.BackstackWithOverlayBox
-import io.element.android.libraries.architecture.BaseFlowNode
-import io.element.android.libraries.architecture.callback
-import io.element.android.libraries.architecture.createNode
-import io.element.android.libraries.architecture.overlay.Overlay
-import io.element.android.libraries.architecture.overlay.operation.hide
-import io.element.android.libraries.architecture.overlay.operation.show
+import io.element.android.libraries.architecture.nav3.BaseFlowNode
+import io.element.android.libraries.architecture.nav3.BuildContext
+import io.element.android.libraries.architecture.nav3.Node
+import io.element.android.libraries.architecture.nav3.Plugin
+import io.element.android.libraries.architecture.nav3.callback
+import io.element.android.libraries.architecture.nav3.createNode
 import io.element.android.libraries.di.RoomScope
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.media.MediaSource
@@ -39,6 +34,7 @@ import io.element.android.libraries.mediaviewer.impl.model.eventId
 import io.element.android.libraries.mediaviewer.impl.model.mediaInfo
 import io.element.android.libraries.mediaviewer.impl.model.mediaSource
 import io.element.android.libraries.mediaviewer.impl.model.thumbnailSource
+import io.element.android.libraries.mediaviewer.impl.viewer.MediaViewerNode
 import kotlinx.parcelize.Parcelize
 
 @ContributesNode(RoomScope::class)
@@ -46,15 +42,8 @@ import kotlinx.parcelize.Parcelize
 class MediaGalleryFlowNode(
     @Assisted buildContext: BuildContext,
     @Assisted plugins: List<Plugin>,
-    private val mediaViewerEntryPoint: MediaViewerEntryPoint,
 ) : BaseFlowNode<MediaGalleryFlowNode.NavTarget>(
-    backstack = BackStack(
-        initialElement = NavTarget.Root,
-        savedStateMap = buildContext.savedStateMap,
-    ),
-    overlay = Overlay(
-        savedStateMap = buildContext.savedStateMap,
-    ),
+    initialElement = NavTarget.Root,
     buildContext = buildContext,
     plugins = plugins,
 ) {
@@ -128,18 +117,19 @@ class MediaGalleryFlowNode(
                         callback.forward(eventId)
                     }
                 }
-                mediaViewerEntryPoint.createNode(
-                    parentNode = this,
+                createNode<MediaViewerNode>(
                     buildContext = buildContext,
-                    params = MediaViewerEntryPoint.Params.RoomMedia(
+                    plugins = listOf(
+                        MediaViewerEntryPoint.Params.RoomMedia(
                         mode = navTarget.mode,
                         eventId = navTarget.eventId,
                         mediaInfo = navTarget.mediaInfo,
                         mediaSource = navTarget.mediaSource,
                         thumbnailSource = navTarget.thumbnailSource,
-                        blurHash = navTarget.blurHash,
+                            blurHash = navTarget.blurHash,
+                        ),
+                        callback,
                     ),
-                    callback = callback,
                 )
             }
         }
@@ -147,6 +137,6 @@ class MediaGalleryFlowNode(
 
     @Composable
     override fun View(modifier: Modifier) {
-        BackstackWithOverlayBox(modifier)
+        BackstackView(modifier)
     }
 }
