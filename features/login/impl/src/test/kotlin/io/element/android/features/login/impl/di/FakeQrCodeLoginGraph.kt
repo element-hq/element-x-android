@@ -13,6 +13,8 @@ import io.element.android.features.login.impl.qrcode.QrCodeLoginFlowNode
 import io.element.android.features.login.impl.qrcode.QrCodeLoginManager
 import io.element.android.libraries.architecture.AssistedNodeFactory
 import kotlin.reflect.KClass
+import io.element.android.libraries.architecture.nav3.AssistedNodeFactory as Nav3AssistedNodeFactory
+import io.element.android.libraries.architecture.nav3.Node as Nav3Node
 
 internal class FakeQrCodeLoginGraph(
     private val qrCodeLoginManager: QrCodeLoginManager,
@@ -26,6 +28,8 @@ internal class FakeQrCodeLoginGraph(
     }
 
     override fun qrCodeLoginManager(): QrCodeLoginManager = qrCodeLoginManager
+
+    override fun nav3NodeFactories(): Map<KClass<out Nav3Node>, Nav3AssistedNodeFactory<*>> = emptyMap()
 
     internal class Builder(
         private val qrCodeLoginManager: QrCodeLoginManager,

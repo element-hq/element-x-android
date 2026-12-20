@@ -12,6 +12,8 @@ import com.bumble.appyx.core.node.Node
 import io.element.android.libraries.architecture.AssistedNodeFactory
 import io.element.android.libraries.matrix.api.spaces.SpaceRoomList
 import kotlin.reflect.KClass
+import io.element.android.libraries.architecture.nav3.AssistedNodeFactory as Nav3AssistedNodeFactory
+import io.element.android.libraries.architecture.nav3.Node as Nav3Node
 
 class FakeSpaceFlowGraph : SpaceFlowGraph {
     object Factory : SpaceFlowGraph.Factory {
@@ -23,4 +25,6 @@ class FakeSpaceFlowGraph : SpaceFlowGraph {
     override fun nodeFactories(): Map<KClass<out Node>, AssistedNodeFactory<*>> {
         return emptyMap()
     }
+
+    override fun nav3NodeFactories(): Map<KClass<out Nav3Node>, Nav3AssistedNodeFactory<*>> = emptyMap()
 }

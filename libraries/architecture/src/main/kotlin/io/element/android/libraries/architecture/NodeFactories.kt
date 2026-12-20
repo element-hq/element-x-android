@@ -38,7 +38,13 @@ inline fun <reified N : Node> NodeFactoriesBindings.createNode(
     return node as N
 }
 
-fun interface NodeFactoriesBindings {
+/**
+ * To be implemented by the DI graphs that can create [Node]s.
+ *
+ * While migrating to Navigation 3, it extends the Navigation 3 equivalent so every graph that can create Appyx nodes
+ * can also create Navigation 3 nodes, without having to declare it in each graph.
+ */
+interface NodeFactoriesBindings : io.element.android.libraries.architecture.nav3.NodeFactoriesBindings {
     @Multibinds
     fun nodeFactories(): Map<KClass<out Node>, AssistedNodeFactory<*>>
 }

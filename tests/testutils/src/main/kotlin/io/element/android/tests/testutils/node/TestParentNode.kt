@@ -31,13 +31,13 @@ class TestParentNode<Child : Node>(
         plugins = emptyList(),
         view = EmptyNodeView,
     ) {
-    override val graph: NodeFactoriesBindings = NodeFactoriesBindings {
-        mapOf(
+    override val graph: NodeFactoriesBindings = FakeNodeFactoriesBindings(
+        nodeFactories = mapOf(
             childNodeClass to AssistedNodeFactory { buildContext, plugins ->
                 childNodeFactory(buildContext, plugins)
             }
         )
-    }
+    )
 
     companion object {
         // Inline factory function with reified type parameter

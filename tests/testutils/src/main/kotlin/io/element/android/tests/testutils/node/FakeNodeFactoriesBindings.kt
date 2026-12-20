@@ -11,9 +11,14 @@ import com.bumble.appyx.core.node.Node
 import io.element.android.libraries.architecture.AssistedNodeFactory
 import io.element.android.libraries.architecture.NodeFactoriesBindings
 import kotlin.reflect.KClass
+import io.element.android.libraries.architecture.nav3.AssistedNodeFactory as Nav3AssistedNodeFactory
+import io.element.android.libraries.architecture.nav3.Node as Nav3Node
 
 class FakeNodeFactoriesBindings(
     private val nodeFactories: Map<KClass<out Node>, AssistedNodeFactory<*>>,
+    private val nav3NodeFactories: Map<KClass<out Nav3Node>, Nav3AssistedNodeFactory<*>> = emptyMap(),
 ) : NodeFactoriesBindings {
     override fun nodeFactories() = nodeFactories
+
+    override fun nav3NodeFactories() = nav3NodeFactories
 }
