@@ -12,7 +12,7 @@ import com.bumble.appyx.core.modality.BuildContext
 import com.bumble.appyx.core.node.Node
 import dev.zacsweers.metro.ContributesBinding
 import io.element.android.features.rolesandpermissions.api.RolesAndPermissionsEntryPoint
-import io.element.android.libraries.architecture.createNode
+import io.element.android.libraries.architecture.nav3.createHostedNode
 import io.element.android.libraries.di.RoomScope
 
 @ContributesBinding(RoomScope::class)
@@ -22,6 +22,6 @@ class DefaultRolesAndPermissionsEntryPoint : RolesAndPermissionsEntryPoint {
         buildContext: BuildContext,
         callback: RolesAndPermissionsEntryPoint.Callback,
     ): Node {
-        return parentNode.createNode<RolesAndPermissionsFlowNode>(buildContext, listOf(callback))
+        return parentNode.createHostedNode<RolesAndPermissionsFlowNode>(buildContext, listOf(callback))
     }
 }

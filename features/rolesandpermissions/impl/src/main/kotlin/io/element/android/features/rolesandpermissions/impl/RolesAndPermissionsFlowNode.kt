@@ -18,12 +18,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.bumble.appyx.core.modality.BuildContext
-import com.bumble.appyx.core.node.Node
-import com.bumble.appyx.core.plugin.Plugin
-import com.bumble.appyx.navmodel.backstack.BackStack
-import com.bumble.appyx.navmodel.backstack.operation.pop
-import com.bumble.appyx.navmodel.backstack.operation.push
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
 import io.element.android.annotations.ContributesNode
@@ -32,10 +26,12 @@ import io.element.android.features.rolesandpermissions.api.RolesAndPermissionsEn
 import io.element.android.features.rolesandpermissions.impl.permissions.ChangeRoomPermissionsNode
 import io.element.android.features.rolesandpermissions.impl.roles.ChangeRolesNode
 import io.element.android.features.rolesandpermissions.impl.root.RolesAndPermissionsNode
-import io.element.android.libraries.architecture.BackstackView
-import io.element.android.libraries.architecture.BaseFlowNode
-import io.element.android.libraries.architecture.callback
-import io.element.android.libraries.architecture.createNode
+import io.element.android.libraries.architecture.nav3.BaseFlowNode
+import io.element.android.libraries.architecture.nav3.BuildContext
+import io.element.android.libraries.architecture.nav3.Node
+import io.element.android.libraries.architecture.nav3.Plugin
+import io.element.android.libraries.architecture.nav3.callback
+import io.element.android.libraries.architecture.nav3.createNode
 import io.element.android.libraries.designsystem.components.async.AsyncIndicator
 import io.element.android.libraries.designsystem.components.async.AsyncIndicatorHost
 import io.element.android.libraries.designsystem.components.async.AsyncIndicatorState
@@ -56,10 +52,7 @@ class RolesAndPermissionsFlowNode(
     @Assisted plugins: List<Plugin>,
     private val room: JoinedRoom,
 ) : BaseFlowNode<RolesAndPermissionsFlowNode.NavTarget>(
-    backstack = BackStack(
-        initialElement = NavTarget.Root,
-        savedStateMap = buildContext.savedStateMap,
-    ),
+    initialElement = NavTarget.Root,
     buildContext = buildContext,
     plugins = plugins,
 ) {
@@ -80,8 +73,7 @@ class RolesAndPermissionsFlowNode(
     private val callback: RolesAndPermissionsEntryPoint.Callback = callback()
     private val asyncIndicatorState = AsyncIndicatorState()
 
-    override fun onBuilt() {
-        super.onBuilt()
+    init {
         whenChildAttached { lifecycle, node: ChangeRolesNode ->
             lifecycle.coroutineScope.launch {
                 val changesSaved = node.waitForCompletion()

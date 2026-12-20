@@ -35,15 +35,22 @@ class BackStack<T : Parcelable>(
         }
     }
 
-    val entries: SnapshotStateList<Entry<T>> = mutableStateListOf<Entry<T>>().apply {
+    private val mutableEntries: SnapshotStateList<Entry<T>> = mutableStateListOf<Entry<T>>().apply {
         addAll(savedState?.let(::restore) ?: listOf(newEntry(initialElement)))
     }
+
+    /** The current entries, observable by Compose. */
+    val entries: List<Entry<T>>
+        get() = mutableEntries
+
+    /** Called after each change, used by [BaseFlowNode] to create the children right away. */
+    internal var onChange: (() -> Unit)? = null
 
     val activeElement: T
         get() = entries.last().target
 
-    fun push(target: T) {
-        entries.add(newEntry(target))
+    fun push(target: T) = update {
+        add(newEntry(target))
     }
 
     /**
@@ -51,30 +58,35 @@ class BackStack<T : Parcelable>(
      * @return true if an element was removed.
      */
     fun pop(): Boolean {
-        if (entries.size <= 1) return false
-        entries.removeAt(entries.lastIndex)
+        if (mutableEntries.size <= 1) return false
+        update { removeAt(lastIndex) }
         return true
     }
 
-    fun replace(target: T) {
-        entries[entries.lastIndex] = newEntry(target)
+    fun replace(target: T) = update {
+        set(lastIndex, newEntry(target))
     }
 
-    fun newRoot(target: T) {
-        entries.clear()
-        entries.add(newEntry(target))
+    fun newRoot(target: T) = update {
+        clear()
+        add(newEntry(target))
     }
 
     /**
      * If [target] is already in the stack, pop everything above it. Otherwise, push it.
      */
     fun singleTop(target: T) {
-        val index = entries.indexOfLast { it.target == target }
+        val index = mutableEntries.indexOfLast { it.target == target }
         if (index == -1) {
             push(target)
         } else {
-            entries.removeRange(index + 1, entries.size)
+            update { removeRange(index + 1, size) }
         }
+    }
+
+    private inline fun update(block: SnapshotStateList<Entry<T>>.() -> Unit) {
+        mutableEntries.block()
+        onChange?.invoke()
     }
 
     fun saveInstanceState(): Bundle = Bundle().apply {

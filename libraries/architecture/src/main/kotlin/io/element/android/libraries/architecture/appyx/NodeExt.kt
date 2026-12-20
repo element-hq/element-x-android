@@ -13,16 +13,16 @@ package io.element.android.libraries.architecture.appyx
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.InternalComposeApi
 import androidx.compose.runtime.currentComposer
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import app.cash.molecule.AndroidUiDispatcher
 import app.cash.molecule.RecompositionMode
 import app.cash.molecule.launchMolecule
-import com.bumble.appyx.core.node.Node
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
-fun <State> Node.launchMolecule(body: @Composable () -> State): StateFlow<State> {
+fun <State> LifecycleOwner.launchMolecule(body: @Composable () -> State): StateFlow<State> {
     val scope = CoroutineScope(lifecycleScope.coroutineContext + AndroidUiDispatcher.Main)
     return scope.launchMolecule(mode = RecompositionMode.ContextClock) {
         currentComposer.startProviders(

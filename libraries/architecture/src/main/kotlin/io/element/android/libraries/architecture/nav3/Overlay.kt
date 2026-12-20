@@ -29,12 +29,16 @@ class Overlay<T : Parcelable>(
     var entry: BackStack.Entry<T>? by mutableStateOf(savedState?.let(::restore))
         private set
 
+    /** Called after each change, used by [BaseFlowNode] to create the children right away. */
+    internal var onChange: (() -> Unit)? = null
+
     val isShown: Boolean
         get() = entry != null
 
     fun show(target: T) {
         if (entry?.target == target) return
         entry = BackStack.Entry.create(target)
+        onChange?.invoke()
     }
 
     /**
@@ -43,6 +47,7 @@ class Overlay<T : Parcelable>(
     fun hide(): Boolean {
         if (entry == null) return false
         entry = null
+        onChange?.invoke()
         return true
     }
 

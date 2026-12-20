@@ -24,8 +24,9 @@ import io.element.android.appnav.di.RoomGraphFactory
 import io.element.android.features.rolesandpermissions.api.ChangeRoomMemberRolesEntryPoint
 import io.element.android.features.rolesandpermissions.api.ChangeRoomMemberRolesListType
 import io.element.android.libraries.architecture.NodeInputs
-import io.element.android.libraries.architecture.createNode
 import io.element.android.libraries.architecture.inputs
+import io.element.android.libraries.architecture.nav3.AppyxHostNode
+import io.element.android.libraries.architecture.nav3.createHostedNode
 import io.element.android.libraries.di.DependencyInjectionGraphOwner
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.matrix.api.core.RoomId
@@ -58,7 +59,7 @@ class ChangeRoomMemberRolesRootNode(
     override val graph = roomGraphFactory.create(inputs.joinedRoom)
 
     override fun resolve(navTarget: NavTarget, buildContext: BuildContext): Node {
-        return createNode<ChangeRolesNode>(
+        return createHostedNode<ChangeRolesNode>(
             buildContext = buildContext,
             plugins = listOf(ChangeRolesNode.Inputs(listType = inputs.listType)),
         )
@@ -72,6 +73,7 @@ class ChangeRoomMemberRolesRootNode(
     override val roomId: RoomId = inputs.joinedRoom.roomId
 
     override suspend fun waitForCompletion(): Boolean {
-        return waitForChildAttached<ChangeRolesNode>().waitForCompletion()
+        val changeRolesNode = waitForChildAttached<AppyxHostNode>().hostedNode as ChangeRolesNode
+        return changeRolesNode.waitForCompletion()
     }
 }
