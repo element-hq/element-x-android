@@ -88,6 +88,7 @@ abstract class BaseFlowNode<NavTarget : Parcelable>(
                 // Same behaviour as Appyx: handle it here if possible, otherwise let our own parent handle it
                 if (!handleBack()) navigateUp()
             },
+            appyxHost = appyxHost,
         )
         resolve(entry.target, childBuildContext).apply {
             updateLifecycleState(Lifecycle.State.CREATED)

@@ -13,7 +13,7 @@ import com.bumble.appyx.core.node.Node
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import io.element.android.features.startchat.api.StartChatEntryPoint
-import io.element.android.libraries.architecture.createNode
+import io.element.android.libraries.architecture.nav3.createHostedNode
 
 @ContributesBinding(AppScope::class)
 class DefaultStartChatEntryPoint : StartChatEntryPoint {
@@ -22,6 +22,6 @@ class DefaultStartChatEntryPoint : StartChatEntryPoint {
         buildContext: BuildContext,
         callback: StartChatEntryPoint.Callback,
     ): Node {
-        return parentNode.createNode<StartChatFlowNode>(buildContext, listOf(callback))
+        return parentNode.createHostedNode<StartChatFlowNode>(buildContext, listOf(callback))
     }
 }

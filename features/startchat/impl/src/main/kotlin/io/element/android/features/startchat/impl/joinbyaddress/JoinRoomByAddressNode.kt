@@ -10,14 +10,14 @@ package io.element.android.features.startchat.impl.joinbyaddress
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.bumble.appyx.core.modality.BuildContext
-import com.bumble.appyx.core.node.Node
-import com.bumble.appyx.core.plugin.Plugin
-import com.bumble.appyx.core.plugin.plugins
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
 import io.element.android.annotations.ContributesNode
 import io.element.android.features.startchat.impl.StartChatNavigator
+import io.element.android.libraries.architecture.nav3.BuildContext
+import io.element.android.libraries.architecture.nav3.Node
+import io.element.android.libraries.architecture.nav3.Plugin
+import io.element.android.libraries.architecture.nav3.plugins
 import io.element.android.libraries.di.SessionScope
 
 @ContributesNode(SessionScope::class)

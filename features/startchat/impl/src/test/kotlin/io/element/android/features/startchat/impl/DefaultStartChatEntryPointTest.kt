@@ -16,7 +16,8 @@ import io.element.android.features.createroom.test.FakeCreateRoomEntryPoint
 import io.element.android.features.startchat.api.StartChatEntryPoint
 import io.element.android.libraries.matrix.api.core.RoomIdOrAlias
 import io.element.android.tests.testutils.lambda.lambdaError
-import io.element.android.tests.testutils.node.TestParentNode
+import io.element.android.tests.testutils.node.TestHostParentNode
+import io.element.android.tests.testutils.node.hostedNode
 import org.junit.Rule
 import org.junit.Test
 
@@ -30,7 +31,7 @@ class DefaultStartChatEntryPointTest {
     @Test
     fun `test node builder`() {
         val entryPoint = DefaultStartChatEntryPoint()
-        val parentNode = TestParentNode.create { buildContext, plugins ->
+        val parentNode = TestHostParentNode.create { buildContext, plugins ->
             StartChatFlowNode(
                 buildContext = buildContext,
                 plugins = plugins,
@@ -46,7 +47,7 @@ class DefaultStartChatEntryPointTest {
             buildContext = BuildContext.root(null),
             callback = callback,
         )
-        assertThat(result).isInstanceOf(StartChatFlowNode::class.java)
-        assertThat(result.plugins).contains(callback)
+        assertThat(result.hostedNode()).isInstanceOf(StartChatFlowNode::class.java)
+        assertThat(result.hostedNode().plugins).contains(callback)
     }
 }

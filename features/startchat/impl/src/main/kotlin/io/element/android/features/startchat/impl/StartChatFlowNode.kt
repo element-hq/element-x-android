@@ -9,15 +9,8 @@
 package io.element.android.features.startchat.impl
 
 import android.os.Parcelable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import com.bumble.appyx.core.modality.BuildContext
-import com.bumble.appyx.core.navigation.transition.JumpToEndTransitionHandler
-import com.bumble.appyx.core.node.Node
-import com.bumble.appyx.core.plugin.Plugin
-import com.bumble.appyx.navmodel.backstack.BackStack
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
 import io.element.android.annotations.ContributesNode
@@ -25,11 +18,14 @@ import io.element.android.features.createroom.api.CreateRoomEntryPoint
 import io.element.android.features.startchat.api.StartChatEntryPoint
 import io.element.android.features.startchat.impl.joinbyaddress.JoinRoomByAddressNode
 import io.element.android.features.startchat.impl.root.StartChatNode
-import io.element.android.libraries.architecture.BackstackView
-import io.element.android.libraries.architecture.BaseFlowNode
-import io.element.android.libraries.architecture.OverlayView
-import io.element.android.libraries.architecture.callback
-import io.element.android.libraries.architecture.createNode
+import io.element.android.libraries.architecture.nav3.BaseFlowNode
+import io.element.android.libraries.architecture.nav3.BuildContext
+import io.element.android.libraries.architecture.nav3.Node
+import io.element.android.libraries.architecture.nav3.OverlayTransition
+import io.element.android.libraries.architecture.nav3.Plugin
+import io.element.android.libraries.architecture.nav3.callback
+import io.element.android.libraries.architecture.nav3.createAppyxChild
+import io.element.android.libraries.architecture.nav3.createNode
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.toRoomIdOrAlias
@@ -42,10 +38,7 @@ class StartChatFlowNode(
     @Assisted plugins: List<Plugin>,
     private val createRoomEntryPoint: CreateRoomEntryPoint,
 ) : BaseFlowNode<StartChatFlowNode.NavTarget>(
-    backstack = BackStack(
-        initialElement = NavTarget.Root,
-        savedStateMap = buildContext.savedStateMap,
-    ),
+    initialElement = NavTarget.Root,
     buildContext = buildContext,
     plugins = plugins
 ) {
@@ -79,14 +72,17 @@ class StartChatFlowNode(
                         navigator.onRoomCreated(roomId.toRoomIdOrAlias(), emptyList())
                     }
                 }
-                createRoomEntryPoint
-                    .builder(
-                        parentNode = this,
-                        buildContext = buildContext,
-                        callback = callback,
-                    )
-                    .setIsSpace(false)
-                    .build()
+                // The create room flow is still an Appyx flow
+                createAppyxChild(buildContext) { parentNode, appyxBuildContext ->
+                    createRoomEntryPoint
+                        .builder(
+                            parentNode = parentNode,
+                            buildContext = appyxBuildContext,
+                            callback = callback,
+                        )
+                        .setIsSpace(false)
+                        .build()
+                }
             }
             NavTarget.JoinByAddress -> {
                 createNode<JoinRoomByAddressNode>(buildContext = buildContext, plugins = listOf(navigator))
@@ -96,9 +92,6 @@ class StartChatFlowNode(
 
     @Composable
     override fun View(modifier: Modifier) {
-        Box(modifier = modifier) {
-            BackstackView()
-            OverlayView(transitionHandler = remember { JumpToEndTransitionHandler() })
-        }
+        BackstackView(modifier = modifier, overlayTransition = OverlayTransition.None)
     }
 }

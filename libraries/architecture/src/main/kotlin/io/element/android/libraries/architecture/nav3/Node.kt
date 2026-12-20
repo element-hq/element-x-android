@@ -43,11 +43,14 @@ interface BindingsProvider {
  * @param parent used to look up DI graphs, walking up the hierarchy.
  * @param savedState the state returned by [Node.saveInstanceState] before a process death / activity recreation, if any.
  * @param onNavigateUp what to do when this node calls [Node.navigateUp].
+ * @param appyxHost while migrating, the closest [AppyxHostNode] above this node, used as the Appyx ancestor of the
+ * Appyx nodes hosted below it with [AppyxChildNode].
  */
 class BuildContext(
     val parent: BindingsProvider?,
     val savedState: Bundle?,
     val onNavigateUp: () -> Unit,
+    val appyxHost: AppyxHostNode? = null,
 )
 
 /**
@@ -85,9 +88,22 @@ abstract class Node(
     open fun saveInstanceState(): Bundle = Bundle()
 
     override fun <T : Any> findBindings(klass: Class<T>): T? {
+        return ownGraphs().filterIsInstance(klass).firstOrNull() ?: buildContext.parent?.findBindings(klass)
+    }
+
+    internal val appyxHost: AppyxHostNode?
+        get() = buildContext.appyxHost
+
+    private fun ownGraphs(): List<Any> {
         val ownGraph = (this as? DependencyInjectionGraphOwner)?.graph
-        val ownBindings = (ownGraph as? Collection<*> ?: listOfNotNull(ownGraph)).filterIsInstance(klass).firstOrNull()
-        return ownBindings ?: buildContext.parent?.findBindings(klass)
+        return (ownGraph as? Collection<*> ?: listOfNotNull(ownGraph)).filterNotNull()
+    }
+
+    /**
+     * The DI graphs owned by this node and its Navigation 3 ancestors, closest first, stopping at the [AppyxHostNode].
+     */
+    internal fun graphsUpToAppyxHost(): List<Any> {
+        return ownGraphs() + ((buildContext.parent as? Node)?.graphsUpToAppyxHost() ?: emptyList())
     }
 
     /**
@@ -107,6 +123,8 @@ abstract class Node(
 inline fun <reified I : NodeInputs> Node.inputs(): I {
     return requireNotNull(plugins.filterIsInstance<I>().firstOrNull()) { "Make sure to actually pass NodeInputs plugin to your node" }
 }
+
+inline fun <reified P : Plugin> Node.plugins(): List<P> = plugins.filterIsInstance<P>()
 
 inline fun <reified I : Plugin> Node.callback(): I {
     return requireNotNull(plugins.filterIsInstance<I>().singleOrNull()) { "Make sure to actually pass a Callback plugin to your node" }

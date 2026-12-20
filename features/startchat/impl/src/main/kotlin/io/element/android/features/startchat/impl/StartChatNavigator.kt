@@ -8,13 +8,10 @@
 
 package io.element.android.features.startchat.impl
 
-import com.bumble.appyx.core.plugin.Plugin
-import com.bumble.appyx.navmodel.backstack.BackStack
-import com.bumble.appyx.navmodel.backstack.operation.push
 import io.element.android.features.startchat.impl.StartChatFlowNode.NavTarget
-import io.element.android.libraries.architecture.overlay.Overlay
-import io.element.android.libraries.architecture.overlay.operation.hide
-import io.element.android.libraries.architecture.overlay.operation.show
+import io.element.android.libraries.architecture.nav3.BackStack
+import io.element.android.libraries.architecture.nav3.Overlay
+import io.element.android.libraries.architecture.nav3.Plugin
 import io.element.android.libraries.matrix.api.core.RoomIdOrAlias
 
 interface StartChatNavigator : Plugin {
