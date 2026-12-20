@@ -13,9 +13,10 @@ import dev.zacsweers.metro.Provides
 import io.element.android.libraries.architecture.NodeFactoriesBindings
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.matrix.api.MatrixClient
+import io.element.android.libraries.architecture.nav3.NodeFactoriesBindings as Nav3NodeFactoriesBindings
 
 @GraphExtension(SessionScope::class)
-interface SessionGraph : NodeFactoriesBindings {
+interface SessionGraph : NodeFactoriesBindings, Nav3NodeFactoriesBindings {
     val roomGraphFactory: RoomGraph.Factory
 
     @GraphExtension.Factory

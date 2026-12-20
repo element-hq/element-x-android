@@ -15,9 +15,10 @@ import io.element.android.libraries.architecture.NodeFactoriesBindings
 import io.element.android.libraries.di.RoomScope
 import io.element.android.libraries.matrix.api.room.BaseRoom
 import io.element.android.libraries.matrix.api.room.JoinedRoom
+import io.element.android.libraries.architecture.nav3.NodeFactoriesBindings as Nav3NodeFactoriesBindings
 
 @GraphExtension(RoomScope::class)
-interface RoomGraph : NodeFactoriesBindings, TimelineBindings {
+interface RoomGraph : NodeFactoriesBindings, Nav3NodeFactoriesBindings, TimelineBindings {
     @GraphExtension.Factory
     interface Factory {
         fun create(

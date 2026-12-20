@@ -9,6 +9,7 @@
 package io.element.android.codegen
 
 import com.google.devtools.ksp.KspExperimental
+import com.google.devtools.ksp.getAllSuperTypes
 import com.google.devtools.ksp.getConstructors
 import com.google.devtools.ksp.isAnnotationPresent
 import com.google.devtools.ksp.processing.CodeGenerator
@@ -74,6 +75,7 @@ class ContributesNodeProcessor(
         val bindingContainerPackage = ksClass.packageName.asString()
         val bindingContainerClassName = "${ksClass.simpleName.asString()}BindingContainer"
         val nodeClassName = ClassName.bestGuess(checkNotNull(ksClass.qualifiedName).asString())
+        val fqNames = fqNamesFor(ksClass)
         val content = FileSpec.builder(
             packageName = bindingContainerPackage,
             fileName = bindingContainerClassName,
@@ -87,11 +89,11 @@ class ContributesNodeProcessor(
                         FunSpec.builder("bind${ksClass.simpleName.asString()}AssistedFactory")
                             .addModifiers(KModifier.ABSTRACT)
                             .addParameter("factory", ClassName(bindingContainerPackage, "${ksClass.simpleName.asString()}AssistedFactory"))
-                            .returns(ClassName.bestGuess(assistedNodeFactoryFqName.asString()).parameterizedBy(STAR))
+                            .returns(ClassName.bestGuess(fqNames.assistedNodeFactory.asString()).parameterizedBy(STAR))
                             .addAnnotation(Binds::class)
                             .addAnnotation(IntoMap::class)
                             .addAnnotation(
-                                AnnotationSpec.builder(ClassName.bestGuess(nodeKeyFqName.asString())).addMember(
+                                AnnotationSpec.builder(ClassName.bestGuess(fqNames.nodeKey.asString())).addMember(
                                     CLASS_PLACEHOLDER,
                                     nodeClassName
                                 ).build()
@@ -141,7 +143,7 @@ class ContributesNodeProcessor(
         val content = FileSpec.builder(generatedPackage, assistedFactoryClassName)
             .addType(
                 TypeSpec.interfaceBuilder(assistedFactoryClassName)
-                    .addSuperinterface(ClassName.bestGuess(assistedNodeFactoryFqName.asString()).parameterizedBy(nodeClassName))
+                    .addSuperinterface(ClassName.bestGuess(fqNamesFor(ksClass).assistedNodeFactory.asString()).parameterizedBy(nodeClassName))
                     .addAnnotation(AnnotationSpec.builder(Origin::class).addMember("%T::class", nodeClassName).build())
                     .addAnnotation(AssistedFactory::class)
                     .addFunction(
@@ -165,9 +167,30 @@ class ContributesNodeProcessor(
         )
     }
 
+    private data class NodeFqNames(
+        val assistedNodeFactory: FqName,
+        val nodeKey: FqName,
+    )
+
+    /**
+     * Nodes extending the Navigation 3 based Node (`libraries.architecture.nav3.Node`) get their factory bound in the nav3 map,
+     * the other ones (Appyx nodes) in the Appyx one.
+     */
+    private fun fqNamesFor(ksClass: KSClassDeclaration): NodeFqNames {
+        val isNav3Node = ksClass.getAllSuperTypes().any { it.declaration.qualifiedName?.asString() == nav3NodeFqName.asString() }
+        return if (isNav3Node) {
+            NodeFqNames(assistedNodeFactory = nav3AssistedNodeFactoryFqName, nodeKey = nav3NodeKeyFqName)
+        } else {
+            NodeFqNames(assistedNodeFactory = assistedNodeFactoryFqName, nodeKey = nodeKeyFqName)
+        }
+    }
+
     companion object {
         private const val CLASS_PLACEHOLDER = "%T::class"
         private val assistedNodeFactoryFqName = FqName("io.element.android.libraries.architecture.AssistedNodeFactory")
         private val nodeKeyFqName = FqName("io.element.android.libraries.architecture.NodeKey")
+        private val nav3NodeFqName = FqName("io.element.android.libraries.architecture.nav3.Node")
+        private val nav3AssistedNodeFactoryFqName = FqName("io.element.android.libraries.architecture.nav3.AssistedNodeFactory")
+        private val nav3NodeKeyFqName = FqName("io.element.android.libraries.architecture.nav3.NodeKey")
     }
 }

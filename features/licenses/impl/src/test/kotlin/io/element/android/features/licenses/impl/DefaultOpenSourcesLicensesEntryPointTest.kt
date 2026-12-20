@@ -10,9 +10,14 @@ package io.element.android.features.licenses.impl
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.bumble.appyx.core.modality.BuildContext
+import com.bumble.appyx.core.node.EmptyNodeView
+import com.bumble.appyx.core.node.Node
 import com.bumble.appyx.testing.junit4.util.MainDispatcherRule
 import com.google.common.truth.Truth.assertThat
-import io.element.android.tests.testutils.node.TestParentNode
+import io.element.android.libraries.architecture.nav3.AppyxHostNode
+import io.element.android.libraries.architecture.nav3.AssistedNodeFactory
+import io.element.android.libraries.architecture.nav3.NodeFactoriesBindings
+import io.element.android.libraries.di.DependencyInjectionGraphOwner
 import org.junit.Rule
 import org.junit.Test
 
@@ -26,13 +31,13 @@ class DefaultOpenSourcesLicensesEntryPointTest {
     @Test
     fun `test node builder`() {
         val entryPoint = DefaultOpenSourcesLicensesEntryPoint()
-        val parentNode = TestParentNode.create { buildContext, plugins ->
-            DependenciesFlowNode(
-                buildContext = buildContext,
-                plugins = plugins,
-            )
+        val parentNode = object : Node(BuildContext.root(null), plugins = emptyList(), view = EmptyNodeView), DependencyInjectionGraphOwner {
+            override val graph = NodeFactoriesBindings {
+                mapOf(DependenciesFlowNode::class to AssistedNodeFactory { buildContext, plugins -> DependenciesFlowNode(buildContext, plugins) })
+            }
         }
         val result = entryPoint.createNode(parentNode, BuildContext.root(null))
-        assertThat(result).isInstanceOf(DependenciesFlowNode::class.java)
+        assertThat(result).isInstanceOf(AppyxHostNode::class.java)
+        assertThat((result as AppyxHostNode).hostedNode).isInstanceOf(DependenciesFlowNode::class.java)
     }
 }

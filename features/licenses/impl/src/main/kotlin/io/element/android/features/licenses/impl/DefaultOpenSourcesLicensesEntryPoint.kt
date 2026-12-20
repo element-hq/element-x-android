@@ -13,11 +13,11 @@ import com.bumble.appyx.core.node.Node
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import io.element.android.features.licenses.api.OpenSourceLicensesEntryPoint
-import io.element.android.libraries.architecture.createNode
+import io.element.android.libraries.architecture.nav3.createHostedNode
 
 @ContributesBinding(AppScope::class)
 class DefaultOpenSourcesLicensesEntryPoint : OpenSourceLicensesEntryPoint {
     override fun createNode(parentNode: Node, buildContext: BuildContext): Node {
-        return parentNode.createNode<DependenciesFlowNode>(buildContext)
+        return parentNode.createHostedNode<DependenciesFlowNode>(buildContext)
     }
 }

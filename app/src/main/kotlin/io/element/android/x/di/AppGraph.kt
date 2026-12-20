@@ -18,9 +18,10 @@ import io.element.android.libraries.architecture.NodeFactoriesBindings
 import io.element.android.libraries.di.annotations.ApplicationContext
 import io.element.android.libraries.workmanager.api.di.MetroWorkerFactory
 import kotlin.reflect.KClass
+import io.element.android.libraries.architecture.nav3.NodeFactoriesBindings as Nav3NodeFactoriesBindings
 
 @DependencyGraph(AppScope::class)
-interface AppGraph : NodeFactoriesBindings {
+interface AppGraph : NodeFactoriesBindings, Nav3NodeFactoriesBindings {
     val sessionGraphFactory: SessionGraph.Factory
 
     @Multibinds

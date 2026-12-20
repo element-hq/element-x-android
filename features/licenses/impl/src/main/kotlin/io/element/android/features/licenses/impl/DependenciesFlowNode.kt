@@ -11,11 +11,6 @@ package io.element.android.features.licenses.impl
 import android.os.Parcelable
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.bumble.appyx.core.modality.BuildContext
-import com.bumble.appyx.core.node.Node
-import com.bumble.appyx.core.plugin.Plugin
-import com.bumble.appyx.navmodel.backstack.BackStack
-import com.bumble.appyx.navmodel.backstack.operation.push
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
@@ -23,9 +18,11 @@ import io.element.android.annotations.ContributesNode
 import io.element.android.features.licenses.impl.details.DependenciesDetailsNode
 import io.element.android.features.licenses.impl.list.DependencyLicensesListNode
 import io.element.android.features.licenses.impl.model.DependencyLicenseItem
-import io.element.android.libraries.architecture.BackstackView
-import io.element.android.libraries.architecture.BaseFlowNode
-import io.element.android.libraries.architecture.createNode
+import io.element.android.libraries.architecture.nav3.BaseFlowNode
+import io.element.android.libraries.architecture.nav3.BuildContext
+import io.element.android.libraries.architecture.nav3.Node
+import io.element.android.libraries.architecture.nav3.Plugin
+import io.element.android.libraries.architecture.nav3.createNode
 import kotlinx.parcelize.Parcelize
 
 @ContributesNode(AppScope::class)
@@ -34,10 +31,7 @@ class DependenciesFlowNode(
     @Assisted buildContext: BuildContext,
     @Assisted plugins: List<Plugin>,
 ) : BaseFlowNode<DependenciesFlowNode.NavTarget>(
-    backstack = BackStack(
-        initialElement = NavTarget.LicensesList,
-        savedStateMap = buildContext.savedStateMap,
-    ),
+    initialElement = NavTarget.LicensesList,
     buildContext = buildContext,
     plugins = plugins,
 ) {
