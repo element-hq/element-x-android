@@ -31,6 +31,7 @@
   </plurals>
   <string name="a11y_gallery_scanning">"Galeria, skanowanie %1$d"</string>
   <string name="a11y_gallery_video">"Galeria, wideo %1$d"</string>
+  <string name="a11y_go_to_original_message">"Przejdź do odpowiedzi na wiadomość"</string>
   <string name="a11y_hide_password">"Ukryj hasło"</string>
   <string name="a11y_inactive">"Nieaktywny"</string>
   <string name="a11y_info">"Informacje"</string>
@@ -38,6 +39,7 @@
   <string name="a11y_jump_to_bottom">"Przejdź na dół"</string>
   <string name="a11y_jump_to_unread">"Skocz do nieprzeczytanych"</string>
   <string name="a11y_jump_to_unread_messages">"Skocz do pierwszej nieprzeczytanej wiadomości"</string>
+  <string name="a11y_link">"Link"</string>
   <string name="a11y_move_the_map_to_my_location">"Przesuń mapę do mojej lokalizacji"</string>
   <string name="a11y_notifications_mentions_only">"Tylko wzmianki"</string>
   <string name="a11y_notifications_muted">"Wyciszone"</string>
@@ -46,12 +48,14 @@
   <string name="a11y_notifications_ongoing_call">"Rozmowa w toku"</string>
   <string name="a11y_page_n">"Strona %1$d"</string>
   <string name="a11y_pause">"Wstrzymaj"</string>
+  <string name="a11y_paused">"Wstrzymano"</string>
   <string name="a11y_paused_voice_message">"Wiadomość głosowa, czas trwania: %1$s, aktualna pozycja: %2$s"</string>
   <string name="a11y_photo_preview">"Podgląd zdjęcia"</string>
   <string name="a11y_pin_field">"Pole PIN"</string>
   <string name="a11y_pinned_location">"Przypięta lokalizacja"</string>
   <string name="a11y_play">"Odtwórz"</string>
   <string name="a11y_playback_speed">"Prędkość odtwarzania"</string>
+  <string name="a11y_playing">"Odtwarzanie"</string>
   <string name="a11y_poll">"Ankieta"</string>
   <string name="a11y_poll_end">"Zakończona ankieta"</string>
   <string name="a11y_position">"Pozycja: %1$s"</string>
@@ -84,6 +88,7 @@
   <string name="a11y_status">"Status"</string>
   <string name="a11y_thread_in_room">"Wątek w %1$s"</string>
   <string name="a11y_threads_in_room">"Wątki w %1$s"</string>
+  <string name="a11y_timeline_jumped_to_bottom">"Przewinięto do najnowszej wiadomości"</string>
   <string name="a11y_tombstoned_room">"Pokój nagrobkowy"</string>
   <string name="a11y_user_avatar">"Awatar użytkownika"</string>
   <string name="a11y_user_menu">"Menu użytkownika"</string>
@@ -246,6 +251,7 @@
   <string name="common_call_you_declined">"Odrzuciłeś połączenie"</string>
   <string name="common_chat_backup">"Backup czatu"</string>
   <string name="common_chats">"Czaty"</string>
+  <string name="common_choose_account">"Wybierz konto"</string>
   <string name="common_code_block">"Blok kodu"</string>
   <string name="common_copied_to_clipboard">"Skopiowano do schowka"</string>
   <string name="common_copyright">"Prawa autorskie"</string>
@@ -285,6 +291,7 @@ Powód: %1$s."</string>
   <string name="common_file_deleted">"Plik usunięty"</string>
   <string name="common_file_saved">"Plik zapisany"</string>
   <string name="common_file_saved_on_disk_android">"Plik zapisany do folderu Pobrane"</string>
+  <string name="common_forever">"Na zawsze"</string>
   <string name="common_forward_message">"Przekaż wiadomość"</string>
   <string name="common_forward_to">"Przekaż do"</string>
   <string name="common_frequently_used">"Często używane"</string>
@@ -309,6 +316,7 @@ Powód: %1$s."</string>
   <string name="common_leaving_room">"Opuszczanie pokoju"</string>
   <string name="common_leaving_space">"Opuszczam przestrzeń"</string>
   <string name="common_line_copied_to_clipboard">"Wiersz skopiowany do schowka"</string>
+  <string name="common_link">"Link"</string>
   <string name="common_link_copied_to_clipboard">"Link został skopiowany do schowka"</string>
   <string name="common_link_new_device">"Powiąż nowe urządzenie"</string>
   <string name="common_live_location">"Lokalizacja na żywo"</string>
@@ -500,6 +508,7 @@ Powód: %1$s."</string>
   <string name="error_some_messages_have_not_been_sent">"Niektóre wiadomości nie zostały wysłane"</string>
   <string name="error_unknown">"Przepraszamy, wystąpił błąd"</string>
   <string name="login_initial_device_name_android">"%1$s Android"</string>
+  <string name="screen_bug_report_a11y_remove_screenshot">"Usuń zrzut ekranu"</string>
   <string name="screen_bug_report_a11y_screenshot">"Zrzut ekranu"</string>
   <string name="screen_media_picker_error_failed_selection">"Nie udało się wybrać multimediów. Spróbuj ponownie."</string>
   <string name="screen_reset_identity_confirmation_subtitle">"Zostaniesz przeniesiony na swoje konto %1$s, aby zresetować tożsamość. Wrócisz do aplikacji po zakończeniu."</string>

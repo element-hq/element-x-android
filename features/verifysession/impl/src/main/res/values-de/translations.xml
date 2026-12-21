@@ -12,7 +12,7 @@
   <string name="screen_session_verification_compare_emojis_subtitle">"Bestätige, dass die folgenden Emojis mit denen auf deinem anderen Gerät übereinstimmen."</string>
   <string name="screen_session_verification_compare_emojis_title">"Emojis vergleichen"</string>
   <string name="screen_session_verification_compare_emojis_user_subtitle">"Bestätige, dass die folgenden Emojis mit denen auf dem Gerät des anderen Nutzers übereinstimmen."</string>
-  <string name="screen_session_verification_compare_numbers_subtitle">"Bestätige, dass die folgenden Zahlen mit denen in deiner anderen Sitzung übereinstimmen."</string>
+  <string name="screen_session_verification_compare_numbers_subtitle">"Bestätige, dass die folgenden Zahlen mit denen auf deinem anderen Gerät übereinstimmen."</string>
   <string name="screen_session_verification_compare_numbers_title">"Vergleiche die Zahlen"</string>
   <string name="screen_session_verification_complete_subtitle">"Jetzt kannst du verschlüsselte Nachrichten sicher auf deinem anderen Gerät schreiben und lesen."</string>
   <string name="screen_session_verification_complete_user_subtitle">"Jetzt kannst du beim Senden oder Empfangen von Nachrichten der digitalen Identität dieses Nutzers vertrauen."</string>

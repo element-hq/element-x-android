@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="rich_text_editor_a11y_add_attachment">"Lisää liite"</string>
+  <string name="rich_text_editor_a11y_add_emoji">"Lisää emoji"</string>
   <string name="rich_text_editor_bullet_list">"Numeroimaton luettelo päälle/pois"</string>
   <string name="rich_text_editor_close_formatting_options">"Peruuta ja sulje muotoiluasetukset"</string>
   <string name="rich_text_editor_code_block">"Koodilohko päälle/pois"</string>
@@ -27,6 +28,7 @@
   <string name="rich_text_editor_quote">"Lainaus päälle/pois"</string>
   <string name="rich_text_editor_remove_link">"Poista linkki"</string>
   <string name="rich_text_editor_unindent">"Poista sisennys"</string>
+  <string name="rich_text_editor_url_placeholder">"Linkki"</string>
   <string name="screen_media_upload_preview_caption_warning">"Kuvatekstit eivät välttämättä näy ihmisille, jotka käyttävät vanhempia sovelluksia."</string>
   <string name="screen_room_voice_message_tooltip">"Pidä pohjassa nauhoittaaksesi"</string>
 </resources>

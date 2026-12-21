@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="a11y_active">"نشط"</string>
   <string name="a11y_add_avatar">"أضف صورة رمزية"</string>
   <string name="a11y_add_reaction">"أضف تفاعل: %1$s"</string>
   <string name="a11y_address">"العنوان"</string>
@@ -37,11 +38,13 @@
   <string name="a11y_gallery_scanning">"معرض، جاري مسح %1$d"</string>
   <string name="a11y_gallery_video">"معرض الصور، فيديو %1$d"</string>
   <string name="a11y_hide_password">"أخفِ كلمة السر"</string>
+  <string name="a11y_inactive">"غير نشط"</string>
   <string name="a11y_info">"معلومات"</string>
   <string name="a11y_join_call">"انضم للمكالمة"</string>
   <string name="a11y_jump_to_bottom">"الانتقال للأسفل"</string>
   <string name="a11y_jump_to_unread">"الانتقال إلى الرسائل غير المقروءة"</string>
   <string name="a11y_jump_to_unread_messages">"الانتقال إلى أول رسالة غير مقروءة"</string>
+  <string name="a11y_link">"رابط"</string>
   <string name="a11y_move_the_map_to_my_location">"انقل الخريطة إلى موقعي"</string>
   <string name="a11y_notifications_mentions_only">"الإشارات فقط"</string>
   <string name="a11y_notifications_muted">"مكتوم"</string>
@@ -50,12 +53,15 @@
   <string name="a11y_notifications_ongoing_call">"مكالمة جارية"</string>
   <string name="a11y_page_n">"الصفحة %1$d"</string>
   <string name="a11y_pause">"إيقاف مؤقت"</string>
+  <string name="a11y_paused">"متوقف مؤقتًا"</string>
   <string name="a11y_paused_voice_message">"الرسالة الصوتية، المدة: %1$s ، الموضع الحالي: %2$s"</string>
   <string name="a11y_photo_preview">"معاينة الصورة"</string>
   <string name="a11y_pin_field">"حقل الرمز السري (PIN)  "</string>
   <string name="a11y_pinned_location">"موقع محدد"</string>
   <string name="a11y_play">"تشغيل"</string>
   <string name="a11y_playback_speed">"سرعة التشغيل"</string>
+  <string name="a11y_playing">"تشغيل"</string>
+  <string name="a11y_poll">"استطلاع"</string>
   <string name="a11y_poll_end">"استفتاء منتهٍ"</string>
   <string name="a11y_position">"الموضع: %1$s"</string>
   <string name="a11y_qr_code">"رمز QR"</string>
@@ -76,6 +82,7 @@
   <string name="a11y_remove_reaction_with">"أزِل التفاعل بـ %1$s"</string>
   <string name="a11y_room_avatar">"الصورة الرمزية للغرفة"</string>
   <string name="a11y_send_files">"إرسال ملفات"</string>
+  <string name="a11y_send_sticker">"إرسال ملصق: %1$s"</string>
   <string name="a11y_sender_location">"موقع المرسل"</string>
   <string name="a11y_sent_by_sender_at_date">"أرسلها %1$s في %2$s"</string>
   <string name="a11y_session_verification_time_limited_action_required">"إجراء مقيد زمنياً، لديك دقيقة واحدة للتحقق "</string>
@@ -84,6 +91,8 @@
   <string name="a11y_start_call">"بدء مكالمة"</string>
   <string name="a11y_start_video_call">"بدء مكالمة فيديو"</string>
   <string name="a11y_start_voice_call">"بدء مكالمة صوتية"</string>
+  <string name="a11y_state_collapsed">"مطوي"</string>
+  <string name="a11y_state_expanded">"موسع"</string>
   <string name="a11y_status">"حالة"</string>
   <string name="a11y_thread_in_room">"سلسلة في %1$s"</string>
   <string name="a11y_threads_in_room">"سلاسل في %1$s"</string>
@@ -107,6 +116,7 @@
   <string name="action_choose_file">"اختيار ملف"</string>
   <string name="action_choose_photo">"اختيار صورة"</string>
   <string name="action_clear">"مسح"</string>
+  <string name="action_clear_all">"مسح الكل"</string>
   <string name="action_close">"إغلاق"</string>
   <string name="action_confirm">"تأكيد"</string>
   <string name="action_confirm_password">"تأكيد كلمة المرور"</string>
@@ -116,6 +126,7 @@
   <string name="action_copy_link">"نسخ الرابط"</string>
   <string name="action_copy_link_to_message">"نسخ رابط الرسالة"</string>
   <string name="action_copy_text">"انسخ النص"</string>
+  <string name="action_copy_to_clipboard">"نسخ إلى الحافظة"</string>
   <string name="action_create">"إنشاء"</string>
   <string name="action_create_room">"إنشاء غرفة"</string>
   <string name="action_create_space">"إنشاء مساحة"</string>
@@ -144,6 +155,7 @@
   <string name="action_go_back">"ارجع"</string>
   <string name="action_go_to_roles_and_permissions">"الانتقال إلى الأدوار والصلاحيات"</string>
   <string name="action_go_to_settings">"اذهب إلى الإعدادات"</string>
+  <string name="action_got_it">"فهمت"</string>
   <string name="action_ignore">"تجاهل"</string>
   <string name="action_invite">"دعوة "</string>
   <string name="action_invite_friends">"دعوة أشخاص"</string>
@@ -211,6 +223,7 @@
   <string name="action_tap_for_options">"اضغط لعرض الخيارات"</string>
   <string name="action_translate">"ترجمة"</string>
   <string name="action_try_again">"حاول مرة أخرى"</string>
+  <string name="action_undo">"تراجع"</string>
   <string name="action_unpin">"إلغاء التثبيت"</string>
   <string name="action_video_call">"مكالمة فيديو"</string>
   <string name="action_view">"عرض"</string>
@@ -221,6 +234,7 @@
   <string name="action_yes_try_again">"نعم، حاول مرة أخرى"</string>
   <string name="common_about">"حول التطبيق"</string>
   <string name="common_acceptable_use_policy">"سياسة الاستخدام المقبول"</string>
+  <string name="common_account_settings">"إعدادات الحساب"</string>
   <string name="common_add_another_account">"إضافة حساب آخر"</string>
   <string name="common_adding_caption">"جارٍ إضافة تعليق توضيحي"</string>
   <string name="common_advanced_settings">"إعدادات متقدمة"</string>
@@ -228,6 +242,7 @@
   <string name="common_analytics">"التحليلات"</string>
   <string name="common_android_shortcuts_remove_reason_left_room">"قمتَ بمغادرة المجموعة"</string>
   <string name="common_android_shortcuts_remove_reason_session_logged_out">"تم تسجيل خروجك من الجلسة"</string>
+  <string name="common_app_settings">"إعدادات التطبيق"</string>
   <string name="common_appearance">"المظهر"</string>
   <string name="common_audio">"الصوت"</string>
   <string name="common_beta">"تجريبي"</string>
@@ -237,6 +252,9 @@
   <string name="common_call_started">"بدأت المكالمة"</string>
   <string name="common_call_you_declined">"رفضت مكالمة"</string>
   <string name="common_chat_backup">"النسخ الاحتياطي للدردشة"</string>
+  <string name="common_chats">"الدردشات"</string>
+  <string name="common_choose_account">"اختيار حساب"</string>
+  <string name="common_code_block">"كتلة برمجية"</string>
   <string name="common_copied_to_clipboard">"تم النسخ إلى الحافظة"</string>
   <string name="common_copyright">"حقوق الملكية"</string>
   <string name="common_creating_room">"يتم إنشاء الغرفة…"</string>
@@ -275,7 +293,9 @@
   <string name="common_file_deleted">"تمت إزالة الملف"</string>
   <string name="common_file_saved">"تم حفظ الملف"</string>
   <string name="common_file_saved_on_disk_android">"تم حفظ الملف في التنزيلات"</string>
+  <string name="common_forever">"للأبد"</string>
   <string name="common_forward_message">"إعادة توجيه الرسالة"</string>
+  <string name="common_forward_to">"إلى الأمام"</string>
   <string name="common_frequently_used">"المستخدمة بكثرة"</string>
   <string name="common_gallery">"المعرض"</string>
   <plurals name="common_gallery_reply_attachments">
@@ -296,6 +316,7 @@
   </plurals>
   <string name="common_gif">"GIF"</string>
   <string name="common_group_call_in_progress">"مكالمة جماعية جارية"</string>
+  <string name="common_header_rooms">"الغرف"</string>
   <string name="common_image">"صورة"</string>
   <string name="common_in_reply_to">"ردٌّ على %1$s"</string>
   <string name="common_install_apk_android">"تثبيت ملف الـAPK"</string>
@@ -303,12 +324,14 @@
   <string name="common_leaving_room">"تتم مغادرة المجموعة"</string>
   <string name="common_leaving_space">"جارٍ مغادرة المساحة"</string>
   <string name="common_line_copied_to_clipboard">"تم نسخ السطر إلى الحافظة"</string>
+  <string name="common_link">"رابط"</string>
   <string name="common_link_copied_to_clipboard">"تم نسخ الرابط إلى الحافظة"</string>
   <string name="common_link_new_device">"ربط جهاز جديد"</string>
   <string name="common_live_location">"الموقع المباشر"</string>
   <string name="common_live_location_ended">"انتهت مشاركة الموقع المباشر"</string>
   <string name="common_loading">"جارٍ التحميل…"</string>
   <string name="common_loading_more">"جارٍ تحميل المزيد…"</string>
+  <string name="common_location_sharing">"مشاركة المكان"</string>
   <plurals name="common_many_members">
     <item quantity="zero">"%d آخرون"</item>
     <item quantity="one">"%d آخر"</item>
@@ -352,6 +375,7 @@
   <string name="common_please_wait">"يرجى الانتظار…"</string>
   <string name="common_poll_end_confirmation">"أمتأكد من رغبتك بإنهاء الاستفتاء؟"</string>
   <string name="common_poll_summary">"استفتاء: %1$s"</string>
+  <string name="common_poll_summary_prefix">"استطلاع"</string>
   <string name="common_poll_total_votes">"مجموع الأصوات: %1$s"</string>
   <string name="common_poll_undisclosed_text">"ستظهر النتائج في حين انتهاء الاستفتاء"</string>
   <plurals name="common_poll_votes_count">
@@ -430,6 +454,7 @@
   <string name="common_shared_live_location">"تمت مشاركة الموقع المباشر"</string>
   <string name="common_shared_location">"الموقع المشارَك"</string>
   <string name="common_shared_space">"مساحة مشتركة"</string>
+  <string name="common_signed_in">"تم تسجيل الدخول"</string>
   <string name="common_signing_out">"جارٍ إزالة الجهاز"</string>
   <string name="common_something_went_wrong">"حدث خطأ ما"</string>
   <string name="common_something_went_wrong_message">"واجهنا مشكلة. يرجى المحاولة مرة أخرى."</string>

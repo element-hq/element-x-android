@@ -44,6 +44,13 @@ Haluatko varmasti jatkaa?"</string>
     <item quantity="other">"%1$d astetta"</item>
   </plurals>
   <string name="screen_image_edition_title">"Muokkaa kuvaa"</string>
+  <string name="screen_media_upload_preview_a11y_draw">"Piirrä"</string>
+  <string name="screen_media_upload_preview_a11y_markup_blur">"Sumenna"</string>
+  <string name="screen_media_upload_preview_a11y_markup_color">"Valitse väri"</string>
+  <string name="screen_media_upload_preview_a11y_markup_open">"Piirrä kuvaan"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_regular">"Tavallinen kynä"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thick">"Paksu kynä"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thin">"Ohut kynä"</string>
   <string name="screen_media_upload_preview_caption_warning">"Kuvatekstit eivät välttämättä näy ihmisille, jotka käyttävät vanhempia sovelluksia."</string>
   <string name="screen_media_upload_preview_change_video_quality_prompt">"Napauta muuttaaksesi videon lähetyslaatua"</string>
   <string name="screen_media_upload_preview_error_could_not_be_uploaded">"Tiedostoa ei voitu lähettää."</string>
@@ -80,6 +87,7 @@ Haluatko varmasti jatkaa?"</string>
   <string name="screen_room_attachment_source_files">"Liite"</string>
   <string name="screen_room_attachment_source_gallery">"Kuva- ja videokirjasto"</string>
   <string name="screen_room_attachment_source_location">"Jaa sijainti"</string>
+  <string name="screen_room_attachment_source_poll">"Kysely"</string>
   <string name="screen_room_attachment_text_formatting">"Tekstin muotoilu"</string>
   <string name="screen_room_confirm_removal_reason_label">"Syy (valinnainen)"</string>
   <string name="screen_room_confirm_removal_reason_placeholder">"Kirjoita syy…"</string>
@@ -155,6 +163,10 @@ Haluatko varmasti jatkaa?"</string>
   <string name="screen_timeline_item_menu_send_failure_changed_identity">"Viestiä ei lähetetty, koska käyttäjän %1$s vahvistettu digitaalinen identiteetti nollattiin."</string>
   <string name="screen_timeline_item_menu_send_failure_unsigned_device">"Viestiä ei lähetetty, koska %1$s ei ole vahvistanut kaikkia laitteitaan."</string>
   <string name="screen_timeline_item_menu_send_failure_you_unsigned_device">"Viestiä ei lähetetty, koska et ole vahvistanut yhtä tai useampaa laitettasi."</string>
+  <string name="screen_timeline_sample_answer">"Se johtuu siitä, että söin yhden 🍪"</string>
+  <string name="screen_timeline_sample_question">"Leivoin tusinan keksejä, mutta täällä on vain 11 👀"</string>
+  <string name="screen_timeline_sample_recipient">"Salla"</string>
+  <string name="screen_timeline_sample_sender">"Roope"</string>
   <string name="timeline_decryption_failure_historical_event_no_key_backup">"Viestihistoria ei ole saatavilla tällä laitteella"</string>
   <string name="timeline_decryption_failure_historical_event_unverified_device">"Sinun on vahvistettava tämä laite, jotta pääset käsiksi viestihistoriaan."</string>
   <string name="timeline_decryption_failure_historical_event_user_not_joined">"Sinulla ei ole oikeutta lukea tätä viestiä"</string>

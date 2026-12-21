@@ -4,9 +4,9 @@
   <string name="a11y_add_avatar">"Bild hinzufügen"</string>
   <string name="a11y_add_reaction">"Reaktion hinzufügen: %1$s"</string>
   <string name="a11y_address">"Adresse"</string>
-  <string name="a11y_avatar">"Avatar"</string>
+  <string name="a11y_avatar">"Bild"</string>
   <string name="a11y_clear_search_field">"Suchfeld leeren"</string>
-  <string name="a11y_collapse_message_text_field">"Nachrichtentextfeld minimieren"</string>
+  <string name="a11y_collapse_message_text_field">"Nachrichtentextfeld verkleinern"</string>
   <string name="a11y_create_poll_votes_allowed_decrease">"Stimmen pro Person verringern"</string>
   <string name="a11y_create_poll_votes_allowed_increase">"Stimmen pro Person erhöhen"</string>
   <string name="a11y_custom_emoji">"Benutzerdefiniertes Emoji"</string>
@@ -29,6 +29,7 @@
   </plurals>
   <string name="a11y_gallery_scanning">"Galerie, scanne %1$d"</string>
   <string name="a11y_gallery_video">"Galerie, Video %1$d"</string>
+  <string name="a11y_go_to_original_message">"Zur beantworteten Nachricht springen"</string>
   <string name="a11y_hide_password">"Passwort ausblenden"</string>
   <string name="a11y_inactive">"Inaktiv"</string>
   <string name="a11y_info">"Info"</string>
@@ -44,12 +45,14 @@
   <string name="a11y_notifications_ongoing_call">"Laufender Anruf"</string>
   <string name="a11y_page_n">"Seite %1$d"</string>
   <string name="a11y_pause">"Pausieren"</string>
+  <string name="a11y_paused">"Pausiert"</string>
   <string name="a11y_paused_voice_message">"Sprachnachricht, Dauer:%1$s, aktuelle Position: %2$s"</string>
   <string name="a11y_photo_preview">"Fotovorschau"</string>
   <string name="a11y_pin_field">"PIN-Feld"</string>
   <string name="a11y_pinned_location">"Fixierter Standort"</string>
   <string name="a11y_play">"Abspielen"</string>
   <string name="a11y_playback_speed">"Wiedergabegeschwindigkeit"</string>
+  <string name="a11y_playing">"Wird abgespielt"</string>
   <string name="a11y_poll">"Umfrage"</string>
   <string name="a11y_poll_end">"Umfrage beendet"</string>
   <string name="a11y_position">"Position: %1$s"</string>
@@ -83,7 +86,7 @@
   <string name="a11y_threads_in_room">"Threads in %1$s"</string>
   <string name="a11y_timeline_jumped_to_bottom">"Zur neuesten Nachricht gesprungen"</string>
   <string name="a11y_tombstoned_room">"Stillgelegter Chat"</string>
-  <string name="a11y_user_avatar">"Nutzer-Avatar"</string>
+  <string name="a11y_user_avatar">"Profilbild"</string>
   <string name="a11y_user_menu">"Nutzer-Menü"</string>
   <string name="a11y_video_preview">"Videovorschau"</string>
   <string name="a11y_view_avatar">"Bild ansehen"</string>
@@ -243,6 +246,7 @@
   <string name="common_call_you_declined">"Du hast einen Anruf abgelehnt"</string>
   <string name="common_chat_backup">"Chat-Backup"</string>
   <string name="common_chats">"Chats"</string>
+  <string name="common_choose_account">"Konto auswählen"</string>
   <string name="common_code_block">"Codeblock"</string>
   <string name="common_copied_to_clipboard">"In die Zwischenablage kopiert"</string>
   <string name="common_copyright">"Copyright"</string>
@@ -334,7 +338,7 @@ Grund: %1$s."</string>
   <string name="common_no_results">"Keine Ergebnisse"</string>
   <string name="common_no_results_for">"Es gibt keine Ergebnisse für „%1$s“. Versuche es mit einem anderen Suchbegriff."</string>
   <string name="common_no_room_name">"Kein Chat-Name"</string>
-  <string name="common_no_space_name">"Kein Space Name"</string>
+  <string name="common_no_space_name">"Kein Space-Name"</string>
   <string name="common_not_encrypted">"Nicht verschlüsselt"</string>
   <string name="common_offline">"Offline"</string>
   <string name="common_on_a_call">"In einem Anruf"</string>
@@ -445,7 +449,7 @@ Grund: %1$s."</string>
   <string name="common_unlock">"Entsperren"</string>
   <string name="common_unmute">"Stummschaltung aufheben"</string>
   <string name="common_unsupported_call">"Anruf nicht unterstützt"</string>
-  <string name="common_unsupported_event">"Nicht unterstütztes Ereignis"</string>
+  <string name="common_unsupported_event">"Nicht unterstütztes Event"</string>
   <string name="common_user_started_a_call">"%1$s hat einen Anruf gestartet"</string>
   <string name="common_username">"Nutzername"</string>
   <string name="common_verification_cancelled">"Verifizierung abgebrochen"</string>
@@ -466,7 +470,7 @@ Grund: %1$s."</string>
   <string name="common_waiting">"Warten …"</string>
   <string name="common_waiting_for_decryption_key">"Warte auf diese Nachricht"</string>
   <string name="common_waiting_live_location">"Warten auf Live-Standort …"</string>
-  <string name="common_world_readable_history">"Jeder kann den Nachrichtenverlauf sehen"</string>
+  <string name="common_world_readable_history">"Alle können den Nachrichtenverlauf sehen"</string>
   <string name="common_you">"Du"</string>
   <string name="common_your_account">"Dein Konto"</string>
   <string name="content_scanner_unsafe_message">"Vorschau und Download wurden deaktiviert."</string>
@@ -489,6 +493,7 @@ Grund: %1$s."</string>
   <string name="error_some_messages_have_not_been_sent">"Einige Nachrichten wurden nicht gesendet"</string>
   <string name="error_unknown">"Entschuldigung, es ist ein Fehler aufgetreten"</string>
   <string name="login_initial_device_name_android">"%1$s Android"</string>
+  <string name="screen_bug_report_a11y_remove_screenshot">"Bildschirmfoto entfernen"</string>
   <string name="screen_bug_report_a11y_screenshot">"Bildschirmfoto"</string>
   <string name="screen_media_picker_error_failed_selection">"Medienauswahl fehlgeschlagen, bitte versuche es erneut."</string>
   <string name="screen_reset_identity_confirmation_subtitle">"Du wirst gleich zu deinem Konto bei %1$s weitergeleitet, um deine digitale Identität zurückzusetzen. Danach kehrst du zur App zurück."</string>

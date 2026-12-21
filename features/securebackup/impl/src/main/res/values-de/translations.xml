@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="screen_chat_backup_key_backup_action_disable">"Schlüsselspeicher löschen"</string>
   <string name="screen_chat_backup_key_backup_action_enable">"Backup aktivieren"</string>
-  <string name="screen_chat_backup_key_backup_description">"Dadurch kannst du deinen Chatverlauf auf allen neuen Geräten einsehen. Er ist außerdem für die Sicherung von Chats und deiner digitalen Identität erforderlich. %1$s."</string>
+  <string name="screen_chat_backup_key_backup_description">"Dadurch kannst du deinen Chatverlauf auf allen neuen Geräten einsehen. Das ist außerdem nötig, um Chats und deine digitale Identität zu sichern. %1$s."</string>
   <string name="screen_chat_backup_key_backup_title">"Schlüsselspeicher"</string>
   <string name="screen_chat_backup_key_storage_disabled_error">"Der Schlüsselspeicher muss aktiviert sein, damit deine Chats gesichert werden können."</string>
   <string name="screen_chat_backup_key_storage_toggle_description">"Schlüssel von diesem Gerät hochladen"</string>
@@ -88,7 +88,7 @@
   <string name="screen_recovery_key_setup_description">"Dein Schlüsselspeicher wird durch einen Wiederherstellungsschlüssel geschützt. Wenn du nach der Einrichtung einen neuen Wiederherstellungsschlüssel benötigst, kannst du durch Auswahl von „Wiederherstellungsschlüssel ändern“ einen neuen erzeugen."</string>
   <string name="screen_recovery_key_setup_generate_key">"Wiederherstellungsschlüssel erstellen"</string>
   <string name="screen_recovery_key_setup_generate_key_description">"Teile das mit niemandem!"</string>
-  <string name="screen_recovery_key_setup_success">"Einrichtung der Wiederherstellung erfolgreich"</string>
+  <string name="screen_recovery_key_setup_success">"Wiederherstellungsschlüssel erfolgreich eingerichtet"</string>
   <string name="screen_recovery_key_setup_title">"Wiederherstellungsschlüssel erstellen"</string>
   <string name="screen_recovery_key_success_title">"Dein neuer Wiederherstellungsschlüssel ist jetzt aktiv"</string>
   <string name="screen_reset_encryption_confirmation_alert_action">"Ja, zurücksetzen"</string>

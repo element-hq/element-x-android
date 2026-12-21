@@ -8,7 +8,7 @@
   <string name="screen_join_room_cancel_knock_alert_description">"Willst du wirklich deine Anfrage zum Beitritt zu diesem Chat abbrechen?"</string>
   <string name="screen_join_room_cancel_knock_alert_title">"Beitrittsanfrage abbrechen"</string>
   <string name="screen_join_room_decline_and_block_alert_confirmation">"Ja, ablehnen &amp; blockieren"</string>
-  <string name="screen_join_room_decline_and_block_alert_message">"Bist du sicher, dass du die Einladung zu diesem Chat ablehnen möchtest? Dadurch wird auch jede weitere Kontaktaufnahme oder Chat Einladung von %1$s blockiert."</string>
+  <string name="screen_join_room_decline_and_block_alert_message">"Bist du sicher, dass du die Einladung zu diesem Chat ablehnen möchtest? Dadurch wird auch jede weitere Kontaktaufnahme oder Chateinladung von %1$s blockiert."</string>
   <string name="screen_join_room_decline_and_block_alert_title">"Einladung ablehnen &amp; Nutzer blockieren"</string>
   <string name="screen_join_room_decline_and_block_button_title">"Ablehnen und blockieren"</string>
   <string name="screen_join_room_fail_message">"Beitritt fehlgeschlagen"</string>
@@ -27,7 +27,7 @@
   <string name="screen_join_room_loading_alert_title">"Wir konnten diese Chat-Vorschau nicht anzeigen"</string>
   <string name="screen_join_room_space_not_supported_description">"%1$s unterstützt noch keine Spaces. Du kannst auf Spaces im Web zugreifen."</string>
   <string name="screen_join_room_space_not_supported_title">"Spaces werden noch nicht unterstützt"</string>
-  <string name="screen_join_room_subtitle_knock">"Tippe auf die Schaltfläche unten – eine Chat-Administration wird benachrichtigt. Nach der Freigabe kannst du der Unterhaltung beitreten.	"</string>
+  <string name="screen_join_room_subtitle_knock">"Tippe auf die Schaltfläche unten, um eine Person mit Administrationsrechten zu benachrichtigen. Nach der Freigabe kannst du dem Chat beitreten."</string>
   <string name="screen_join_room_subtitle_no_preview">"Du musst Mitglied in diesem Chat sein, um den Nachrichtenverlauf zu sehen."</string>
   <string name="screen_join_room_title_knock">"Willst du diesem Chat beitreten?"</string>
   <string name="screen_join_room_title_no_preview">"Vorschau nicht verfügbar"</string>

@@ -27,6 +27,7 @@
   </plurals>
   <string name="a11y_gallery_scanning">"媒体组，正在扫描第 %1$d 个"</string>
   <string name="a11y_gallery_video">"媒体组，第 %1$d 个视频"</string>
+  <string name="a11y_go_to_original_message">"转到原始消息"</string>
   <string name="a11y_hide_password">"隐藏密码"</string>
   <string name="a11y_inactive">"不活跃"</string>
   <string name="a11y_info">"信息"</string>
@@ -43,12 +44,14 @@
   <string name="a11y_notifications_ongoing_call">"正在进行的通话"</string>
   <string name="a11y_page_n">"第 %1$d 页"</string>
   <string name="a11y_pause">"暂停"</string>
+  <string name="a11y_paused">"已暂停"</string>
   <string name="a11y_paused_voice_message">"语音消息，时长：%1$s，当前位置：%2$s"</string>
   <string name="a11y_photo_preview">"照片预览"</string>
   <string name="a11y_pin_field">"PIN 字段"</string>
   <string name="a11y_pinned_location">"已钉住的位置"</string>
   <string name="a11y_play">"播放"</string>
   <string name="a11y_playback_speed">"播放速度"</string>
+  <string name="a11y_playing">"正在播放"</string>
   <string name="a11y_poll">"投票"</string>
   <string name="a11y_poll_end">"投票已结束"</string>
   <string name="a11y_position">"位置：%1$s"</string>
@@ -240,6 +243,7 @@
   <string name="common_call_you_declined">"你已拒接来电"</string>
   <string name="common_chat_backup">"聊天记录备份"</string>
   <string name="common_chats">"聊天"</string>
+  <string name="common_choose_account">"选择账户"</string>
   <string name="common_code_block">"代码块"</string>
   <string name="common_copied_to_clipboard">"已复制到剪贴板"</string>
   <string name="common_copyright">"版权"</string>
@@ -279,6 +283,7 @@
   <string name="common_file_deleted">"文件已删除"</string>
   <string name="common_file_saved">"文件已保存"</string>
   <string name="common_file_saved_on_disk_android">"文件已保存到“下载”"</string>
+  <string name="common_forever">"永远"</string>
   <string name="common_forward_message">"转发消息"</string>
   <string name="common_forward_to">"转发到"</string>
   <string name="common_frequently_used">"常用"</string>
@@ -477,8 +482,14 @@
   <string name="error_some_messages_have_not_been_sent">"某些消息尚未发送"</string>
   <string name="error_unknown">"抱歉，发生了错误"</string>
   <string name="login_initial_device_name_android">"%1$s Android"</string>
+  <string name="screen_bug_report_a11y_remove_screenshot">"移除截图"</string>
   <string name="screen_bug_report_a11y_screenshot">"屏幕截图"</string>
   <string name="screen_media_picker_error_failed_selection">"选择媒体失败，请重试。"</string>
+  <string name="screen_multi_account_limit_subtitle">"要添加另一个账户，首先需要删除至少一个现有账户。"</string>
+  <string name="screen_multi_account_limit_subtitle_disabled">"要添加另一个账户，首先需要删除当前账户。"</string>
+  <plurals name="screen_multi_account_limit_title">
+    <item quantity="other">"此设备上最多只能激活 %1$d 个账户"</item>
+  </plurals>
   <string name="screen_reset_identity_confirmation_subtitle">"你即将被重定向到你在 %1$s 上的账户以重置数字身份。之后将被带回 app。"</string>
   <string name="screen_reset_identity_confirmation_title">"无法确认？请转到你的账户重置数字身份。"</string>
   <string name="screen_room_change_role_administrators_or_owners_title">"编辑管理员或所有者"</string>
