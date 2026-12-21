@@ -39,6 +39,21 @@ class DefaultAttachmentImageEditorTest {
     }
 
     @Test
+    fun `the markup surface is sampled down to the cap, not up to it`() {
+        // 4000 used to decode whole, at ~48MB; it now lands at 2000.
+        assertThat(markupSampleSize(4000)).isEqualTo(2)
+        assertThat(markupSampleSize(4095)).isEqualTo(2)
+        assertThat(markupSampleSize(8192)).isEqualTo(4)
+    }
+
+    @Test
+    fun `an image already under the markup cap is decoded whole`() {
+        assertThat(markupSampleSize(2048)).isEqualTo(1)
+        assertThat(markupSampleSize(1024)).isEqualTo(1)
+        assertThat(markupSampleSize(0)).isEqualTo(1)
+    }
+
+    @Test
     fun `unreadable bounds fall back to a full decode`() {
         assertThat(exportSampleSize(width = -1, height = -1, sendAsFile = false)).isEqualTo(1)
     }

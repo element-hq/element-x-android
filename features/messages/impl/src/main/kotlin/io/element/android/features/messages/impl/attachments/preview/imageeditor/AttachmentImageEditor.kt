@@ -36,6 +36,7 @@ import io.element.android.libraries.mediaviewer.api.local.LocalMedia
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import android.graphics.Canvas as AndroidCanvas
 
@@ -141,18 +142,29 @@ class DefaultAttachmentImageEditor(
         localMedia: LocalMedia,
         edits: AttachmentImageEdits,
     ): ImageBitmap? = withContext(dispatchers.io) {
-        runCatchingExceptions {
-            val normalizedBitmap = decodeNormalized(localMedia) ?: return@runCatchingExceptions null
+        decodingOrNull {
+            val normalizedBitmap = decodeNormalized(localMedia) ?: return@decodingOrNull null
             val framedBitmap = normalizedBitmap.transformedAndCropped(edits)
             if (framedBitmap !== normalizedBitmap) {
                 normalizedBitmap.recycle()
             }
             framedBitmap.asImageBitmap()
-        }.getOrNull()
+        }
     }
 
     override suspend fun renderOriginal(localMedia: LocalMedia): ImageBitmap? = withContext(dispatchers.io) {
-        runCatchingExceptions { decodeNormalized(localMedia)?.asImageBitmap() }.getOrNull()
+        decodingOrNull { decodeNormalized(localMedia)?.asImageBitmap() }
+    }
+
+    private inline fun decodingOrNull(decode: () -> ImageBitmap?): ImageBitmap? {
+        return try {
+            decode()
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (error: Throwable) {
+            Timber.w(error, "Could not decode the image.")
+            null
+        }
     }
 
     /** Decoded small enough to be a drawing surface, with exif orientation already applied. */
@@ -164,11 +176,7 @@ class DefaultAttachmentImageEditor(
         val longestSide = maxOf(bounds.outWidth, bounds.outHeight)
         if (longestSide <= 0) return null
 
-        var sampleSize = 1
-        while (longestSide / (sampleSize * 2) >= MARKUP_SURFACE_MAX_PX) {
-            sampleSize *= 2
-        }
-        val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+        val options = BitmapFactory.Options().apply { inSampleSize = markupSampleSize(longestSide) }
         val decodedBitmap = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
             BitmapFactory.decodeStream(input, null, options)
         } ?: return null
@@ -240,6 +248,16 @@ class DefaultAttachmentImageEditor(
             Result.failure(error)
         }
     }
+}
+
+/** Halves until the decode fits [MARKUP_SURFACE_MAX_PX]; the old rule stopped one step short of it. */
+internal fun markupSampleSize(longestSide: Int): Int {
+    if (longestSide <= 0) return 1
+    var sampleSize = 1
+    while (longestSide / sampleSize > MARKUP_SURFACE_MAX_PX) {
+        sampleSize *= 2
+    }
+    return sampleSize
 }
 
 internal fun exportSampleSize(width: Int, height: Int, sendAsFile: Boolean): Int {
