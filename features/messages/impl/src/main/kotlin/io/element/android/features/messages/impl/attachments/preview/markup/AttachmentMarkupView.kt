@@ -72,7 +72,9 @@ internal fun AttachmentMarkupView(
     var colorFraction by remember { mutableFloatStateOf(state.initialColorFraction) }
     val penColor = markupColorAt(colorFraction)
 
-    LaunchedEffect(selectedBrushIndex, penColor) {
+    // Keyed on the state too: reopening swaps in a new one, and it starts on MarkupDefaults.Tool
+    // — black — until this has run against it.
+    LaunchedEffect(markupState, selectedBrushIndex, penColor) {
         val brush = MarkupBrushes[selectedBrushIndex]
         markupState.tool = brush.toolWith(penColor)
         markupState.brushWidth = brush.widthDp.dp
