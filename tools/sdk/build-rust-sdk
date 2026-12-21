@@ -28,8 +28,8 @@ set -u
 buildLocal=0
 rustSdkPath="../matrix-rust-sdk/"
 kotlinComponentsPath="../matrix-rust-components-kotlin"
-rustSdkUrl="https://github.com/matrix-org/matrix-rust-sdk.git"
-rustSdkBranch="main"
+rustSdkUrl="https://github.com/element-hq/matrix-rust-sdk-tachyon.git"
+rustSdkBranch="matthew/tachyon"
 buildApp=1
 
 default_arch="$(uname -m)-linux-android"
