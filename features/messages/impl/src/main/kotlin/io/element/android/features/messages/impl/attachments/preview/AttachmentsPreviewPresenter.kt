@@ -28,9 +28,7 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.element.android.features.messages.impl.attachments.Attachment
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditor
-import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditorState
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEdits
-import io.element.android.features.messages.impl.attachments.preview.markup.AttachmentMarkupState
 import io.element.android.features.messages.impl.attachments.preview.markup.StrokeGeometry
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorPresenter
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorState
@@ -46,7 +44,6 @@ import io.element.android.libraries.core.coroutine.firstInstanceOf
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.core.mimetype.MimeTypes.isMimeTypeVideo
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
-import io.element.android.libraries.markup.MarkupState
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.permalink.MentionLinkBuilder
 import io.element.android.libraries.matrix.api.timeline.Timeline
@@ -54,7 +51,6 @@ import io.element.android.libraries.mediaupload.api.MediaOptimizationConfig
 import io.element.android.libraries.mediaupload.api.MediaOptimizationConfigProvider
 import io.element.android.libraries.mediaupload.api.MediaSenderFactory
 import io.element.android.libraries.mediaupload.api.MediaUploadInfo
-import io.element.android.libraries.mediaviewer.api.local.LocalMedia
 import io.element.android.libraries.preferences.api.store.VideoCompressionPreset
 import io.element.android.libraries.textcomposer.model.TextEditorState
 import io.element.android.libraries.textcomposer.model.rememberMarkdownTextEditorState
@@ -112,13 +108,13 @@ class AttachmentsPreviewPresenter(
             mutableStateOf<SendActionState>(SendActionState.Idle)
         }
         var canEditImage by remember { mutableStateOf(false) }
-        var editorSession by remember { mutableStateOf<EditorSession?>(null) }
         // What the preview last reported as on screen, so an editor can hand over without a flicker.
         var displayedUri by remember { mutableStateOf<Uri?>(null) }
         // Outlives a markup session, so the picker resumes where it was left.
         var markupColorFraction by remember { mutableFloatStateOf(DEFAULT_MARKUP_COLOR_FRACTION) }
         var isApplyingImageEdits by remember { mutableStateOf(false) }
         var displayImageEditError by remember { mutableStateOf(false) }
+        val editor = remember { EditorSessionHolder() }
         var editedTempFiles by remember { mutableStateOf<Map<Int, File>>(emptyMap()) }
 
         val markdownTextEditorState = rememberMarkdownTextEditorState(initialText = null, initialFocus = false)
@@ -179,20 +175,23 @@ class AttachmentsPreviewPresenter(
 
         LaunchedEffect(
             mediaOptimizationSelectorStates,
-            editorSession,
+            editor.session,
             isApplyingImageEdits,
             editedAttachments,
         ) {
-            if (mediaOptimizationSelectorStates.any { it.displayMediaSelectorViews == true } ||
-                editorSession != null ||
-                isApplyingImageEdits
-            ) {
-                // If any of the media optimization selectors are displayed, we don't want to pre-process the media yet
-                return@LaunchedEffect
-            }
             // Once a send has been requested, re-preparing would move the state off Uploading and
             // pull the files out from under it on the way out.
             if (ongoingSendAttachmentJob.value?.isActive == true || sendActionState.value.isSendStarted()) {
+                return@LaunchedEffect
+            }
+            if (editor.session != null || isApplyingImageEdits) {
+                // An editor is about to replace this media, so stop preparing what it will change.
+                preprocessMediaJob?.cancel()
+                preprocessMediaJob = null
+                return@LaunchedEffect
+            }
+            if (mediaOptimizationSelectorStates.any { it.displayMediaSelectorViews == true }) {
+                // If any of the media optimization selectors are displayed, we don't want to pre-process the media yet
                 return@LaunchedEffect
             }
             // If the media optimization selector is not displayed, we can pre-process the media
@@ -257,10 +256,8 @@ class AttachmentsPreviewPresenter(
             }
         }
 
-        fun applyEdits(edits: AttachmentImageEdits) {
-            // The export is asynchronous; the edits belong to the attachment that was open, not to
-            // whichever one the pager happens to be showing when it lands.
-            val index = currentIndex
+        // [index] is the attachment the editor was opened on, not whichever one the pager now shows.
+        fun applyEdits(index: Int, edits: AttachmentImageEdits) {
             val originalAttachment = attachments.getOrNull(index) as? Attachment.Media ?: return
             val original = originalAttachment.localMedia
             if (!edits.hasChanges) {
@@ -269,15 +266,13 @@ class AttachmentsPreviewPresenter(
                 attachmentsAndEdits = attachmentsAndEdits.toMutableList().also {
                     it[index] = AttachmentAndEdits(originalAttachment, edits)
                 }.toImmutableList()
-                editorSession = null
+                editor.close()
                 resetPreparedMedia(sendActionState)
                 return
             }
             isApplyingImageEdits = true
             displayImageEditError = false
             coroutineScope.launch {
-                // Export at the resolution the pre-processor is going to produce anyway, which is
-                // the full one when it will not resize this attachment at all.
                 val config = getAutoPreprocessMediaOptimizationConfig(
                     mediaAttachment = originalAttachment,
                     mediaOptimizationSelectorState = mediaOptimizationSelectorStates[index],
@@ -302,7 +297,7 @@ class AttachmentsPreviewPresenter(
                         withTimeoutOrNull(MEDIA_HANDOVER_TIMEOUT) {
                             snapshotFlow { displayedUri }.first { it == editedMedia.localMedia.uri }
                         }
-                        editorSession = null
+                        editor.close()
                         resetPreparedMedia(sendActionState)
                     },
                     onFailure = {
@@ -315,23 +310,24 @@ class AttachmentsPreviewPresenter(
             }
         }
 
-        /** [build] returns null to stay shut, which leaves the pre-processing it would have replaced running. */
-        fun openEditor(build: suspend (LocalMedia, AttachmentImageEdits) -> EditorSession?) {
-            val media = (attachments.getOrNull(currentIndex) as? Attachment.Media)?.localMedia ?: return
+        // Preparing the media is not this function's business: the effect above owns that.
+        fun openEditor(kind: EditorKind) {
+            val index = currentIndex
+            val media = (attachments.getOrNull(index) as? Attachment.Media)?.localMedia ?: return
             if (!canEditImage && !media.info.canEditImage()) return
+            if (sendActionState.value.isSendStarted()) return
+            val edits = attachmentsAndEdits[index].edits
+            val colorFraction = markupColorFraction
             coroutineScope.launch {
-                val session = build(media, attachmentsAndEdits[currentIndex].edits) ?: return@launch
-                // Only now is a screen certain to open, so the preview's work can be dropped.
-                preprocessMediaJob?.cancel()
-                preprocessMediaJob = null
-                resetPreparedMedia(sendActionState)
-                editorSession = session
+                // Built whole, so the screen never changes shape once it is up.
+                val session = attachmentImageEditor.editorSessionFor(kind, index, media, edits, colorFraction)
+                if (session == null) {
+                    Timber.w("Could not open the %s editor: the image could not be decoded", kind)
+                    displayImageEditError = true
+                    return@launch
+                }
+                editor.open(session)
             }
-        }
-
-        fun editCrop(transform: (AttachmentImageEdits) -> AttachmentImageEdits) {
-            val crop = editorSession as? EditorSession.Crop ?: return
-            editorSession = EditorSession.Crop(crop.state.copy(edits = transform(crop.state.edits)))
         }
 
         fun handleEvent(event: AttachmentsPreviewEvent) {
@@ -417,65 +413,27 @@ class AttachmentsPreviewPresenter(
                         SendActionState.Idle
                     }
                 }
-                AttachmentsPreviewEvent.OpenImageEditor -> openEditor { media, edits ->
-                    EditorSession.Crop(
-                        AttachmentImageEditorState(
-                            localMedia = media,
-                            edits = edits,
-                            imageSize = attachmentImageEditor.normalizedSize(media),
-                            // Only pay for a decode when there is ink to draw over the photo.
-                            image = if (edits.strokes.isEmpty()) null else attachmentImageEditor.renderOriginal(media),
-                            previewDebug = false,
-                        )
-                    )
-                }
-                AttachmentsPreviewEvent.CloseImageEditor -> {
-                    editorSession = null
-                }
-                is AttachmentsPreviewEvent.UpdateImageCropRect -> editCrop { it.copy(cropRect = event.cropRect) }
-                AttachmentsPreviewEvent.RotateImageToTheLeft -> editCrop { it.rotateAntiClockwise() }
-                AttachmentsPreviewEvent.FlipImageHorizontally -> editCrop { it.flipHorizontally() }
-                AttachmentsPreviewEvent.FlipImageVertically -> editCrop { it.flipVertically() }
-                AttachmentsPreviewEvent.ResetImageEdits -> editCrop { it.resetTransforms() }
+                AttachmentsPreviewEvent.OpenImageEditor -> openEditor(EditorKind.Crop)
+                AttachmentsPreviewEvent.CloseImageEditor -> editor.close()
+                is AttachmentsPreviewEvent.UpdateImageCropRect -> editor.editCrop { it.copy(cropRect = event.cropRect) }
+                AttachmentsPreviewEvent.RotateImageToTheLeft -> editor.editCrop { it.rotateAntiClockwise() }
+                AttachmentsPreviewEvent.FlipImageHorizontally -> editor.editCrop { it.flipHorizontally() }
+                AttachmentsPreviewEvent.FlipImageVertically -> editor.editCrop { it.flipVertically() }
+                AttachmentsPreviewEvent.ResetImageEdits -> editor.editCrop { it.resetTransforms() }
                 AttachmentsPreviewEvent.ApplyImageEdits -> {
-                    val crop = editorSession as? EditorSession.Crop ?: return
-                    applyEdits(crop.state.edits)
+                    val crop = editor.session as? EditorSession.Crop ?: return
+                    applyEdits(crop.index, crop.state.edits)
                 }
-                AttachmentsPreviewEvent.OpenMarkup -> openEditor { media, edits ->
-                    val size = attachmentImageEditor.normalizedSize(media)
-                    if (size == null) {
-                        Timber.w("Markup: could not read the image size, not opening")
-                        return@openEditor null
-                    }
-                    // Deliberately not the exported file: that one has the strokes burned in, and
-                    // drawing them again on top would leave undo and clear with nothing to remove.
-                    val image = attachmentImageEditor.renderForMarkup(media, edits)
-                    if (image == null) {
-                        Timber.w("Markup: could not decode the image, not opening")
-                        return@openEditor null
-                    }
-                    val restored = StrokeGeometry.of(edits, size).toDisplay(edits.strokes)
-                    EditorSession.Markup(
-                        state = AttachmentMarkupState(
-                            image = image,
-                            markupState = MarkupState(initialStrokes = restored, initialIsDrawing = false),
-                            initialStrokes = restored,
-                            initialColorFraction = markupColorFraction,
-                        ),
-                        sourceSize = size,
-                    )
-                }
+                AttachmentsPreviewEvent.OpenMarkup -> openEditor(EditorKind.Markup)
                 is AttachmentsPreviewEvent.SetMarkupColor -> {
                     markupColorFraction = event.fraction
                 }
-                AttachmentsPreviewEvent.CloseMarkup -> {
-                    editorSession = null
-                }
+                AttachmentsPreviewEvent.CloseMarkup -> editor.close()
                 AttachmentsPreviewEvent.ApplyMarkup -> {
-                    val markup = editorSession as? EditorSession.Markup ?: return
-                    val edits = attachmentsAndEdits[currentIndex].edits
+                    val markup = editor.session as? EditorSession.Markup ?: return
+                    val edits = attachmentsAndEdits[markup.index].edits
                     val stored = StrokeGeometry.of(edits, markup.sourceSize).toOriginal(markup.state.markupState.strokes)
-                    applyEdits(edits.copy(strokes = stored.toImmutableList()))
+                    applyEdits(markup.index, edits.copy(strokes = stored.toImmutableList()))
                 }
                 AttachmentsPreviewEvent.ClearImageEditError -> {
                     displayImageEditError = false
@@ -491,7 +449,7 @@ class AttachmentsPreviewPresenter(
 
         return AttachmentsPreviewState(
             attachments = editedAttachments,
-            editorSession = editorSession,
+            editorSession = editor.session,
             canEditImage = canEditImage,
             isApplyingImageEdits = isApplyingImageEdits,
             displayImageEditError = displayImageEditError,

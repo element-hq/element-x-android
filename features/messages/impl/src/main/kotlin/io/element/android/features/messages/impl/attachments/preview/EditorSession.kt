@@ -12,11 +12,19 @@ import androidx.compose.ui.unit.IntSize
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditorState
 import io.element.android.features.messages.impl.attachments.preview.markup.AttachmentMarkupState
 
+enum class EditorKind { Crop, Markup }
+
 @Immutable
 sealed interface EditorSession {
-    data class Crop(val state: AttachmentImageEditorState) : EditorSession
+    val index: Int
+
+    data class Crop(
+        override val index: Int,
+        val state: AttachmentImageEditorState,
+    ) : EditorSession
 
     data class Markup(
+        override val index: Int,
         val state: AttachmentMarkupState,
         /** Captured when the session opened: `✓` maps the strokes back through this same size. */
         val sourceSize: IntSize,

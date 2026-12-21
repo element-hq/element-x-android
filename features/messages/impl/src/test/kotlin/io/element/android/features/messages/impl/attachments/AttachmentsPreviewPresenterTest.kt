@@ -830,15 +830,15 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             skipItems(1)
             val initialState = awaitItem()
             initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
-            val editorState = awaitItem()
+            val editorState = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
             assertThat(editorState.imageEditorState).isNotNull()
 
             editorState.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft)
-            val rotatedState = awaitItem()
+            val rotatedState = consumeItemsUntilPredicate { it.imageEditorState?.edits?.rotationQuarterTurns == 3 }.last()
             assertThat(rotatedState.imageEditorState?.edits?.rotationQuarterTurns).isEqualTo(3)
 
             rotatedState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
-            assertThat(awaitItem().isApplyingImageEdits).isTrue()
+            assertThat(consumeItemsUntilPredicate { it.isApplyingImageEdits }.last().isApplyingImageEdits).isTrue()
             // The view reports the edited file on screen; the editor only closes once it has.
             rotatedState.eventSink(AttachmentsPreviewEvent.MediaDisplayed(editedUri))
 
@@ -856,9 +856,9 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             skipItems(1)
             val initialState = awaitItem()
             initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
-            val editorState = awaitItem()
+            val editorState = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
             editorState.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft)
-            val rotatedState = awaitItem()
+            val rotatedState = consumeItemsUntilPredicate { it.imageEditorState?.edits?.hasChanges == true }.last()
 
             rotatedState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
             // No MediaDisplayed ever arrives: a load that fails must not strand the user in the editor.
@@ -897,13 +897,15 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             val editorState = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
 
             editorState.eventSink(AttachmentsPreviewEvent.UpdateImageCropRect(cropRect))
-            val croppedState = awaitItem()
+            val croppedState = consumeItemsUntilPredicate { it.imageEditorState?.edits?.cropRect == cropRect }.last()
             croppedState.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft)
-            val rotatedState = awaitItem()
+            val rotatedState = consumeItemsUntilPredicate { it.imageEditorState?.edits?.rotationQuarterTurns == 3 }.last()
             rotatedState.eventSink(AttachmentsPreviewEvent.FlipImageHorizontally)
-            val flippedHorizontallyState = awaitItem()
+            val flippedHorizontallyState = consumeItemsUntilPredicate {
+                it.imageEditorState?.edits?.isFlippedHorizontally == true
+            }.last()
             flippedHorizontallyState.eventSink(AttachmentsPreviewEvent.FlipImageVertically)
-            val flippedState = awaitItem()
+            val flippedState = consumeItemsUntilPredicate { it.imageEditorState?.edits?.isFlippedVertically == true }.last()
             flippedState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
 
             val appliedState = consumeItemsUntilPredicate { !it.isApplyingImageEdits && it.imageEditorState == null }.last()
@@ -929,6 +931,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             assertThat(reopenedEditor.edits.rotationDegrees).isEqualTo(270)
             assertThat(reopenedEditor.edits.isFlippedHorizontally).isTrue()
             assertThat(reopenedEditor.edits.isFlippedVertically).isTrue()
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
@@ -942,12 +945,15 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             val editorState = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
 
             editorState.eventSink(AttachmentsPreviewEvent.FlipImageHorizontally)
-            val flippedHorizontallyState = awaitItem()
+            val flippedHorizontallyState = consumeItemsUntilPredicate {
+                it.imageEditorState?.edits?.isFlippedHorizontally == true
+            }.last()
             assertThat(flippedHorizontallyState.imageEditorState?.edits?.isFlippedHorizontally).isTrue()
 
             flippedHorizontallyState.eventSink(AttachmentsPreviewEvent.FlipImageVertically)
-            val flippedState = awaitItem()
+            val flippedState = consumeItemsUntilPredicate { it.imageEditorState?.edits?.isFlippedVertically == true }.last()
             assertThat(flippedState.imageEditorState?.edits?.isFlippedVertically).isTrue()
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
@@ -1004,15 +1010,14 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             skipItems(1)
             val initialState = awaitItem()
             initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
-            val editorState = awaitItem()
+            val editorState = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
             editorState.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft)
-            val rotatedState = awaitItem()
+            val rotatedState = consumeItemsUntilPredicate { it.imageEditorState?.edits?.hasChanges == true }.last()
 
             rotatedState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
-            assertThat(awaitItem().isApplyingImageEdits).isTrue()
-
-            val appliedState = awaitItem()
-            assertThat((appliedState.attachments.first() as Attachment.Media).sendAsFile).isTrue()
+            val applied = consumeItemsUntilPredicate { it.imageEditorState == null && !it.isApplyingImageEdits }
+            assertThat(applied.any { it.isApplyingImageEdits }).isTrue()
+            assertThat((applied.last().attachments.first() as Attachment.Media).sendAsFile).isTrue()
         }
     }
 
@@ -1032,11 +1037,11 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             skipItems(1)
             val initialState = awaitItem()
             initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
-            val editorState = awaitItem()
+            val editorState = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
 
             editorState.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
 
-            val appliedState = awaitItem()
+            val appliedState = consumeItemsUntilPredicate { it.imageEditorState == null }.last()
             assertThat(appliedState.imageEditorState).isNull()
             assertThat((appliedState.attachments.first() as Attachment.Media).sendAsFile).isTrue()
         }
@@ -1122,6 +1127,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
             val editorState = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
             assertThat(editorState.imageEditorState).isNotNull()
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
@@ -1156,6 +1162,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
             val editorState = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
             assertThat(editorState.imageEditorState).isNotNull()
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
@@ -1351,7 +1358,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
     }
 
     @Test
-    fun `present - markup stays shut when the image cannot be decoded`() = runTest {
+    fun `present - markup does not open and reports an error when the image cannot be decoded`() = runTest {
         val presenter = createAttachmentsPreviewPresenter(
             attachmentImageEditor = FakeAttachmentImageEditor(
                 renderForMarkupResult = { null },
@@ -1366,7 +1373,9 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             initialState.eventSink(AttachmentsPreviewEvent.OpenMarkup)
             advanceUntilIdle()
 
-            assertThat(awaitLastSequentialItem().markupState).isNull()
+            val failed = awaitLastSequentialItem()
+            assertThat(failed.markupState).isNull()
+            assertThat(failed.displayImageEditError).isTrue()
         }
     }
 
@@ -1404,12 +1413,65 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
 
             initialState.eventSink(AttachmentsPreviewEvent.OpenMarkup)
 
-            val markupOpen = awaitItem()
+            val markupOpen = consumeItemsUntilPredicate { it.markupState != null }.last()
             assertThat(markupOpen.markupState).isNotNull()
             assertThat(markupOpen.markupState?.markupState?.strokes).isEmpty()
 
             markupOpen.eventSink(AttachmentsPreviewEvent.CloseMarkup)
             assertThat(awaitItem().markupState).isNull()
+        }
+    }
+
+    @Test
+    fun `present - edits land on the attachment the editor was opened on, not the one swiped to`() = runTest {
+        val editedUri = Uri.parse("file:///tmp/edited-first.jpeg")
+        val secondUri = Uri.parse("file:///tmp/second.jpeg")
+        val openGate = CompletableDeferred<Unit>()
+        val presenter = createAttachmentsPreviewPresenter(
+            attachments = listOf(
+                Attachment.Media(aLocalMedia(uri = Uri.parse("file:///tmp/first.jpeg"))),
+                Attachment.Media(aLocalMedia(uri = secondUri)),
+            ),
+            attachmentImageEditor = FakeAttachmentImageEditor(
+                normalizedSizeResult = {
+                    openGate.await()
+                    IntSize(4000, 3000)
+                },
+                result = {
+                    Result.success(
+                        EditedLocalMedia(
+                            localMedia = aLocalMedia(uri = editedUri),
+                            file = File("/tmp/edited-first.jpeg"),
+                        )
+                    )
+                },
+            ),
+        )
+
+        presenter.test {
+            val initialState = consumeItemsUntilPredicate { it.canEditImage }.last()
+            initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
+            // The size is still being read, so the pager can still move on underneath.
+            initialState.eventSink(AttachmentsPreviewEvent.SetCurrentCarouselIndex(1))
+            val swiped = consumeItemsUntilPredicate { it.currentIndex == 1 }.last()
+            assertThat(swiped.editorSession).isNull()
+
+            openGate.complete(Unit)
+            val editorOpen = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
+            // It opened on the attachment that was showing when it was tapped, not the one now.
+            assertThat(editorOpen.editorSession?.index).isEqualTo(0)
+            editorOpen.eventSink(
+                AttachmentsPreviewEvent.UpdateImageCropRect(
+                    NormalizedCropRect(left = 0f, top = 0f, right = 0.5f, bottom = 0.5f)
+                )
+            )
+            val cropped = consumeItemsUntilPredicate { it.imageEditorState?.edits?.hasChanges == true }.last()
+            cropped.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
+
+            val applied = consumeItemsUntilPredicate { it.editorSession == null && it.isApplyingImageEdits.not() }.last()
+            assertThat((applied.attachments[0] as Attachment.Media).localMedia.uri).isEqualTo(editedUri)
+            assertThat((applied.attachments[1] as Attachment.Media).localMedia.uri).isEqualTo(secondUri)
+            cancelAndIgnoreRemainingEvents()
         }
     }
 
@@ -1440,9 +1502,13 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             val initialState = consumeItemsUntilPredicate { it.canEditImage }.last()
             initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
             val editorOpen = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
-            editorOpen.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft)
-            val rotated = consumeItemsUntilPredicate { it.imageEditorState?.edits?.hasChanges == true }.last()
-            rotated.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
+            editorOpen.eventSink(
+                AttachmentsPreviewEvent.UpdateImageCropRect(
+                    NormalizedCropRect(left = 0f, top = 0f, right = 0.5f, bottom = 0.5f)
+                )
+            )
+            val cropped = consumeItemsUntilPredicate { it.imageEditorState?.edits?.hasChanges == true }.last()
+            cropped.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
 
             consumeItemsUntilPredicate { compressFlags.isNotEmpty() }
             assertThat(compressFlags).containsExactly(false)
@@ -1473,7 +1539,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
             val initialState = awaitItem()
             initialState.eventSink(AttachmentsPreviewEvent.OpenMarkup)
 
-            val markupOpen = awaitItem()
+            val markupOpen = consumeItemsUntilPredicate { it.markupState != null }.last()
             markupOpen.markupState!!.markupState.commitForTest(
                 MarkupStroke(
                     points = listOf(Offset(0.1f, 0.1f), Offset(0.2f, 0.2f)),
@@ -1525,8 +1591,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
                 )
             )
             firstVisit.eventSink(AttachmentsPreviewEvent.ApplyMarkup)
-            skipItems(1)
-            val afterFirst = awaitItem()
+            val afterFirst = consumeItemsUntilPredicate { it.markupState == null && !it.isApplyingImageEdits }.last()
             assertThat(exportedEdits.single().strokes).hasSize(1)
 
             // Second visit: the stroke comes back, and clearing it is a change worth committing.
@@ -1552,8 +1617,8 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
 
     private class FakeAttachmentImageEditor(
         private val canEditResult: Boolean = true,
-        private val normalizedSizeResult: () -> IntSize? = { IntSize(4000, 3000) },
-        private val renderForMarkupResult: () -> ImageBitmap? = { A_MARKUP_IMAGE },
+        private val normalizedSizeResult: suspend () -> IntSize? = { IntSize(4000, 3000) },
+        private val renderForMarkupResult: suspend () -> ImageBitmap? = { A_MARKUP_IMAGE },
         private val onExport: (edits: AttachmentImageEdits, compressImages: Boolean) -> Unit = { _, _ -> },
         private val result: (into: TempDirectory) -> Result<EditedLocalMedia>,
     ) : AttachmentImageEditor {

@@ -44,7 +44,7 @@ open class AttachmentsPreviewStatePreviewParam : PreviewParameterProvider<Attach
             anAttachmentsPreviewState(sendActionState = SendActionState.Sending.Uploading(listOf(aMediaUploadInfo()))),
             anAttachmentsPreviewState(sendActionState = SendActionState.Failure(RuntimeException("error"), listOf(aMediaUploadInfo()))),
             anAttachmentsPreviewState(
-                editorSession = EditorSession.Crop(anAttachmentImageEditorState()),
+                editorSession = EditorSession.Crop(index = 0, state = anAttachmentImageEditorState()),
             ),
             anAttachmentsPreviewState(displayFileTooLargeError = true),
             anAttachmentsPreviewState(
