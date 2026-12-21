@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.createBitmap
 import androidx.exifinterface.media.ExifInterface
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -313,7 +314,7 @@ internal fun Bitmap.exportedWith(edits: AttachmentImageEdits): Bitmap {
     val originY = if (swapsAxes) (height - width) / 2f else 0f
     matrix.postTranslate(-originX - crop.left, -originY - crop.top)
 
-    val output = Bitmap.createBitmap(crop.width(), crop.height(), Bitmap.Config.ARGB_8888)
+    val output = createBitmap(crop.width(), crop.height())
     AndroidCanvas(output).drawBitmap(this, matrix, Paint(Paint.FILTER_BITMAP_FLAG))
 
     if (edits.strokes.isNotEmpty()) {
