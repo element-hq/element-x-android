@@ -46,7 +46,8 @@ private const val MARKUP_SURFACE_MAX_PX = 2048
 /**
  * Longest side the export decodes at when the media will be compressed anyway. Both stages sample
  * by powers of two from the same source and this never drops below what the pre-processor targets,
- * so the uploaded image comes out the same size it would have without the cap.
+ * so the uploaded image comes out the same size it would have without the cap. Only applies when
+ * the attachment is actually compressed: see [exportSampleSize].
  */
 private const val COMPRESSED_EXPORT_MAX_PX = 2560
 
@@ -74,13 +75,13 @@ interface AttachmentImageEditor {
      *
      * @param localMedia the image to export.
      * @param edits the crop, rotation, flips and strokes to apply.
-     * @param sendAsFile keeps the exact original resolution; everything else is capped, as the pre-processor would have done anyway.
+     * @param compressImages whether the pre-processor will resize this attachment; when it will not, neither does the export.
      * @param into the directory the exported image is written to; the caller owns its lifetime.
      */
     suspend fun exportEdits(
         localMedia: LocalMedia,
         edits: AttachmentImageEdits,
-        sendAsFile: Boolean,
+        compressImages: Boolean,
         into: TempDirectory,
     ): Result<EditedLocalMedia>
 }
@@ -196,7 +197,7 @@ class DefaultAttachmentImageEditor(
     override suspend fun exportEdits(
         localMedia: LocalMedia,
         edits: AttachmentImageEdits,
-        sendAsFile: Boolean,
+        compressImages: Boolean,
         into: TempDirectory,
     ): Result<EditedLocalMedia> = withContext(dispatchers.io) {
         // runCatchingExceptions leaves Errors alone by design; one failed bitmap allocation is worth the exception.
@@ -213,7 +214,7 @@ class DefaultAttachmentImageEditor(
                     BitmapFactory.decodeStream(input, null, bounds)
                 }
                 val options = BitmapFactory.Options().apply {
-                    inSampleSize = exportSampleSize(bounds.outWidth, bounds.outHeight, sendAsFile)
+                    inSampleSize = exportSampleSize(bounds.outWidth, bounds.outHeight, compressImages)
                 }
                 val decodedBitmap = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
                     BitmapFactory.decodeStream(input, null, options)
@@ -260,10 +261,12 @@ internal fun markupSampleSize(longestSide: Int): Int {
     return sampleSize
 }
 
-internal fun exportSampleSize(width: Int, height: Int, sendAsFile: Boolean): Int {
+internal fun exportSampleSize(width: Int, height: Int, compressImages: Boolean): Int {
     if (width <= 0 || height <= 0) return 1
+    // Nothing downstream will resize this one, so neither does the export.
+    if (!compressImages) return 1
     var sampleSize = 1
-    while (!sendAsFile && maxOf(width, height) / (sampleSize * 2) >= COMPRESSED_EXPORT_MAX_PX) {
+    while (maxOf(width, height) / (sampleSize * 2) >= COMPRESSED_EXPORT_MAX_PX) {
         sampleSize *= 2
     }
     return sampleSize

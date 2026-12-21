@@ -276,11 +276,17 @@ class AttachmentsPreviewPresenter(
             isApplyingImageEdits = true
             displayImageEditError = false
             coroutineScope.launch {
+                // Export at the resolution the pre-processor is going to produce anyway, which is
+                // the full one when it will not resize this attachment at all.
+                val config = getAutoPreprocessMediaOptimizationConfig(
+                    mediaAttachment = originalAttachment,
+                    mediaOptimizationSelectorState = mediaOptimizationSelectorStates[index],
+                )
                 val result = withContext(dispatchers.io) {
                     attachmentImageEditor.exportEdits(
                         localMedia = original,
                         edits = edits,
-                        sendAsFile = originalAttachment.sendAsFile,
+                        compressImages = config.compressImages,
                         into = uploadDirectory,
                     )
                 }

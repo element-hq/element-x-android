@@ -1414,12 +1414,49 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
     }
 
     @Test
+    fun `present - exporting edits keeps the full resolution when image optimisation is off`() = runTest {
+        val compressFlags = mutableListOf<Boolean>()
+        val presenter = createAttachmentsPreviewPresenter(
+            mediaOptimizationConfigProvider = FakeMediaOptimizationConfigProvider(
+                config = MediaOptimizationConfig(
+                    compressImages = false,
+                    videoCompressionPreset = VideoCompressionPreset.STANDARD,
+                )
+            ),
+            attachmentImageEditor = FakeAttachmentImageEditor(
+                onExport = { _, compressImages -> compressFlags += compressImages },
+                result = {
+                    Result.success(
+                        EditedLocalMedia(
+                            localMedia = aLocalMedia(uri = Uri.parse("file:///tmp/edited.jpeg")),
+                            file = File("/tmp/edited.jpeg"),
+                        )
+                    )
+                },
+            ),
+        )
+
+        presenter.test {
+            val initialState = consumeItemsUntilPredicate { it.canEditImage }.last()
+            initialState.eventSink(AttachmentsPreviewEvent.OpenImageEditor)
+            val editorOpen = consumeItemsUntilPredicate { it.imageEditorState != null }.last()
+            editorOpen.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft)
+            val rotated = consumeItemsUntilPredicate { it.imageEditorState?.edits?.hasChanges == true }.last()
+            rotated.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
+
+            consumeItemsUntilPredicate { compressFlags.isNotEmpty() }
+            assertThat(compressFlags).containsExactly(false)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
     fun `present - applying markup exports the strokes and swaps the attachment`() = runTest {
         val editedUri = Uri.parse("file:///tmp/marked.jpeg")
         val exportedEdits = mutableListOf<AttachmentImageEdits>()
         val presenter = createAttachmentsPreviewPresenter(
             attachmentImageEditor = FakeAttachmentImageEditor(
-                onExport = { exportedEdits += it },
+                onExport = { edits, _ -> exportedEdits += edits },
                 result = {
                     Result.success(
                         EditedLocalMedia(
@@ -1461,7 +1498,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         val exportedEdits = mutableListOf<AttachmentImageEdits>()
         val presenter = createAttachmentsPreviewPresenter(
             attachmentImageEditor = FakeAttachmentImageEditor(
-                onExport = { exportedEdits += it },
+                onExport = { edits, _ -> exportedEdits += edits },
                 result = {
                     Result.success(
                         EditedLocalMedia(
@@ -1517,7 +1554,7 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         private val canEditResult: Boolean = true,
         private val normalizedSizeResult: () -> IntSize? = { IntSize(4000, 3000) },
         private val renderForMarkupResult: () -> ImageBitmap? = { A_MARKUP_IMAGE },
-        private val onExport: (AttachmentImageEdits) -> Unit = {},
+        private val onExport: (edits: AttachmentImageEdits, compressImages: Boolean) -> Unit = { _, _ -> },
         private val result: (into: TempDirectory) -> Result<EditedLocalMedia>,
     ) : AttachmentImageEditor {
         override suspend fun canEdit(localMedia: LocalMedia): Boolean {
@@ -1539,16 +1576,12 @@ class AttachmentsPreviewPresenterTest : RobolectricTest() {
         override suspend fun exportEdits(
             localMedia: LocalMedia,
             edits: AttachmentImageEdits,
-            sendAsFile: Boolean,
+            compressImages: Boolean,
             into: TempDirectory,
         ): Result<EditedLocalMedia> {
-            onExport(edits)
-            lastSendAsFile = sendAsFile
+            onExport(edits, compressImages)
             return result(into)
         }
-
-        var lastSendAsFile: Boolean? = null
-            private set
     }
 
     private val mediaUploadInfo = MediaUploadInfo.AnyFile(

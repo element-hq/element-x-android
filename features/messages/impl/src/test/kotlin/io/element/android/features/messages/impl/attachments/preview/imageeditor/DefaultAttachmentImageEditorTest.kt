@@ -25,17 +25,20 @@ class DefaultAttachmentImageEditorTest {
     @Test
     fun `compressed export caps the longest side`() {
         // 8000 -> 4000: halving again would land under the cap.
-        assertThat(exportSampleSize(width = 8000, height = 6000, sendAsFile = false)).isEqualTo(2)
+        assertThat(exportSampleSize(width = 8000, height = 6000, compressImages = true)).isEqualTo(2)
     }
 
     @Test
     fun `compressed export leaves an image under the cap alone`() {
-        assertThat(exportSampleSize(width = 2000, height = 1500, sendAsFile = false)).isEqualTo(1)
+        assertThat(exportSampleSize(width = 2000, height = 1500, compressImages = true)).isEqualTo(1)
     }
 
     @Test
-    fun `sendAsFile keeps the exact original resolution`() {
-        assertThat(exportSampleSize(width = 12_000, height = 9_000, sendAsFile = true)).isEqualTo(1)
+    fun `an uncompressed image keeps the exact original resolution`() {
+        // Nothing downstream resizes it — a file-send, or optimisation turned off — so halving
+        // here would be the only thing losing pixels.
+        assertThat(exportSampleSize(width = 8000, height = 6000, compressImages = false)).isEqualTo(1)
+        assertThat(exportSampleSize(width = 12_000, height = 9_000, compressImages = false)).isEqualTo(1)
     }
 
     @Test
@@ -55,7 +58,7 @@ class DefaultAttachmentImageEditorTest {
 
     @Test
     fun `unreadable bounds fall back to a full decode`() {
-        assertThat(exportSampleSize(width = -1, height = -1, sendAsFile = false)).isEqualTo(1)
+        assertThat(exportSampleSize(width = -1, height = -1, compressImages = true)).isEqualTo(1)
     }
 
     @Test
