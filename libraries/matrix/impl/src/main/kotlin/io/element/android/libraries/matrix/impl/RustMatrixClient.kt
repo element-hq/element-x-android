@@ -1072,12 +1072,14 @@ class RustMatrixClient(
     }
 
     private fun scheduleDatabaseVacuum() {
-        // If there's already a periodic work request, do not schedule another one
-        if (workManagerScheduler.hasPendingWork(sessionId, WorkManagerRequestType.DB_VACUUM)) return
+        sessionCoroutineScope.launch {
+            // If there's already a periodic work request, do not schedule another one
+            if (workManagerScheduler.hasPendingWork(sessionId, WorkManagerRequestType.DB_VACUUM)) return@launch
 
-        Timber.i("Scheduling periodic database vacuuming for session $sessionId")
-        val request = PerformDatabaseVacuumRequestBuilder(sessionId)
-        sessionCoroutineScope.launch { workManagerScheduler.submit(request) }
+            Timber.i("Scheduling periodic database vacuuming for session $sessionId")
+            val request = PerformDatabaseVacuumRequestBuilder(sessionId)
+            workManagerScheduler.submit(request)
+        }
     }
 
     override fun totalUnreadCount(): Result<Long> = runCatchingExceptions {

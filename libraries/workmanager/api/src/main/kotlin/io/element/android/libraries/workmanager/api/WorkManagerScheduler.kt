@@ -27,7 +27,7 @@ interface WorkManagerScheduler {
      * @param sessionId the session the work belongs to.
      * @param requestType the kind of work to look for.
      */
-    fun hasPendingWork(sessionId: SessionId, requestType: WorkManagerRequestType): Boolean
+    suspend fun hasPendingWork(sessionId: SessionId, requestType: WorkManagerRequestType): Boolean
 
     /**
      * Cancel pending work requests for the session [SessionId].
