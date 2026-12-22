@@ -51,7 +51,7 @@ private const val versionReleaseNumber = 3
  * Tachyon's own build number: add one for every build that leaves this machine. It is added to the
  * version code (which so still only grows, whichever of the two moves) and ends the version name.
  */
-private const val tachyonBuild = 5
+private const val tachyonBuild = 6
 
 object Versions {
     /**
