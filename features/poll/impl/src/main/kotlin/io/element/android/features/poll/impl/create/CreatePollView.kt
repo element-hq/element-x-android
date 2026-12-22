@@ -10,6 +10,7 @@ package io.element.android.features.poll.impl.create
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -133,28 +134,36 @@ fun CreatePollView(
                 key = { _, answer -> answer.id },
             ) { index, answer ->
                 val isLastItem = index == state.answers.size - 1
+                val style = if (answer.canDelete) ListItemStyle.Destructive else ListItemStyle.Default
                 ListItem(
                     content = {
-                        TextField(
-                            state = answer.text,
-                            inputTransformation = InputTransformation.maxLengthTrim(PollConstants.MAX_ANSWER_LENGTH),
-                            modifier = Modifier
-                                .then(if (isLastItem) Modifier.focusRequester(answerFocusRequester) else Modifier)
-                                .fillMaxWidth(),
-                            placeholder = stringResource(id = R.string.screen_create_poll_answer_hint, index + 1),
-                            keyboardOptions = keyboardOptions,
-                        )
+                        // Not using trailingContent, it would be aligned with the label instead of the field.
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            TextField(
+                                label = stringResource(id = R.string.screen_create_poll_answer_hint, index + 1),
+                                state = answer.text,
+                                inputTransformation = InputTransformation.maxLengthTrim(PollConstants.MAX_ANSWER_LENGTH),
+                                modifier = Modifier
+                                    .then(if (isLastItem) Modifier.focusRequester(answerFocusRequester) else Modifier)
+                                    .weight(1f),
+                                keyboardOptions = keyboardOptions,
+                            )
+                            Icon(
+                                imageVector = CompoundIcons.Delete(),
+                                contentDescription = stringResource(R.string.screen_create_poll_delete_option_a11y, answer.text.text.toString()),
+                                modifier = Modifier
+                                    .padding(bottom = 16.dp)
+                                    .clickable(answer.canDelete) {
+                                        state.eventSink(CreatePollEvent.RemoveAnswer(index))
+                                    },
+                                tint = style.trailingIconColor(),
+                            )
+                        }
                     },
-                    trailingContent = ListItemContent.Custom {
-                        Icon(
-                            imageVector = CompoundIcons.Delete(),
-                            contentDescription = stringResource(R.string.screen_create_poll_delete_option_a11y, answer.text.text.toString()),
-                            modifier = Modifier.clickable(answer.canDelete) {
-                                state.eventSink(CreatePollEvent.RemoveAnswer(index))
-                            },
-                        )
-                    },
-                    style = if (answer.canDelete) ListItemStyle.Destructive else ListItemStyle.Default,
+                    style = style,
                 )
             }
             if (state.canAddAnswer) {

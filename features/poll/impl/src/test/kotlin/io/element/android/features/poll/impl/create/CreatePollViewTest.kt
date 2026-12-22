@@ -13,11 +13,14 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.poll.impl.PollConstants
+import io.element.android.features.poll.impl.R
 import io.element.android.libraries.matrix.api.poll.PollKind
 import io.element.android.tests.testutils.EventsRecorder
 import io.element.android.tests.testutils.robolectric.RobolectricTest
@@ -48,6 +51,19 @@ class CreatePollViewTest : RobolectricTest() {
         setCreatePollView(state)
         onAllNodes(hasSetTextAction())[1].performTextInput("A".repeat(PollConstants.MAX_ANSWER_LENGTH + 1))
         assertThat(state.answers[0].text.text.toString()).isEqualTo("A".repeat(PollConstants.MAX_ANSWER_LENGTH))
+    }
+
+    @Test
+    fun `answer fields keep their label once filled`() = runAndroidComposeUiTest {
+        setCreatePollView(aCreatePollState())
+        val resources = activity!!.resources
+        val firstLabel = resources.getString(R.string.screen_create_poll_answer_hint, 1)
+        val secondLabel = resources.getString(R.string.screen_create_poll_answer_hint, 2)
+        val textFields = onAllNodes(hasSetTextAction())
+        textFields[1].performTextInput("Answer 1")
+        textFields[2].performTextInput("Answer 2")
+        textFields[1].assert(hasText(firstLabel))
+        textFields[2].assert(hasText(secondLabel))
     }
 }
 
