@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (c) 2026 Element Creations Ltd.
+  ~
+  ~ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
+  ~ Please see LICENSE files in the repository root for full details.
+  -->
+
+<!-- Strings which are not managed by Localazy. -->
+<resources>
+    <!-- Not translated, but %d keeps the digits locale-aware. Same approach as Material's character_counter_pattern. -->
+    <string name="character_count_pattern" translatable="false">%1$d/%2$d</string>
+</resources>
