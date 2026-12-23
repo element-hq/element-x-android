@@ -81,7 +81,9 @@ def write_file(file, dict):
         for key in dict:
             if dict[key] is None:
                 continue
-            if dict[key]["description"] is None:
+            # Upstream uses empty strings for untranslated entries: skip them so
+            # the default (en) resource is used instead of a blank one.
+            if not dict[key]["description"]:
                 continue
             o.write("    <string name=\"verification_emoji_" + format(key, '02d') + "\">" + dict[key]["description"].replace("'", "\\'") + "</string>\n")
         o.write("</resources>\n")
