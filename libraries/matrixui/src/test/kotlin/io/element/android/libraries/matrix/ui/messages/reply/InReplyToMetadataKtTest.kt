@@ -30,6 +30,7 @@ import io.element.android.libraries.matrix.api.timeline.item.event.GalleryMessag
 import io.element.android.libraries.matrix.api.timeline.item.event.ImageMessageType
 import io.element.android.libraries.matrix.api.timeline.item.event.InReplyTo
 import io.element.android.libraries.matrix.api.timeline.item.event.LocationMessageType
+import io.element.android.libraries.matrix.api.timeline.item.event.MessageContent
 import io.element.android.libraries.matrix.api.timeline.item.event.MessageFormat
 import io.element.android.libraries.matrix.api.timeline.item.event.OtherState
 import io.element.android.libraries.matrix.api.timeline.item.event.ProfileChangeContent
@@ -84,31 +85,68 @@ class InReplyToMetadataKtTest : RobolectricTest() {
 
     @Test
     fun `media replies without captions use the filename`() = runTest {
-        assertMediaReplyText(caption = null, formattedCaption = null, expectedText = "filename")
+        assertMediaReplyText(caption = null, formattedCaption = null, expectedText = A_FILENAME)
     }
 
-    private suspend fun assertMediaReplyText(caption: String?, formattedCaption: FormattedBody?, expectedText: String) {
+    @Test
+    fun `media replies without captions prefer the content body over the filename`() = runTest {
+        assertMediaReplyText(caption = null, formattedCaption = null, body = "a body", expectedText = "a body")
+    }
+
+    @Test
+    fun `gallery replies use plain text from formatted captions`() = runTest {
+        assertGalleryReplyText(
+            body = "**Hello!**",
+            formatted = FormattedBody(MessageFormat.HTML, "<p><strong>Hello!</strong></p>"),
+            expectedText = "Hello!",
+        )
+    }
+
+    @Test
+    fun `gallery replies preserve captions without formatting`() = runTest {
+        assertGalleryReplyText(body = "**Hello!**", formatted = null, expectedText = "**Hello!**")
+    }
+
+    private suspend fun assertMediaReplyText(
+        caption: String?,
+        formattedCaption: FormattedBody?,
+        expectedText: String,
+        body: String = caption ?: A_FILENAME,
+    ) {
         val messageTypes = listOf(
-            ImageMessageType("filename", caption, formattedCaption, aMediaSource(), info = null),
-            VideoMessageType("filename", caption, formattedCaption, aMediaSource(), info = null),
-            FileMessageType("filename", caption, formattedCaption, aMediaSource(), info = null),
-            AudioMessageType("filename", caption, formattedCaption, aMediaSource(), info = null),
+            ImageMessageType(A_FILENAME, caption, formattedCaption, aMediaSource(), info = null),
+            VideoMessageType(A_FILENAME, caption, formattedCaption, aMediaSource(), info = null),
+            FileMessageType(A_FILENAME, caption, formattedCaption, aMediaSource(), info = null),
+            AudioMessageType(A_FILENAME, caption, formattedCaption, aMediaSource(), info = null),
         )
         for (messageType in messageTypes) {
-            val inReplyTo = InReplyTo.Ready(
-                eventId = AN_EVENT_ID,
-                senderId = A_USER_ID,
-                senderProfile = aProfileDetails(),
-                content = aMessageContent(body = caption ?: "filename", messageType = messageType),
-            )
-            val details = inReplyTo.map(FakePermalinkParser()) as InReplyToDetails.Ready
-            for (hideImage in listOf(false, true)) {
-                moleculeFlow(RecompositionMode.Immediate) {
-                    details.metadata(hideImage = hideImage)
-                }.test {
-                    val metadata = awaitItem() as InReplyToMetadata.Thumbnail
-                    assertThat(metadata.text).isEqualTo(expectedText)
-                }
+            assertReplyText(aMessageContent(body = body, messageType = messageType), expectedText)
+        }
+    }
+
+    private suspend fun assertGalleryReplyText(body: String, formatted: FormattedBody?, expectedText: String) {
+        val messageType = GalleryMessageType(
+            body = body,
+            formatted = formatted,
+            items = listOf(GalleryItemType.Image(ImageMessageType(A_FILENAME, null, null, aMediaSource(), info = null))),
+        )
+        assertReplyText(aMessageContent(body = body, messageType = messageType), expectedText)
+    }
+
+    private suspend fun assertReplyText(content: MessageContent, expectedText: String) {
+        val inReplyTo = InReplyTo.Ready(
+            eventId = AN_EVENT_ID,
+            senderId = A_USER_ID,
+            senderProfile = aProfileDetails(),
+            content = content,
+        )
+        val details = inReplyTo.map(FakePermalinkParser()) as InReplyToDetails.Ready
+        for (hideImage in listOf(false, true)) {
+            moleculeFlow(RecompositionMode.Immediate) {
+                details.metadata(hideImage = hideImage)
+            }.test {
+                val metadata = awaitItem() as InReplyToMetadata.Thumbnail
+                assertThat(metadata.text).isEqualTo(expectedText)
             }
         }
     }
@@ -816,3 +854,5 @@ fun anImageInfo(): ImageInfo {
         blurhash = A_BLUR_HASH,
     )
 }
+
+private const val A_FILENAME = "photo.jpg"
