@@ -20,6 +20,7 @@ setupDependencyInjection()
 
 dependencies {
     api(projects.libraries.workmanager.api)
+    implementation(libs.coroutines.guava)
     implementation(projects.libraries.matrix.api)
     implementation(projects.libraries.di)
     implementation(projects.libraries.sessionStorage.api)

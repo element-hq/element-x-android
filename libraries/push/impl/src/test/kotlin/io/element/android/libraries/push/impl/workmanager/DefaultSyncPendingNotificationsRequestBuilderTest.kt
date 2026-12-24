@@ -8,6 +8,7 @@
 package io.element.android.libraries.push.impl.workmanager
 
 import android.net.NetworkCapabilities
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.hasKeyWithValueOfType
 import com.google.common.truth.Truth.assertThat
@@ -38,6 +39,7 @@ class DefaultSyncPendingNotificationsRequestBuilderTest : RobolectricTest() {
         assertThat(results.isSuccess).isTrue()
         results.getOrNull()!!.first().let { result ->
             assertThat(result.type).isInstanceOf(WorkManagerWorkerType.Unique::class.java)
+            assertThat((result.type as WorkManagerWorkerType.Unique).policy).isEqualTo(ExistingWorkPolicy.KEEP)
             result.request.run {
                 assertThat(this).isInstanceOf(OneTimeWorkRequest::class.java)
                 assertThat(workSpec.input.hasKeyWithValueOfType<String>(SyncPendingNotificationsRequestBuilder.SESSION_ID)).isTrue()
@@ -61,6 +63,7 @@ class DefaultSyncPendingNotificationsRequestBuilderTest : RobolectricTest() {
 
         results.getOrNull()!!.first().let { result ->
             assertThat(result.type).isInstanceOf(WorkManagerWorkerType.Unique::class.java)
+            assertThat((result.type as WorkManagerWorkerType.Unique).policy).isEqualTo(ExistingWorkPolicy.KEEP)
             result.request.run {
                 assertThat(this).isInstanceOf(OneTimeWorkRequest::class.java)
                 assertThat(workSpec.input.hasKeyWithValueOfType<String>(SyncPendingNotificationsRequestBuilder.SESSION_ID)).isTrue()
