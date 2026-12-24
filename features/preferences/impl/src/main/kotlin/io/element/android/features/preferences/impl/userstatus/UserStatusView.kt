@@ -284,6 +284,11 @@ private fun CustomStatusInputRow(
                 modifier = Modifier.focusRequester(focusRequester),
                 state = textFieldState,
                 placeholder = stringResource(R.string.screen_settings_user_status_custom_hint),
+                supportingText = stringResource(
+                    CommonStrings.character_count_pattern,
+                    textFieldState.text.length,
+                    CUSTOM_STATUS_TEXT_MAX_LENGTH,
+                ),
                 inputTransformation = InputTransformation.maxLengthReject(CUSTOM_STATUS_TEXT_MAX_LENGTH),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 onKeyboardAction = { if (hasChanges) onConfirm() },
