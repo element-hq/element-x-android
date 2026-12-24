@@ -7,7 +7,12 @@
 
 package io.element.android.features.messages.impl.attachments.preview.imageeditor
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import com.google.common.truth.Truth.assertThat
+import io.element.android.libraries.markup.MarkupStroke
+import io.element.android.libraries.markup.MarkupTool
+import kotlinx.collections.immutable.persistentListOf
 import org.junit.Test
 
 class AttachmentImageEditsTest {
@@ -75,4 +80,46 @@ class AttachmentImageEditsTest {
         assertThat(edits.isFlippedVertically).isFalse()
         assertThat(edits.hasChanges).isFalse()
     }
+
+    @Test
+    fun `strokes alone count as a change`() {
+        val edits = AttachmentImageEdits(strokes = persistentListOf(aMarkupStroke()))
+
+        assertThat(edits.hasChanges).isTrue()
+    }
+
+    @Test
+    fun `rotating keeps the strokes untouched`() {
+        val edits = AttachmentImageEdits(strokes = persistentListOf(aMarkupStroke()))
+
+        // Strokes are anchored to the original, so the transform carries them, not a rewrite.
+        assertThat(edits.rotateAntiClockwise().strokes).isEqualTo(edits.strokes)
+    }
+
+    @Test
+    fun `reset clears the framing but keeps the drawings`() {
+        val edits = AttachmentImageEdits(strokes = persistentListOf(aMarkupStroke()))
+            .rotateAntiClockwise()
+            .flipHorizontally()
+
+        val reset = edits.resetTransforms()
+
+        assertThat(reset.hasTransformChanges).isFalse()
+        assertThat(reset.strokes).isEqualTo(edits.strokes)
+        assertThat(reset.hasChanges).isTrue()
+    }
+
+    @Test
+    fun `strokes are not transform changes`() {
+        val edits = AttachmentImageEdits(strokes = persistentListOf(aMarkupStroke()))
+
+        assertThat(edits.hasTransformChanges).isFalse()
+        assertThat(edits.hasChanges).isTrue()
+    }
+
+    private fun aMarkupStroke() = MarkupStroke(
+        points = listOf(Offset(0.1f, 0.1f), Offset(0.2f, 0.2f)),
+        tool = MarkupTool.Pen(Color.Red),
+        width = 0.01f,
+    )
 }

@@ -9,7 +9,14 @@
 package io.element.android.features.messages.impl.attachments.preview
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -19,6 +26,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,13 +40,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
@@ -50,6 +64,7 @@ import io.element.android.features.messages.impl.R
 import io.element.android.features.messages.impl.attachments.Attachment
 import io.element.android.features.messages.impl.attachments.preview.error.sendAttachmentError
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditorView
+import io.element.android.features.messages.impl.attachments.preview.markup.AttachmentMarkupView
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorEvent
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorState
 import io.element.android.features.messages.impl.attachments.video.VideoUploadEstimation
@@ -136,67 +151,147 @@ fun AttachmentsPreviewView(
         state.eventSink(AttachmentsPreviewEvent.ApplyImageEdits)
     }
 
+    fun postOpenMarkup() {
+        state.eventSink(AttachmentsPreviewEvent.OpenMarkup)
+    }
+
+    fun postCloseMarkup() {
+        state.eventSink(AttachmentsPreviewEvent.CloseMarkup)
+    }
+
+    fun postApplyMarkup() {
+        state.eventSink(AttachmentsPreviewEvent.ApplyMarkup)
+    }
+
     BackHandler(enabled = state.sendActionState !is SendActionState.Sending.Uploading && state.sendActionState !is SendActionState.Done) {
-        if (state.imageEditorState != null) {
-            postCloseImageEditor()
-        } else {
-            postCancel()
+        when (state.editorSession) {
+            is EditorSession.Crop -> postCloseImageEditor()
+            is EditorSession.Markup -> postCloseMarkup()
+            null -> postCancel()
         }
     }
 
-    if (state.imageEditorState != null) {
-        AttachmentImageEditorView(
-            state = state.imageEditorState,
-            onCropRectChange = { cropRect ->
-                state.eventSink(AttachmentsPreviewEvent.UpdateImageCropRect(cropRect))
-            },
-            onRotateClick = { state.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft) },
-            onFlipHorizontallyClick = { state.eventSink(AttachmentsPreviewEvent.FlipImageHorizontally) },
-            onFlipVerticallyClick = { state.eventSink(AttachmentsPreviewEvent.FlipImageVertically) },
-            onCancelClick = ::postCloseImageEditor,
-            onResetClick = ::postResetImageEditor,
-            onDoneClick = ::postApplyImageEdits,
-            modifier = modifier,
-        )
-    } else {
-        Scaffold(
-            modifier = modifier,
-            topBar = {
-                TopAppBar(
-                    navigationIcon = {
-                        BackButton(
-                            onClick = ::postCancel,
-                        )
-                    },
-                    title = {
-                        Text(
-                            modifier = Modifier.semantics {
-                                heading()
-                            },
-                            text = stringResource(R.string.screen_media_upload_preview_title),
-                        )
-                    },
-                    actions = {
-                        if (state.canEditImage && canShowEditAction) {
-                            IconButton(
-                                onClick = ::postOpenImageEditor,
-                            ) {
-                                Icon(
-                                    imageVector = CompoundIcons.Crop(),
-                                    contentDescription = stringResource(CommonStrings.action_edit),
-                                )
+    val editorTransition = updateTransition(
+        targetState = when (state.editorSession) {
+            is EditorSession.Crop -> OpenEditor.Crop
+            is EditorSession.Markup -> OpenEditor.Markup
+            null -> null
+        },
+        label = "editor",
+    )
+    // True until an editor has finished fading out, so a tap mid-animation can't reach the preview.
+    val isEditing = editorTransition.currentState != null || editorTransition.targetState != null
+    // Where the image is heading, which flips the moment an editor starts closing. The shared
+    // element needs the preview's half back as the animation *starts*, or the return has no
+    // destination bounds to grow into.
+    val isEditorOpening = editorTransition.targetState != null
+
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(isEditorOpening) {
+        if (isEditorOpening) {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
+    SharedTransitionLayout(modifier = modifier) {
+        Box {
+            Scaffold(
+                // Inert while an editor covers it: drawing on top does not intercept pointer events,
+                // so without this a swipe would still reach the pager underneath.
+                modifier = if (isEditing) Modifier.inert() else Modifier,
+                topBar = {
+                    TopAppBar(
+                        navigationIcon = {
+                            BackButton(
+                                onClick = ::postCancel,
+                            )
+                        },
+                        title = {
+                            Text(
+                                modifier = Modifier.semantics {
+                                    heading()
+                                },
+                                text = stringResource(R.string.screen_media_upload_preview_title),
+                            )
+                        },
+                        actions = {
+                            if (state.canEditImage && canShowEditAction) {
+                                IconButton(
+                                    onClick = ::postOpenImageEditor,
+                                ) {
+                                    Icon(
+                                        imageVector = CompoundIcons.Crop(),
+                                        contentDescription = stringResource(CommonStrings.action_edit),
+                                    )
+                                }
+                                IconButton(
+                                    onClick = ::postOpenMarkup,
+                                ) {
+                                    Icon(
+                                        imageVector = CompoundIcons.Edit(),
+                                        contentDescription = stringResource(R.string.screen_media_upload_preview_a11y_markup_open),
+                                    )
+                                }
                             }
                         }
-                    }
+                    )
+                },
+                // The content applies the navigation bar inset itself; without this the Scaffold adds
+                // it a second time and the media sits higher here than in the editors.
+                contentWindowInsets = WindowInsets(0),
+            ) { paddingValues ->
+                AttachmentPreviewContent(
+                    modifier = Modifier.padding(paddingValues),
+                    sharedTransitionScope = this@SharedTransitionLayout,
+                    isEditorOpen = isEditorOpening,
+                    state = state,
+                    localMediaRenderer = localMediaRenderer,
+                    onSendClick = ::postSendAttachment,
                 )
             }
-        ) { paddingValues ->
-            AttachmentPreviewContent(
-                modifier = Modifier.padding(paddingValues),
-                state = state,
-                localMediaRenderer = localMediaRenderer,
-                onSendClick = ::postSendAttachment,
-            )
+            // Kept through the exit animation, so the editor has something to draw while fading out.
+            val lastImageEditorState = rememberLastNonNull(state.imageEditorState)
+            val lastMarkupState = rememberLastNonNull(state.markupState)
+
+            editorTransition.AnimatedVisibility(
+                visible = { it == OpenEditor.Crop },
+                enter = EnterTransition.None,
+                exit = ExitTransition.None,
+            ) {
+                if (lastImageEditorState != null) {
+                    AttachmentImageEditorView(
+                        state = lastImageEditorState,
+                        sharedTransitionScope = this@SharedTransitionLayout,
+                        animatedVisibilityScope = this,
+                        onCropRectChange = { cropRect ->
+                            state.eventSink(AttachmentsPreviewEvent.UpdateImageCropRect(cropRect))
+                        },
+                        onRotateClick = { state.eventSink(AttachmentsPreviewEvent.RotateImageToTheLeft) },
+                        onFlipHorizontallyClick = { state.eventSink(AttachmentsPreviewEvent.FlipImageHorizontally) },
+                        onFlipVerticallyClick = { state.eventSink(AttachmentsPreviewEvent.FlipImageVertically) },
+                        onCancelClick = ::postCloseImageEditor,
+                        onResetClick = ::postResetImageEditor,
+                        onDoneClick = ::postApplyImageEdits,
+                    )
+                }
+            }
+            editorTransition.AnimatedVisibility(
+                visible = { it == OpenEditor.Markup },
+                enter = EnterTransition.None,
+                exit = ExitTransition.None,
+            ) {
+                if (lastMarkupState != null) {
+                    AttachmentMarkupView(
+                        state = lastMarkupState,
+                        sharedTransitionScope = this@SharedTransitionLayout,
+                        animatedVisibilityScope = this,
+                        onCancelClick = ::postCloseMarkup,
+                        onDoneClick = ::postApplyMarkup,
+                        onPickColor = { state.eventSink(AttachmentsPreviewEvent.SetMarkupColor(it)) },
+                    )
+                }
+            }
         }
     }
     AttachmentSendStateView(
@@ -271,6 +366,9 @@ private fun AttachmentSendStateView(
 @Composable
 private fun AttachmentPreviewContent(
     state: AttachmentsPreviewState,
+    sharedTransitionScope: SharedTransitionScope,
+    /** The image belongs to an editor, which is showing it instead. */
+    isEditorOpen: Boolean,
     localMediaRenderer: LocalMediaRenderer,
     onSendClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -281,8 +379,7 @@ private fun AttachmentPreviewContent(
             .navigationBarsPadding(),
     ) {
         Box(
-            modifier = Modifier
-                .weight(1f),
+            modifier = Modifier.weight(1f),
             contentAlignment = Alignment.Center,
         ) {
             if (state.isGallery) {
@@ -300,13 +397,27 @@ private fun AttachmentPreviewContent(
                     pageSpacing = 10.dp,
                 ) { page ->
                     Box(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(
+                                if (page == pagerState.currentPage) {
+                                    Modifier.sharedEditorImage(sharedTransitionScope, visible = !isEditorOpen)
+                                } else {
+                                    Modifier
+                                }
+                            ),
                         contentAlignment = Alignment.Center,
                     ) {
                         val attachment = state.attachments[page]
                         when (attachment) {
                             is Attachment.Media -> {
-                                localMediaRenderer.Render(attachment.localMedia)
+                                // Keyed on the file: applying an edit swaps it, and a reused renderer
+                                // would keep the pre-edit image on screen while the new one decodes.
+                                key(attachment.localMedia.uri) {
+                                    localMediaRenderer.Render(attachment.localMedia) {
+                                        state.eventSink(AttachmentsPreviewEvent.MediaDisplayed(it.uri))
+                                    }
+                                }
                             }
                         }
                     }
@@ -345,7 +456,18 @@ private fun AttachmentPreviewContent(
                 val firstAttachment = state.attachments.first()
                 when (firstAttachment) {
                     is Attachment.Media -> {
-                        localMediaRenderer.Render(firstAttachment.localMedia)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .sharedEditorImage(sharedTransitionScope, visible = !isEditorOpen),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            key(firstAttachment.localMedia.uri) {
+                                localMediaRenderer.Render(firstAttachment.localMedia) {
+                                    state.eventSink(AttachmentsPreviewEvent.MediaDisplayed(it.uri))
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -634,4 +756,44 @@ internal fun GalleryCarouselPill(
             color = ElementTheme.colors.textPrimary,
         )
     }
+}
+
+private enum class OpenEditor { Crop, Markup }
+
+/** Hidden from screen readers and deaf to touches, for a screen something else is covering. */
+private fun Modifier.inert(): Modifier = this
+    .clearAndSetSemantics { }
+    .pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                // Initial pass, so the children below never get the chance to react.
+                awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            }
+        }
+    }
+
+/** Holds on to the last non-null value, so content can animate out after its state is gone. */
+@Composable
+private fun <T : Any> rememberLastNonNull(value: T?): T? {
+    val holder = remember { mutableStateOf(value) }
+    if (value != null) {
+        holder.value = value
+    }
+    return holder.value
+}
+
+/**
+ * The preview's half of the shared image. It is always composed — it stays behind the editors — so
+ * its visibility is driven by the caller rather than by an [AnimatedVisibility].
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun Modifier.sharedEditorImage(
+    sharedTransitionScope: SharedTransitionScope,
+    visible: Boolean,
+): Modifier = with(sharedTransitionScope) {
+    this@sharedEditorImage.sharedElementWithCallerManagedVisibility(
+        sharedContentState = rememberSharedContentState(key = SHARED_EDITOR_IMAGE_KEY),
+        visible = visible,
+    )
 }
