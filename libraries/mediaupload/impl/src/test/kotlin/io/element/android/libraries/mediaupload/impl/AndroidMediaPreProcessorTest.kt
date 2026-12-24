@@ -8,8 +8,14 @@
 
 package io.element.android.libraries.mediaupload.impl
 
+import android.content.ContentProvider
+import android.content.ContentValues
 import android.content.Context
+import android.content.pm.ProviderInfo
+import android.database.Cursor
+import android.net.Uri
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import androidx.core.net.toUri
 import androidx.exifinterface.media.ExifInterface
 import androidx.test.platform.app.InstrumentationRegistry
@@ -34,6 +40,7 @@ import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.robolectric.shadows.ShadowContentResolver
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -544,6 +551,70 @@ class AndroidMediaPreProcessorTest : RobolectricTest() {
         assertThat(failure?.cause).isInstanceOf(FileNotFoundException::class.java)
     }
 
+    @Test
+    fun `an image whose source has no name is sent with a readable name`() = runTest {
+        val result = processWithoutSourceName(
+            asset = assetImagePng,
+            mediaOptimizationConfig = MediaOptimizationConfig(
+                compressImages = true,
+                videoCompressionPreset = VideoCompressionPreset.STANDARD,
+            ),
+        )
+        assertThat(result).isInstanceOf(MediaUploadInfo.Image::class.java)
+        assertThat(result.file.name).isEqualTo("image.png")
+    }
+
+    @Test
+    fun `a file whose source has no name is sent with a readable name`() = runTest {
+        val result = processWithoutSourceName(
+            asset = assetText,
+            mediaOptimizationConfig = MediaOptimizationConfig(
+                compressImages = true,
+                videoCompressionPreset = VideoCompressionPreset.STANDARD,
+            ),
+        )
+        assertThat(result).isInstanceOf(MediaUploadInfo.AnyFile::class.java)
+        assertThat(result.file.name).isAnyOf("file", "file.txt")
+    }
+
+    @Test
+    fun `two files with the same name processed into the same directory do not overwrite each other`() = runTest {
+        val context = InstrumentationRegistry.getInstrumentation().context
+        val sut = createAndroidMediaPreProcessor(context)
+        val file = getFileFromAssets(context, assetText.filename)
+        val into = OutgoingFiles(temporaryFolder.root).newDirectory()
+        val config = MediaOptimizationConfig(compressImages = true, videoCompressionPreset = VideoCompressionPreset.STANDARD)
+        val first = sut.process(uri = file.toUri(), mimeType = assetText.mimeType, into = into, mediaOptimizationConfig = config).getOrThrow()
+        val second = sut.process(uri = file.toUri(), mimeType = assetText.mimeType, into = into, mediaOptimizationConfig = config).getOrThrow()
+        assertThat(first.file.name).isEqualTo(assetText.filename)
+        assertThat(second.file.name).isEqualTo(assetText.filename)
+        assertThat(first.file).isNotEqualTo(second.file)
+        assertThat(first.file.isFile).isTrue()
+        assertThat(second.file.isFile).isTrue()
+    }
+
+    /**
+     * Processes [asset] from a content uri whose provider reports no display name, as some providers do.
+     */
+    private suspend fun TestScope.processWithoutSourceName(
+        asset: Asset,
+        mediaOptimizationConfig: MediaOptimizationConfig,
+    ): MediaUploadInfo {
+        val context = InstrumentationRegistry.getInstrumentation().context
+        val file = getFileFromAssets(context, asset.filename)
+        val provider = NamelessContentProvider(file).apply {
+            attachInfo(context, ProviderInfo().apply { authority = NAMELESS_AUTHORITY })
+        }
+        ShadowContentResolver.registerProviderInternal(NAMELESS_AUTHORITY, provider)
+        val sut = createAndroidMediaPreProcessor(context)
+        return sut.process(
+            uri = Uri.parse("content://$NAMELESS_AUTHORITY/media"),
+            mimeType = asset.mimeType,
+            into = OutgoingFiles(temporaryFolder.root).newDirectory(),
+            mediaOptimizationConfig = mediaOptimizationConfig,
+        ).getOrThrow()
+    }
+
     private fun TestScope.createAndroidMediaPreProcessor(
         context: Context,
         sdkIntVersion: Int = Build.VERSION_CODES.P,
@@ -566,4 +637,23 @@ class AndroidMediaPreProcessorTest : RobolectricTest() {
                 }
             }
         }
+}
+
+private const val NAMELESS_AUTHORITY = "io.element.android.test.nameless"
+
+/** Serves [file] for any uri, but answers no query, so the name of the content is unknown. */
+private class NamelessContentProvider(private val file: File) : ContentProvider() {
+    override fun onCreate() = true
+
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+
+    override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
+
+    override fun getType(uri: Uri): String? = null
+
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+
+    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
+
+    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
 }

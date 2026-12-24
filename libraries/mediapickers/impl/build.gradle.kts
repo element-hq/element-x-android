@@ -19,6 +19,7 @@ android {
 }
 
 dependencies {
+    implementation(projects.libraries.androidutils)
     implementation(projects.libraries.di)
     api(projects.libraries.mediapickers.api)
 }
