@@ -153,10 +153,14 @@ You can then build the Rust SDK by running the script
 [`tools/sdk/build-rust-sdk`](../tools/sdk/build-rust-sdk). Type
 `./tools/sdk/build-rust-sdk --help` for help.
 
-This will prompt you for the path to the Rust SDK, then build it and
-`matrix-rust-components-kotlin`, eventually producing an aar file at
+This will check out `matrix-rust-components-kotlin` at
+`../matrix-rust-components-kotlin` and build it against the Rust SDK at
+`../matrix-rust-sdk`. Eventually it will producie an aar file at
 `./libraries/rustsdk/matrix-rust-sdk.aar`, which will be picked up
 automatically by the Element X Android build.
+
+If you want to build against a release of matrix-rust-sdk, or build against a
+different version, that can be done via appropriate commandline arguments.
 
 Troubleshooting:
  - You may need to set `ANDROID_NDK_HOME` e.g `export ANDROID_NDK_HOME=~/Library/Android/sdk/ndk`.
