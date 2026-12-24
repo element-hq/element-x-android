@@ -61,6 +61,16 @@ interface AppPreferencesStore {
     fun isOtherAccountsExpandedFlow(): Flow<Boolean>
 
     /**
+     * @param show true to include the sender and the message content in notifications.
+     */
+    suspend fun setShowNotificationContent(show: Boolean)
+
+    /**
+     * Whether notifications display the sender and the message content; defaults to `true`.
+     */
+    fun getShowNotificationContentFlow(): Flow<Boolean>
+
+    /**
      * @param value the distance in metres the user must move before a new live location is published.
      */
     suspend fun setLiveLocationMinimumDistanceInMetersUpdate(value: Int)

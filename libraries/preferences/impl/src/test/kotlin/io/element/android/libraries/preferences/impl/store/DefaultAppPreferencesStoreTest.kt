@@ -164,6 +164,24 @@ class DefaultAppPreferencesStoreTest {
         assertThat(store.isOtherAccountsExpandedFlow().first()).isTrue()
     }
 
+    @Test
+    fun `notification content is shown by default`() = runTest {
+        val store = createStore()
+
+        assertThat(store.getShowNotificationContentFlow().first()).isTrue()
+    }
+
+    @Test
+    fun `show notification content persists updates`() = runTest {
+        val store = createStore()
+
+        store.setShowNotificationContent(false)
+        assertThat(store.getShowNotificationContentFlow().first()).isFalse()
+
+        store.setShowNotificationContent(true)
+        assertThat(store.getShowNotificationContentFlow().first()).isTrue()
+    }
+
     private fun createStore() = DefaultAppPreferencesStore(
         buildMeta = buildMeta,
         preferenceDataStoreFactory = FakePreferenceDataStoreFactory(),
