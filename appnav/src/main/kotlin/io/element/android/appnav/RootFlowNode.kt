@@ -51,8 +51,11 @@ import io.element.android.appnav.verification.IncomingVerificationRequestObserve
 import io.element.android.appnav.verification.OtherSessionIncomingVerificationNode
 import io.element.android.appnav.verification.OtherSessionVerificationNode
 import io.element.android.features.announcement.api.AnnouncementService
+import io.element.android.features.login.api.LoginLinkAction
+import io.element.android.features.login.api.LoginLinkActionResolver
+import io.element.android.features.login.api.LoginLinkError
+import io.element.android.features.login.api.LoginLinkErrorEntryPoint
 import io.element.android.features.login.api.LoginParams
-import io.element.android.features.login.api.accesscontrol.AccountProviderAccessControl
 import io.element.android.features.rageshake.api.bugreport.BugReportEntryPoint
 import io.element.android.features.share.api.ShareEntryPoint
 import io.element.android.features.share.api.ShareIntentData
@@ -66,9 +69,6 @@ import io.element.android.libraries.architecture.waitForChildAttached
 import io.element.android.libraries.core.coroutine.withPreviousValue
 import io.element.android.libraries.deeplink.api.DeeplinkData
 import io.element.android.libraries.di.annotations.AppCoroutineScope
-import io.element.android.libraries.featureflag.api.FeatureFlagService
-import io.element.android.libraries.featureflag.api.FeatureFlags
-import io.element.android.libraries.matrix.api.accountprovider.AccountProvider
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.SessionId
@@ -107,17 +107,17 @@ class RootFlowNode(
     @Assisted val buildContext: BuildContext,
     @Assisted plugins: List<Plugin>,
     private val sessionStore: SessionStore,
-    private val accountProviderAccessControl: AccountProviderAccessControl,
     private val navStateFlowFactory: RootNavStateFlowFactory,
     private val matrixSessionCache: MatrixSessionCache,
     private val presenter: RootPresenter,
     private val bugReportEntryPoint: BugReportEntryPoint,
     private val signedOutEntryPoint: SignedOutEntryPoint,
     private val accountSelectEntryPoint: AccountSelectEntryPoint,
+    private val loginLinkErrorEntryPoint: LoginLinkErrorEntryPoint,
+    private val loginLinkActionResolver: LoginLinkActionResolver,
     private val intentResolver: IntentResolver,
     private val permalinkSessionResolver: PermalinkSessionResolver,
     private val oAuthActionFlow: OAuthActionFlow,
-    private val featureFlagService: FeatureFlagService,
     private val announcementService: AnnouncementService,
     private val analyticsService: AnalyticsService,
     private val analyticsColdStartWatcher: AnalyticsColdStartWatcher,
@@ -384,7 +384,8 @@ class RootFlowNode(
                     NavTarget.BugReport,
                     is NavTarget.IncomingShare,
                     is NavTarget.OtherAccountIncomingVerificationRequest,
-                    is NavTarget.OtherAccountSessionVerification -> backstackSlider
+                    is NavTarget.OtherAccountSessionVerification,
+                    is NavTarget.LoginLinkErrorScreen -> backstackSlider
                 }
             }
             BackstackView(transitionHandler = transitionHandler)
@@ -434,6 +435,10 @@ class RootFlowNode(
 
         @Parcelize data class OtherAccountSessionVerification(
             val sessionId: SessionId,
+        ) : NavTarget
+
+        @Parcelize data class LoginLinkErrorScreen(
+            val error: LoginLinkError,
         ) : NavTarget
     }
 
@@ -522,6 +527,19 @@ class RootFlowNode(
                     }
                 }
                 createNode<OtherSessionVerificationNode>(buildContext, plugins = listOf(inputs, callback))
+            }
+            is NavTarget.LoginLinkErrorScreen -> {
+                val callback = object : LoginLinkErrorEntryPoint.Callback {
+                    override fun onDone() {
+                        backstack.pop()
+                    }
+                }
+                loginLinkErrorEntryPoint.createNode(
+                    parentNode = this,
+                    buildContext = buildContext,
+                    params = LoginLinkErrorEntryPoint.Params(error = navTarget.error),
+                    callback = callback,
+                )
             }
             is NavTarget.IncomingShare -> {
                 val callback = object : ShareEntryPoint.Callback {
@@ -618,31 +636,30 @@ class RootFlowNode(
     }
 
     private suspend fun onLoginLink(params: LoginParams) {
-        val accountProvider = AccountProvider.Generic(params.accountProvider)
-        if (accountProviderAccessControl.isAllowedToConnectToAccountProvider(accountProvider)) {
-            // Is there a session already?
-            val sessions = sessionStore.getAllSessions()
-            if (sessions.isNotEmpty()) {
-                if (featureFlagService.isFeatureEnabled(FeatureFlags.MultiAccount)) {
-                    val loginHintMatrixId = params.loginHint?.removePrefix("mxid:")
-                    val existingAccount = sessions.find { it.userId == loginHintMatrixId }
-                    if (existingAccount != null) {
-                        // We have an existing account matching the login hint, ensure this is the current session
-                        sessionStore.setLatestSession(existingAccount.userId)
-                    } else {
-                        val latestSessionId = sessions.maxBy { it.lastUsageIndex }.userId
-                        attachSession(SessionId(latestSessionId))
-                        backstack.push(NavTarget.NotLoggedInFlow(params))
-                    }
-                } else {
-                    Timber.w("Login link ignored, multi account is disabled")
-                }
-            } else {
+        when (val action = loginLinkActionResolver.resolve(params)) {
+            LoginLinkAction.Login -> {
                 pendingLoginParams = params
                 switchToNotLoggedInFlow(params)
             }
-        } else {
-            Timber.w("Login link ignored, we are not allowed to connect to the homeserver")
+            is LoginLinkAction.SwitchToSession -> {
+                // We have an existing account matching the login hint, ensure this is the current session
+                sessionStore.setLatestSession(action.sessionId.value)
+            }
+            is LoginLinkAction.ShowError -> {
+                Timber.w("Login link cannot be used: ${action.error::class.simpleName}")
+                val latestSessionId = action.latestSessionId
+                if (latestSessionId != null) {
+                    attachSession(latestSessionId)
+                } else {
+                    // Ensure the not logged in flow is the root, so that the error is not removed when the nav state is observed
+                    switchToNotLoggedInFlow(pendingLoginParams)
+                }
+                backstack.push(NavTarget.LoginLinkErrorScreen(action.error))
+            }
+            is LoginLinkAction.AddAccount -> {
+                attachSession(action.latestSessionId)
+                backstack.push(NavTarget.NotLoggedInFlow(params))
+            }
         }
     }
 
