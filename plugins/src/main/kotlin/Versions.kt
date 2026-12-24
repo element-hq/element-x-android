@@ -66,7 +66,7 @@ object Versions {
     /**
      * Compile SDK minor version. Some AndroidX libraries require a minimum minor API level.
      */
-    const val COMPILE_SDK_MINOR = 1
+    const val COMPILE_SDK_MINOR = 2
 
     /**
      * Build tools version. Must be kept in sync with COMPILE_SDK.
