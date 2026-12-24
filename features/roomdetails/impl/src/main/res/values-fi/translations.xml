@@ -25,6 +25,7 @@
   <string name="screen_room_details_leave_conversation_title">"Poistu keskustelusta"</string>
   <string name="screen_room_details_leave_room_title">"Poistu huoneesta"</string>
   <string name="screen_room_details_media_gallery_title">"Media ja tiedostot"</string>
+  <string name="screen_room_details_message_retention_title">"Viestien säilytys"</string>
   <string name="screen_room_details_notification_mode_custom">"Mukautettu"</string>
   <string name="screen_room_details_notification_mode_default">"Oletus"</string>
   <string name="screen_room_details_notification_title">"Ilmoitukset"</string>

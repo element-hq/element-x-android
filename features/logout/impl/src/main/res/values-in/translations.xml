@@ -12,7 +12,7 @@
   <string name="screen_signout_key_backup_ongoing_subtitle">"Harap tunggu hingga proses ini selesai sebelum melepas perangkat ini."</string>
   <string name="screen_signout_key_backup_ongoing_title">"Kunci Anda masih dicadangkan"</string>
   <string name="screen_signout_other_verified_device_dialog_content">"Pastikan Anda selalu memiliki akses ke perangkat terverifikasi lainnya atau kunci pemulihan Anda untuk menghindari kehilangan riwayat obrolan terenkripsi Anda."</string>
-  <string name="screen_signout_other_verified_device_dialog_title">"Apakah Anda yakin ingin non aktifkan device dari akun?"</string>
+  <string name="screen_signout_other_verified_device_dialog_title">"Hapus perangkat ini dari akun Anda?"</string>
   <string name="screen_signout_preference_item">"Hapus device dari akun"</string>
   <string name="screen_signout_recovery_disabled_subtitle">"Anda akan keluar dari sesi Anda yang terakhir. Jika Anda keluar sekarang, Anda akan kehilangan akses ke pesan terenkripsi Anda."</string>
   <string name="screen_signout_recovery_disabled_title">"Anda akan segera kehilangan akses ke obrolan terenkripsi Anda."</string>

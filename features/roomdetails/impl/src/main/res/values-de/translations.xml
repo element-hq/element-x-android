@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="crypto_history_sharing_room_info_hidden_badge_content">"Neue Mitglieder sehen den Nachrichtenverlauf nicht"</string>
   <string name="crypto_history_sharing_room_info_shared_badge_content">"Neue Mitglieder sehen den Nachrichtenverlauf"</string>
-  <string name="crypto_history_sharing_room_info_world_readable_badge_content">"Jeder kann den Nachrichtenverlauf sehen"</string>
+  <string name="crypto_history_sharing_room_info_world_readable_badge_content">"Alle können den Nachrichtenverlauf sehen"</string>
   <string name="screen_notification_settings_edit_failed_updating_default_mode">"Beim Aktualisieren der Benachrichtigungseinstellungen ist ein Fehler aufgetreten."</string>
   <string name="screen_notification_settings_mentions_only_disclaimer">"Dein Kontoanbieter unterstützt diese Option in verschlüsselten Chats nicht. In einigen Chats erhältst du möglicherweise keine Benachrichtigungen."</string>
   <string name="screen_polls_history_title">"Umfragen"</string>

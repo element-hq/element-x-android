@@ -2,7 +2,7 @@
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="banner_battery_optimization_content_android">"Désactivez l’optimisation de la batterie pour cette application afin de vous assurer que toutes les notifications sont reçues."</string>
   <string name="banner_battery_optimization_submit_android">"Désactiver l’optimisation"</string>
-  <string name="banner_battery_optimization_title_android">"Ils vous manque des notifications?"</string>
+  <string name="banner_battery_optimization_title_android">"Il vous manque des notifications?"</string>
   <string name="banner_new_sound_message">"Le son des notifications a été modifié: plus clair, plus court et moins perturbateur."</string>
   <string name="banner_new_sound_title">"Nous avons rafraîchi les sons"</string>
   <string name="banner_set_up_recovery_content">"Vos discussions sont automatiquement sauvegardées grâce à un chiffrement de bout en bout. Pour restaurer cette sauvegarde et conserver votre identité numérique en cas de perte d’accès à tous vos appareils, vous aurez besoin de votre clé de récupération."</string>

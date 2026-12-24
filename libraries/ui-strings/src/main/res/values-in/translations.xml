@@ -27,6 +27,7 @@
   </plurals>
   <string name="a11y_gallery_scanning">"Galeri, memindai %1$d"</string>
   <string name="a11y_gallery_video">"Galeri, video %1$d"</string>
+  <string name="a11y_go_to_original_message">"Buka pesan yang dibalas"</string>
   <string name="a11y_hide_password">"Sembunyikan kata sandi"</string>
   <string name="a11y_inactive">"Tidak aktif"</string>
   <string name="a11y_info">"Informasi"</string>
@@ -34,6 +35,7 @@
   <string name="a11y_jump_to_bottom">"Lompat ke bawah"</string>
   <string name="a11y_jump_to_unread">"Lompat ke pesan yang belum dibaca"</string>
   <string name="a11y_jump_to_unread_messages">"Pergi ke pesan pertama yang belum dibaca."</string>
+  <string name="a11y_link">"Tautan"</string>
   <string name="a11y_move_the_map_to_my_location">"Geser peta ke lokasi saya"</string>
   <string name="a11y_notifications_mentions_only">"Hanya sebutan"</string>
   <string name="a11y_notifications_muted">"Dibisukan"</string>
@@ -42,12 +44,14 @@
   <string name="a11y_notifications_ongoing_call">"Panggilan berlangsung"</string>
   <string name="a11y_page_n">"Halaman %1$d"</string>
   <string name="a11y_pause">"Jeda"</string>
+  <string name="a11y_paused">"Dijeda"</string>
   <string name="a11y_paused_voice_message">"Pesan suara, durasi: %1$s, posisi saat ini: %2$s"</string>
   <string name="a11y_photo_preview">"Preview Foto"</string>
   <string name="a11y_pin_field">"Kolom PIN"</string>
   <string name="a11y_pinned_location">"Lokasi yang ditandai"</string>
   <string name="a11y_play">"Putar"</string>
   <string name="a11y_playback_speed">"Kecepatan pemutaran"</string>
+  <string name="a11y_playing">"Sedang diputar"</string>
   <string name="a11y_poll">"Pemungutan suara"</string>
   <string name="a11y_poll_end">"Jajak pendapat berakhir"</string>
   <string name="a11y_position">"Posisi: %1$s"</string>
@@ -64,6 +68,7 @@
   <string name="a11y_remove_reaction_with">"Hapus reaksi dengan %1$s"</string>
   <string name="a11y_room_avatar">"Avatar ruangan"</string>
   <string name="a11y_send_files">"Kirim berkas"</string>
+  <string name="a11y_send_sticker">"Kirim stiker: %1$s"</string>
   <string name="a11y_sender_location">"Lokasi pengirim"</string>
   <string name="a11y_sent_by_sender_at_date">"Dikirim oleh %1$s pada %2$s."</string>
   <string name="a11y_session_verification_time_limited_action_required">"Tindakan terbatas waktu diperlukan, Anda memiliki satu menit untuk memverifikasi"</string>
@@ -77,6 +82,7 @@
   <string name="a11y_status">"Status"</string>
   <string name="a11y_thread_in_room">"Diskusi di %1$s"</string>
   <string name="a11y_threads_in_room">"Utas di %1$s"</string>
+  <string name="a11y_timeline_jumped_to_bottom">"Lompat ke pesan terbaru"</string>
   <string name="a11y_tombstoned_room">"Ruangan yang ditandai"</string>
   <string name="a11y_user_avatar">"Avatar pengguna"</string>
   <string name="a11y_user_menu">"Menu pengguna"</string>
@@ -207,6 +213,7 @@
   <string name="action_tap_for_options">"Ketuk untuk opsi"</string>
   <string name="action_translate">"Terjemahkan"</string>
   <string name="action_try_again">"Coba lagi"</string>
+  <string name="action_undo">"Urungkan"</string>
   <string name="action_unpin">"Lepaskan sematan"</string>
   <string name="action_video_call">"Panggilan video"</string>
   <string name="action_view">"Lihat"</string>
@@ -236,6 +243,7 @@
   <string name="common_call_you_declined">"Anda menolak panggilan"</string>
   <string name="common_chat_backup">"Pencadangan percakapan"</string>
   <string name="common_chats">"Obrolan"</string>
+  <string name="common_choose_account">"Pilih akun"</string>
   <string name="common_code_block">"Blok kode"</string>
   <string name="common_copied_to_clipboard">"Disalin ke papan klip"</string>
   <string name="common_copyright">"Hak cipta"</string>
@@ -275,6 +283,7 @@ Alasan: %1$s."</string>
   <string name="common_file_deleted">"Berkas dihapus"</string>
   <string name="common_file_saved">"Berkas disimpan"</string>
   <string name="common_file_saved_on_disk_android">"Berkas disimpan ke Unduhan"</string>
+  <string name="common_forever">"Selamanya"</string>
   <string name="common_forward_message">"Teruskan pesan"</string>
   <string name="common_forward_to">"Teruskan ke"</string>
   <string name="common_frequently_used">"Sering digunakan"</string>
@@ -295,6 +304,7 @@ Alasan: %1$s."</string>
   <string name="common_leaving_room">"Meninggalkan ruangan"</string>
   <string name="common_leaving_space">"Meninggalkan ruang"</string>
   <string name="common_line_copied_to_clipboard">"Baris disalin ke papan klip"</string>
+  <string name="common_link">"Tautan"</string>
   <string name="common_link_copied_to_clipboard">"Tautan disalin ke papan klip"</string>
   <string name="common_link_new_device">"Tautkan perangkat baru"</string>
   <string name="common_live_location">"Lokasi langsung"</string>
@@ -411,6 +421,7 @@ Alasan: %1$s."</string>
   <string name="common_spoiler">"Bocoran"</string>
   <string name="common_starting_chat">"Memulai obrolan…"</string>
   <string name="common_sticker">"Stiker"</string>
+  <string name="common_stickers">"Stiker"</string>
   <string name="common_success">"Berhasil"</string>
   <string name="common_suggested">"Disarankan"</string>
   <string name="common_suggestions">"Saran"</string>
@@ -471,6 +482,7 @@ Alasan: %1$s."</string>
   <string name="error_some_messages_have_not_been_sent">"Beberapa pesan belum terkirim"</string>
   <string name="error_unknown">"Maaf, terjadi kesalahan"</string>
   <string name="login_initial_device_name_android">"%1$s Android"</string>
+  <string name="screen_bug_report_a11y_remove_screenshot">"Hapus Tangkapan Layar"</string>
   <string name="screen_bug_report_a11y_screenshot">"Tangkapan layar"</string>
   <string name="screen_media_picker_error_failed_selection">"Gagal memilih media, silakan coba lagi."</string>
   <string name="screen_reset_identity_confirmation_subtitle">"Anda akan pergi ke akun %1$s Anda untuk mengatur ulang identitas Anda. Setelah itu Anda akan dibawa kembali ke aplikasi."</string>
@@ -480,6 +492,9 @@ Alasan: %1$s."</string>
   <string name="screen_room_error_failed_retrieving_user_details">"Tidak dapat mengambil detail pengguna"</string>
   <string name="screen_room_grouped_state_events_expand">"Buka"</string>
   <string name="screen_room_grouped_state_events_reduce">"Kurangi"</string>
+  <string name="screen_room_image_packs_title">"Emoji dan stiker"</string>
+  <string name="screen_room_image_packs_usage_emoji">"Emoji"</string>
+  <string name="screen_room_image_packs_usage_stickers">"Stiker"</string>
   <string name="screen_room_live_location_banner">"Berbagi lokasi secara langsung"</string>
   <string name="screen_room_title">"Obrolan"</string>
   <string name="screen_space_list_parent_space">"Ruang %1$s"</string>

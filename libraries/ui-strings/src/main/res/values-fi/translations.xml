@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="a11y_active">"Aktiivinen"</string>
   <string name="a11y_add_avatar">"Lisää avatar"</string>
   <string name="a11y_add_reaction">"Lisää reaktio: %1$s"</string>
   <string name="a11y_address">"Osoite"</string>
@@ -28,12 +29,15 @@
   </plurals>
   <string name="a11y_gallery_scanning">"Galleria, skannataan %1$d"</string>
   <string name="a11y_gallery_video">"Galleria, video %1$d"</string>
+  <string name="a11y_go_to_original_message">"Siirry alkuperäiseen viestiin"</string>
   <string name="a11y_hide_password">"Piilota salasana"</string>
+  <string name="a11y_inactive">"Epäaktiivinen"</string>
   <string name="a11y_info">"Tiedot"</string>
   <string name="a11y_join_call">"Liity puheluun"</string>
   <string name="a11y_jump_to_bottom">"Siirry loppuun"</string>
   <string name="a11y_jump_to_unread">"Siirry lukemattomiin"</string>
   <string name="a11y_jump_to_unread_messages">"Siirry ensimmäiseen lukemattomaan viestiin"</string>
+  <string name="a11y_link">"Linkki"</string>
   <string name="a11y_move_the_map_to_my_location">"Siirrä kartta sijaintiini"</string>
   <string name="a11y_notifications_mentions_only">"Vain maininnat"</string>
   <string name="a11y_notifications_muted">"Mykistetty"</string>
@@ -42,12 +46,15 @@
   <string name="a11y_notifications_ongoing_call">"Käynnissä oleva puhelu"</string>
   <string name="a11y_page_n">"Sivu %1$d"</string>
   <string name="a11y_pause">"Keskeytä"</string>
+  <string name="a11y_paused">"Keskeytetty"</string>
   <string name="a11y_paused_voice_message">"Ääniviesti, kesto: %1$s, nykyinen sijainti: %2$s"</string>
   <string name="a11y_photo_preview">"Kuvan esikatselu"</string>
   <string name="a11y_pin_field">"PIN-kenttä"</string>
   <string name="a11y_pinned_location">"Kiinnitetty sijainti"</string>
   <string name="a11y_play">"Toista"</string>
   <string name="a11y_playback_speed">"Toistonopeus"</string>
+  <string name="a11y_playing">"Toistetaan"</string>
+  <string name="a11y_poll">"Kysely"</string>
   <string name="a11y_poll_end">"Päättynyt kysely"</string>
   <string name="a11y_position">"Sijainti: %1$s"</string>
   <string name="a11y_qr_code">"QR-koodi"</string>
@@ -64,6 +71,7 @@
   <string name="a11y_remove_reaction_with">"Poista reaktio: %1$s"</string>
   <string name="a11y_room_avatar">"Huoneen avatar"</string>
   <string name="a11y_send_files">"Lähetä tiedostoja"</string>
+  <string name="a11y_send_sticker">"Lähetä tarra: %1$s"</string>
   <string name="a11y_sender_location">"Lähettäjän sijainti"</string>
   <string name="a11y_sent_by_sender_at_date">"Lähettänyt %1$s aikaan %2$s"</string>
   <string name="a11y_session_verification_time_limited_action_required">"Aikarajoitettu toimenpide vaaditaan, sinulla on yksi minuutti aikaa vahvistaa"</string>
@@ -72,9 +80,12 @@
   <string name="a11y_start_call">"Aloita puhelu"</string>
   <string name="a11y_start_video_call">"Aloita videopuhelu"</string>
   <string name="a11y_start_voice_call">"Aloita äänipuhelu"</string>
+  <string name="a11y_state_collapsed">"Pienennetty"</string>
+  <string name="a11y_state_expanded">"Laajennettu"</string>
   <string name="a11y_status">"Tila"</string>
   <string name="a11y_thread_in_room">"Viestiketju huoneessa %1$s"</string>
   <string name="a11y_threads_in_room">"Viestiketjut huoneessa %1$s"</string>
+  <string name="a11y_timeline_jumped_to_bottom">"Hypätty uusimpaan viestiin"</string>
   <string name="a11y_tombstoned_room">"Haudattu huone"</string>
   <string name="a11y_user_avatar">"Käyttäjän avatar"</string>
   <string name="a11y_user_menu">"Käyttäjävalikko"</string>
@@ -138,6 +149,7 @@
   <string name="action_go_back">"Takaisin"</string>
   <string name="action_go_to_roles_and_permissions">"Siirry rooleihin ja oikeuksiin"</string>
   <string name="action_go_to_settings">"Siirry asetuksiin"</string>
+  <string name="action_got_it">"Selvä"</string>
   <string name="action_ignore">"Ohita"</string>
   <string name="action_invite">"Kutsu"</string>
   <string name="action_invite_friends">"Kutsu henkilöitä"</string>
@@ -205,6 +217,7 @@
   <string name="action_tap_for_options">"Näytä vaihtoehdot napauttamalla"</string>
   <string name="action_translate">"Käännä"</string>
   <string name="action_try_again">"Yritä uudelleen"</string>
+  <string name="action_undo">"Kumoa"</string>
   <string name="action_unpin">"Poista kiinnitys"</string>
   <string name="action_video_call">"Videopuhelu"</string>
   <string name="action_view">"Näytä"</string>
@@ -234,6 +247,7 @@
   <string name="common_call_you_declined">"Hylkäsit puhelun"</string>
   <string name="common_chat_backup">"Keskustelujen varmuuskopiointi"</string>
   <string name="common_chats">"Keskustelut"</string>
+  <string name="common_choose_account">"Valitse tili"</string>
   <string name="common_code_block">"Koodilohko"</string>
   <string name="common_copied_to_clipboard">"Kopioitu leikepöydälle"</string>
   <string name="common_copyright">"Tekijänoikeudet"</string>
@@ -273,6 +287,7 @@ Syy: %1$s."</string>
   <string name="common_file_deleted">"Tiedosto poistettu"</string>
   <string name="common_file_saved">"Tiedosto tallennettu"</string>
   <string name="common_file_saved_on_disk_android">"Tiedosto tallennettu Lataukset-kansioon"</string>
+  <string name="common_forever">"Ikuisesti"</string>
   <string name="common_forward_message">"Välitä viesti"</string>
   <string name="common_forward_to">"Välitä"</string>
   <string name="common_frequently_used">"Usein käytetyt"</string>
@@ -295,6 +310,7 @@ Syy: %1$s."</string>
   <string name="common_leaving_room">"Poistutaan huoneesta"</string>
   <string name="common_leaving_space">"Poistutaan tilasta"</string>
   <string name="common_line_copied_to_clipboard">"Rivi kopioitu leikepöydälle"</string>
+  <string name="common_link">"Linkki"</string>
   <string name="common_link_copied_to_clipboard">"Linkki kopioitu leikepöydälle"</string>
   <string name="common_link_new_device">"Yhdistä uusi laite"</string>
   <string name="common_live_location">"Reaaliaikainen sijainti"</string>
@@ -340,6 +356,7 @@ Syy: %1$s."</string>
   <string name="common_please_wait">"Odota hetki…"</string>
   <string name="common_poll_end_confirmation">"Haluatko varmasti lopettaa tämän kyselyn?"</string>
   <string name="common_poll_summary">"Kysely: %1$s"</string>
+  <string name="common_poll_summary_prefix">"Kysely"</string>
   <string name="common_poll_total_votes">"Ääniä yhteensä: %1$s"</string>
   <string name="common_poll_undisclosed_text">"Tulokset näkyvät kyselyn päätyttyä"</string>
   <plurals name="common_poll_votes_count">
@@ -414,8 +431,10 @@ Syy: %1$s."</string>
     <item quantity="one">"%1$d Tila"</item>
     <item quantity="other">"%1$d Tilaa"</item>
   </plurals>
+  <string name="common_spoiler">"Spoileri"</string>
   <string name="common_starting_chat">"Aloitetaan keskustelua…"</string>
   <string name="common_sticker">"Tarra"</string>
+  <string name="common_stickers">"Tarrat"</string>
   <string name="common_success">"Onnistui"</string>
   <string name="common_suggested">"Ehdotettu"</string>
   <string name="common_suggestions">"Ehdotukset"</string>
@@ -476,8 +495,15 @@ Syy: %1$s."</string>
   <string name="error_some_messages_have_not_been_sent">"Joitakin viestejä ei ole lähetetty"</string>
   <string name="error_unknown">"Anteeksi, tapahtui virhe"</string>
   <string name="login_initial_device_name_android">"%1$s Android"</string>
+  <string name="screen_bug_report_a11y_remove_screenshot">"Poista kuvakaappaus"</string>
   <string name="screen_bug_report_a11y_screenshot">"Näyttökuva"</string>
   <string name="screen_media_picker_error_failed_selection">"Median valinta epäonnistui, yritä uudelleen."</string>
+  <string name="screen_multi_account_limit_subtitle">"Lisätäksesi uuden tilin, sinun on ensin poistettava vähintään yksi olemassa oleva tili."</string>
+  <string name="screen_multi_account_limit_subtitle_disabled">"Lisätäksesi uuden tilin, sinun on ensin poistettava nykyinen tilisi."</string>
+  <plurals name="screen_multi_account_limit_title">
+    <item quantity="one">"Tällä laitteella voi olla vain %1$d aktiivinen tili"</item>
+    <item quantity="other">"Tällä laittella voi olla vain %1$d aktiivista tiliä"</item>
+  </plurals>
   <string name="screen_reset_identity_confirmation_subtitle">"Olet siirtymässä %1$s -tilillesi nollaamaan digitaalisen identiteettisi. Tämän jälkeen sinut ohjataan takaisin sovellukseen."</string>
   <string name="screen_reset_identity_confirmation_title">"Etkö voi vahvistaa? Siirry tilillesi ja nollaa digitaalinen identiteettisi."</string>
   <string name="screen_room_change_role_administrators_or_owners_title">"Muokkaa ylläpitäjiä tai omistajia"</string>
@@ -485,6 +511,9 @@ Syy: %1$s."</string>
   <string name="screen_room_error_failed_retrieving_user_details">"Käyttäjän tietojen hakeminen epäonnistui"</string>
   <string name="screen_room_grouped_state_events_expand">"Laajenna"</string>
   <string name="screen_room_grouped_state_events_reduce">"Pienennä"</string>
+  <string name="screen_room_image_packs_title">"Emojit ja tarrat"</string>
+  <string name="screen_room_image_packs_usage_emoji">"Emoji"</string>
+  <string name="screen_room_image_packs_usage_stickers">"Tarrat"</string>
   <string name="screen_room_live_location_banner">"Jaetaan reaaliaikaista sijaintia"</string>
   <string name="screen_room_title">"Keskustelu"</string>
   <string name="screen_space_list_parent_space">"%1$s tila"</string>

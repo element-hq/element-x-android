@@ -11,7 +11,7 @@
   <string name="screen_chat_backup_recovery_action_change_description">"Keskustelusi varmuuskopioidaan automaattisesti päästä päähän -salauksella. Jotta voit palauttaa tämän varmuuskopion ja säilyttää digitaalisen identiteettisi, kun menetät pääsyn kaikkiin laitteisiisi, tarvitset palautusavaimesi."</string>
   <string name="screen_chat_backup_recovery_action_confirm">"Anna palautusavain"</string>
   <string name="screen_chat_backup_recovery_action_confirm_description">"Avainten säilytys ei ole tällä hetkellä synkronoitu."</string>
-  <string name="screen_chat_backup_recovery_action_setup">"Hanki palautusavain"</string>
+  <string name="screen_chat_backup_recovery_action_setup">"Luo palautusavain"</string>
   <string name="screen_chat_backup_recovery_action_setup_description">"Keskustelusi varmuuskopioidaan automaattisesti päästä päähän -salauksella. Jotta voit palauttaa tämän varmuuskopion ja säilyttää digitaalisen identiteettisi, kun menetät pääsyn kaikkiin laitteisiisi, tarvitset palautusavaimesi."</string>
   <string name="screen_create_new_recovery_key_list_item_1">"Avaa %1$s tietokoneella"</string>
   <string name="screen_create_new_recovery_key_list_item_2">"Kirjaudu tilillesi uudelleen"</string>
@@ -43,11 +43,11 @@
   <string name="screen_custom_recovery_key_success_title">"Varmuuskopiointi on nyt täysin määritetty"</string>
   <string name="screen_encryption_reset_action_continue_reset">"Jatka"</string>
   <string name="screen_encryption_reset_bullet_1">"Tilitietosi, yhteystiedot, asetukset ja keskustelulista säilytetään"</string>
-  <string name="screen_encryption_reset_bullet_2">"Menetät kaiken viestihistorian, joka on tallella vain palvelimella"</string>
+  <string name="screen_encryption_reset_bullet_2">"Menetät kaiken salatun viestihistorian, joka on tallella vain palvelimella"</string>
   <string name="screen_encryption_reset_bullet_3">"Muut käyttäjät näkevät, että digitaalinen identiteettisi on nollattu"</string>
   <string name="screen_encryption_reset_bullet_4">"Kaikki laitteet, joille olet kirjautunut sisään, on vahvistettava uudelleen"</string>
   <string name="screen_encryption_reset_footer">"Nollaa digitaalinen identiteettisi vain, jos et voi käyttää toista vahvistettua laitetta, ja olet kadottanut palautusavaimesi."</string>
-  <string name="screen_encryption_reset_no_chats_message">"Näyttää siltä, että sinulla ei ole vielä keskusteluja. Jos tämä pitää paikkansa, voit turvallisesti jatkaa digitaalisen identiteettisi nollaamista"</string>
+  <string name="screen_encryption_reset_no_chats_message">"Näyttää siltä, että sinulla ei ole vielä salattuja keskusteluja. Jos tämä pitää paikkansa, voit turvallisesti jatkaa digitaalisen identiteettisi nollaamista."</string>
   <string name="screen_encryption_reset_no_options_subtitle">"Sinulla ei ole pääsyä muihin vahvistettuihin laitteisiin tai palautusavaimeen, joten sinun on nollattava digitaalinen identiteettisi voidaksesi jatkaa sovelluksen käyttöä."</string>
   <string name="screen_encryption_reset_no_options_title">"Sinun on nollattava digitaalinen identiteettisi"</string>
   <string name="screen_encryption_reset_subtitle">"Jos sinulla ei ole pääsyä muihin vahvistettuihin laitteisiin etkä palautusavainta, sinun on nollattava digitaalinen identiteettisi voidaksesi jatkaa sovelluksen käyttöä."</string>
@@ -65,6 +65,10 @@
   <string name="screen_recovery_key_change_generate_key_description">"Älä jaa tätä kenenkään kanssa!"</string>
   <string name="screen_recovery_key_change_success">"Palautusavain vaihdettu"</string>
   <string name="screen_recovery_key_change_title">"Vaihdetaanko palautusavain?"</string>
+  <string name="screen_recovery_key_check_key_title">"Anna palautusavain"</string>
+  <string name="screen_recovery_key_check_subtitle">"Syötä tallentamasi palautusavain varmistaaksesi, että se on oikea ja aktiivinen."</string>
+  <string name="screen_recovery_key_check_success_title">"Palautusavaimesi on aktiivinen"</string>
+  <string name="screen_recovery_key_check_title">"Tarkista palautusavaimesi"</string>
   <string name="screen_recovery_key_confirm_description">"Varmista, ettei kukaan näe tätä ruutua!"</string>
   <string name="screen_recovery_key_confirm_error_content">"Yritä uudelleen vahvistaaksesi pääsyn avainten säilytykseen."</string>
   <string name="screen_recovery_key_confirm_error_title">"Väärä palautusavain"</string>
@@ -85,7 +89,8 @@
   <string name="screen_recovery_key_setup_generate_key">"Luo palautusavaimesi"</string>
   <string name="screen_recovery_key_setup_generate_key_description">"Älä jaa tätä kenenkään kanssa!"</string>
   <string name="screen_recovery_key_setup_success">"Palautuksen käyttöönotto onnistui"</string>
-  <string name="screen_recovery_key_setup_title">"Hanki palautusavain"</string>
+  <string name="screen_recovery_key_setup_title">"Luo palautusavain"</string>
+  <string name="screen_recovery_key_success_title">"Uusi palautusavaimesi on nyt aktiivinen"</string>
   <string name="screen_reset_encryption_confirmation_alert_action">"Kyllä, nollaa nyt"</string>
   <string name="screen_reset_encryption_confirmation_alert_subtitle">"Tätä prosessia ei voi peruuttaa."</string>
   <string name="screen_reset_encryption_confirmation_alert_title">"Haluatko varmasti nollata digitaalisen identiteettisi?"</string>

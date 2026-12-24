@@ -51,6 +51,8 @@
   <string name="screen_labs_enable_gallery_description">"Lähetä useita kuvia tai videoita kerralla. Toimii mobiililaitteilla, mutta ei vielä tuettu selainversiossa."</string>
   <string name="screen_labs_enable_knocking">"Pyydä liittymistä"</string>
   <string name="screen_labs_enable_knocking_description">"Käyttäjät voivat pyytää pääsyä huoneeseen, johon kuka tahansa ei voi liittyä. Toimii mobiililaitteilla. Selainversio on olemassa, mutta se on vielä kokeiluvaiheessa."</string>
+  <string name="screen_labs_enable_native_calls">"Ota käyttöön natiivinen Element Call"</string>
+  <string name="screen_labs_enable_native_calls_description_android">"Hanki uusimmat puheluominaisuudet ja päivitetty käyttöliittymä, joka on kehitetty erityisesti Androidille."</string>
   <string name="screen_labs_enable_threads">"Ota käyttöön viestiketjuvastaukset"</string>
   <string name="screen_labs_enable_threads_description">"Sovellus käynnistyy uudelleen muutoksen käyttöönottamiseksi."</string>
   <string name="screen_labs_header_description">"Kokeile uusimpia kehitteillä olevia ideoitamme. Nämä ominaisuudet eivät ole vielä valmiita; ne voivat olla epävakaita ja muuttua."</string>
@@ -90,6 +92,8 @@ Jos jatkat, jotkin asetukset saattavat muuttua."</string>
   <string name="screen_notification_settings_room_mention_label">@room-maininnat</string>
   <string name="screen_notification_settings_show_all_activity_subtitle">"Täplät tai lukemattomien viestien määrä"</string>
   <string name="screen_notification_settings_show_all_activity_title">"Näytä kaikki aktiviteetit huoneluettelossa"</string>
+  <string name="screen_notification_settings_show_content_subtitle_android">"Esikatsele lähettäjää ja viestin sisältöä tämän laitteen ilmoituksissa"</string>
+  <string name="screen_notification_settings_show_content_title_android">"Näytä sisältö ilmoituksissa"</string>
   <string name="screen_notification_settings_sound_custom_fallback">"Mukautettu"</string>
   <string name="screen_notification_settings_sound_custom_sound_button_title">"Mukautettu ääni…"</string>
   <string name="screen_notification_settings_sound_delete_sound_error_title">"Virhe tiedoston poistamisessa"</string>
@@ -107,10 +111,17 @@ Jos jatkat, jotkin asetukset saattavat muuttua."</string>
   <string name="screen_notification_settings_system_notifications_turned_off">"Järjestelmän ilmoitukset on poissa päältä"</string>
   <string name="screen_notification_settings_title">"Ilmoitukset"</string>
   <string name="screen_settings_add_account">"Lisää tili"</string>
+  <plurals name="screen_settings_add_account_max_count_description">
+    <item quantity="one">"Enintään %1$d tili"</item>
+    <item quantity="other">"Enintään %1$d tiliä"</item>
+  </plurals>
+  <string name="screen_settings_message_text_size_adjust_size">"Säädä kokoa"</string>
+  <string name="screen_settings_message_text_size_default_description">"Oletusarvoinen tekstikoko on %1$d."</string>
+  <string name="screen_settings_message_text_size_title">"Viestin tekstin koko"</string>
   <string name="screen_settings_user_status_away">"Poissa"</string>
   <string name="screen_settings_user_status_be_right_back">"Palaan pian"</string>
   <string name="screen_settings_user_status_custom">"Mukautettu…"</string>
-  <string name="screen_settings_user_status_custom_hint">"Mukautettu tila…"</string>
+  <string name="screen_settings_user_status_custom_hint">"Tila (pakollinen)"</string>
   <string name="screen_settings_user_status_focus_time">"Keskittymisaika"</string>
   <string name="screen_settings_user_status_in_a_meeting">"Kokouksessa"</string>
   <string name="screen_settings_user_status_on_the_road">"Tien päällä"</string>

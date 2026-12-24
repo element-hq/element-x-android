@@ -29,6 +29,7 @@
   </plurals>
   <string name="a11y_gallery_scanning">"Gallery, scanning %1$d"</string>
   <string name="a11y_gallery_video">"Gallery, video %1$d"</string>
+  <string name="a11y_go_to_original_message">"Go to original message"</string>
   <string name="a11y_hide_password">"Hide password"</string>
   <string name="a11y_inactive">"Inactive"</string>
   <string name="a11y_info">"Info"</string>
@@ -45,12 +46,14 @@
   <string name="a11y_notifications_ongoing_call">"Ongoing call"</string>
   <string name="a11y_page_n">"Page %1$d"</string>
   <string name="a11y_pause">"Pause"</string>
+  <string name="a11y_paused">"Paused"</string>
   <string name="a11y_paused_voice_message">"Voice message, duration: %1$s, current position: %2$s"</string>
   <string name="a11y_photo_preview">"Photo preview"</string>
   <string name="a11y_pin_field">"PIN field"</string>
   <string name="a11y_pinned_location">"Pinned location"</string>
   <string name="a11y_play">"Play"</string>
   <string name="a11y_playback_speed">"Playback speed"</string>
+  <string name="a11y_playing">"Playing"</string>
   <string name="a11y_poll">"Poll"</string>
   <string name="a11y_poll_end">"Ended poll"</string>
   <string name="a11y_position">"Position: %1$s"</string>
@@ -244,6 +247,7 @@
   <string name="common_call_you_declined">"You declined a call"</string>
   <string name="common_chat_backup">"Chat backup"</string>
   <string name="common_chats">"Chats"</string>
+  <string name="common_choose_account">"Choose account"</string>
   <string name="common_code_block">"Code block"</string>
   <string name="common_copied_to_clipboard">"Copied to clipboard"</string>
   <string name="common_copyright">"Copyright"</string>
@@ -491,8 +495,15 @@ Reason: %1$s."</string>
   <string name="error_some_messages_have_not_been_sent">"Some messages have not been sent"</string>
   <string name="error_unknown">"Sorry, an error occurred"</string>
   <string name="login_initial_device_name_android">"%1$s Android"</string>
+  <string name="screen_bug_report_a11y_remove_screenshot">"Remove screenshot"</string>
   <string name="screen_bug_report_a11y_screenshot">"Screenshot"</string>
   <string name="screen_media_picker_error_failed_selection">"Failed selecting media, please try again."</string>
+  <string name="screen_multi_account_limit_subtitle">"To add another account, you first need to remove at least one existing account."</string>
+  <string name="screen_multi_account_limit_subtitle_disabled">"To add another account, you first need to remove your current account."</string>
+  <plurals name="screen_multi_account_limit_title">
+    <item quantity="one">"You can only have %1$d account active on this device"</item>
+    <item quantity="other">"You can only have up to %1$d accounts active on this device"</item>
+  </plurals>
   <string name="screen_reset_identity_confirmation_subtitle">"You\'re about to go to your %1$s account to reset your digital identity. Afterwards you\'ll be taken back to the app."</string>
   <string name="screen_reset_identity_confirmation_title">"Can\'t confirm? Go to your account to reset your digital identity."</string>
   <string name="screen_room_change_role_administrators_or_owners_title">"Edit Admins or Owners"</string>

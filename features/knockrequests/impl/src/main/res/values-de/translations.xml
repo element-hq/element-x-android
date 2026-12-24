@@ -26,8 +26,8 @@
   <string name="screen_knock_requests_list_initial_loading_title">"Beitrittsanfragen werden geladen …"</string>
   <string name="screen_knock_requests_list_title">"Beitrittsanfragen"</string>
   <plurals name="screen_room_multiple_knock_requests_title">
-    <item quantity="one">"%1$s +%2$d weiterer möchten diesem Chat beitreten"</item>
-    <item quantity="other">"%1$s +%2$d weitere möchten diesem Chat beitreten"</item>
+    <item quantity="one">"%1$s +%2$d weitere Person möchten diesem Chat beitreten"</item>
+    <item quantity="other">"%1$s +%2$d weitere Personen möchten diesem Chat beitreten"</item>
   </plurals>
   <string name="screen_room_multiple_knock_requests_view_all_button_title">"Alle anzeigen"</string>
   <string name="screen_room_single_knock_request_accept_button_title">"Akzeptieren"</string>
