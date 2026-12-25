@@ -6,7 +6,7 @@
 android_gradle_plugin = "9.5.3"
 # When updating this, please also update the version in the file ./idea/kotlinc.xml
 kotlin = "2.5.0"
-kotlinpoet = "2.4.0"
+kotlinpoet = "2.5.0"
 ksp = "2.3.16"
 firebaseAppDistribution = "5.3.1"
 
