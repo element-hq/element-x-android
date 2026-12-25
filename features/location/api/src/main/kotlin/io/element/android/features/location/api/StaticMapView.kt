@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -180,30 +182,43 @@ private fun BoxWithConstraintsScope.LoadableMapContent(
         Triple(painter, state, ContentScale.Fit)
     }
 
-    when (state) {
-        is AsyncImagePainter.State.Success -> {
-            Image(
-                painter = painter,
-                contentDescription = contentDescription,
-                modifier = Modifier.size(width = maxWidth, height = maxHeight),
-                // The returned image can be smaller than the requested size due to the static maps API having
-                // a max width and height of 2048 px. We apply ContentScale.Fit to handle this.
-                contentScale = contentScale,
-            )
-            LocationPin(variant = pinVariant, modifier = Modifier.centerBottomEdge(this))
+    // When the location changes, a new image is requested and the painter goes back to the Loading state.
+    // Keep rendering the last loaded map until the new one is available, to avoid blinking with the placeholder.
+    var lastSuccess by remember { mutableStateOf<AsyncImagePainter.State.Success?>(null) }
+    val currentState = state
+    SideEffect {
+        when (currentState) {
+            is AsyncImagePainter.State.Success -> lastSuccess = currentState
+            is AsyncImagePainter.State.Error -> lastSuccess = null
+            AsyncImagePainter.State.Empty,
+            is AsyncImagePainter.State.Loading -> Unit
         }
+    }
+    val successPainter = when (currentState) {
+        is AsyncImagePainter.State.Success -> painter
+        is AsyncImagePainter.State.Loading -> lastSuccess?.painter
         AsyncImagePainter.State.Empty,
-        is AsyncImagePainter.State.Loading,
-        is AsyncImagePainter.State.Error -> {
-            StaticMapPlaceholder(
-                painter = painterResource(R.drawable.blurred_map),
-                canReload = builder?.isServiceAvailable() == true && state is AsyncImagePainter.State.Error,
-                contentDescription = contentDescription,
-                width = maxWidth,
-                height = maxHeight,
-                onLoadMapClick = { retryHash++ }
-            )
-        }
+        is AsyncImagePainter.State.Error -> null
+    }
+    if (successPainter != null) {
+        Image(
+            painter = successPainter,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(width = maxWidth, height = maxHeight),
+            // The returned image can be smaller than the requested size due to the static maps API having
+            // a max width and height of 2048 px. We apply ContentScale.Fit to handle this.
+            contentScale = contentScale,
+        )
+        LocationPin(variant = pinVariant, modifier = Modifier.centerBottomEdge(this))
+    } else {
+        StaticMapPlaceholder(
+            painter = painterResource(R.drawable.blurred_map),
+            canReload = builder?.isServiceAvailable() == true && state is AsyncImagePainter.State.Error,
+            contentDescription = contentDescription,
+            width = maxWidth,
+            height = maxHeight,
+            onLoadMapClick = { retryHash++ }
+        )
     }
 }
 
