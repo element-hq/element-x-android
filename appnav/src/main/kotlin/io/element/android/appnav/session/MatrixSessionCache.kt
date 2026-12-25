@@ -91,7 +91,7 @@ class MatrixSessionCache(
     @Suppress("UNCHECKED_CAST")
     suspend fun restoreWithSavedState(state: SavedStateMap?) {
         Timber.d("Restore state")
-        if (state == null || sessionIdsToMatrixSession.isNotEmpty()) {
+        if (state == null) {
             Timber.w("No need to restore saved state")
             return
         }
@@ -99,6 +99,7 @@ class MatrixSessionCache(
         Timber.d("Restore matrix session keys = ${sessionIds?.map { it.value }}")
         if (sessionIds.isNullOrEmpty()) return
         // Not ideal but should only happens in case of process recreation. This ensure we restore all the active sessions before restoring the node graphs.
+        // Some sessions may already have been restored, for instance by a background component, so only restore the missing ones.
         sessionIds.forEach { sessionId ->
             getOrRestore(sessionId)
         }

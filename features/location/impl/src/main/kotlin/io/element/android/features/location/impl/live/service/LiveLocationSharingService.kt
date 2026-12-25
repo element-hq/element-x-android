@@ -16,6 +16,7 @@ import androidx.core.app.ServiceCompat
 import dev.zacsweers.metro.Inject
 import io.element.android.features.location.impl.common.userlocation.createLocationProvider
 import io.element.android.features.location.impl.di.LocationBindings
+import io.element.android.features.location.impl.live.LiveLocationShareEngine
 import io.element.android.features.location.impl.live.notification.LiveLocationSharingNotificationCreator
 import io.element.android.libraries.architecture.bindings
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
@@ -29,7 +30,9 @@ import io.element.android.services.appnavstate.api.AppForegroundStateService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -47,7 +50,7 @@ import io.element.android.features.location.api.Location as ApiLocation
 private const val UPDATE_INTERVAL_IN_SECOND = 10
 
 class LiveLocationSharingService : Service() {
-    @Inject lateinit var coordinator: LiveLocationSharingCoordinator
+    @Inject lateinit var engine: LiveLocationShareEngine
     @Inject lateinit var notificationCreator: LiveLocationSharingNotificationCreator
     @Inject lateinit var appPreferencesStore: AppPreferencesStore
     @Inject lateinit var appForegroundStateService: AppForegroundStateService
@@ -56,6 +59,13 @@ class LiveLocationSharingService : Service() {
     @AppCoroutineScope
     @Inject lateinit var appCoroutineScope: CoroutineScope
     private lateinit var coroutineScope: CoroutineScope
+
+    @Volatile
+    private var unrecoverableErrorJob: Job? = null
+
+    /** The id of the last start command received, 0 if none has been received yet. */
+    @Volatile
+    private var lastStartId = 0
 
     override fun onBind(p0: Intent?): IBinder? = null
 
@@ -81,10 +91,65 @@ class LiveLocationSharingService : Service() {
                 FOREGROUND_SERVICE_TYPE_LOCATION,
             )
             startLocationUpdatesListener()
+            stopWhenNothingToShare()
         }.onFailure {
             Timber.e(it, "Failed to start live location sharing service")
-            appCoroutineScope.launch { coordinator.dispatchUnrecoverableError() }
+            if (appForegroundStateService.isInForeground.value) {
+                // The location cannot be provided, for instance because the permission is missing.
+                onUnrecoverableError()
+            } else {
+                // The service is not allowed to start in background, for instance when the system restarts it after the process
+                // has been killed. Keep the shares: they are still live on the server, and the engine starts the service again
+                // once the app is in foreground.
+                Timber.w("LiveLocationSharingService cannot start in background, keeping the shares")
+            }
             stopSelf()
+        }
+    }
+
+    /**
+     * The system restarts the service after the process has been killed. Restore the shares, and stop if there is nothing to share.
+     *
+     * The service is only stopped if no start command has been received since [startId]: a share started meanwhile starts
+     * the service again, and must not be stopped by this check.
+     */
+    private fun stopIfNothingToShare(startId: Int) {
+        // Use the application scope: the service may be destroyed before the restoration starts, for instance when it cannot
+        // start in background, and the shares must still be restored.
+        appCoroutineScope.launch {
+            engine.restore()
+            if (!engine.isSharing.value) {
+                val isStopped = stopSelfResult(startId)
+                Timber.d("LiveLocationSharingService nothing to share, stopping for startId=$startId: $isStopped")
+            }
+        }
+    }
+
+    /**
+     * Stop the service once nothing is shared anymore. The engine does not stop the service itself: it could stop it before
+     * startForeground has been called, which crashes the app. Here startForeground has been called.
+     */
+    private fun stopWhenNothingToShare() {
+        engine.isSharing
+            .filter { isSharing -> !isSharing }
+            .onEach {
+                // Until the first start command is received, nothing has been restored yet: let the start command check it.
+                val startId = lastStartId
+                if (startId != 0) stopIfNothingToShare(startId)
+            }
+            .launchIn(coroutineScope)
+    }
+
+    /**
+     * Stop all the shares, the location cannot be provided anymore.
+     * Stopping the shares stops this service, so do not stop them from its scope. The provider may report the failure several
+     * times: only stop the shares once at a time.
+     */
+    private fun onUnrecoverableError() {
+        // Called from onCreate and from the location updates collector, check and launch atomically.
+        synchronized(this) {
+            if (unrecoverableErrorJob?.isActive == true) return
+            unrecoverableErrorJob = appCoroutineScope.launch { engine.onUnrecoverableError() }
         }
     }
 
@@ -113,7 +178,7 @@ class LiveLocationSharingService : Service() {
                             lon = locationEvent.measurement.position.longitude,
                             accuracy = locationEvent.measurement.horizontalAccuracy?.inMeters?.toFloat(),
                         )
-                        coordinator.dispatch(location)
+                        engine.onLocationUpdate(location)
                     }
                     is LocationEvent.Unavailable -> {
                         when (locationEvent.reason) {
@@ -122,7 +187,7 @@ class LiveLocationSharingService : Service() {
                             LocationUnavailableReason.Unsupported,
                             LocationUnavailableReason.PermissionDenied,
                             // The provider has no classification for the failure, it is unexpected.
-                            null -> coordinator.dispatchUnrecoverableError()
+                            null -> onUnrecoverableError()
                             // Reasons added in a future library version: keep sharing rather than hard failing.
                             else -> Timber.w("Unhandled location unavailable reason: ${locationEvent.reason}")
                         }
@@ -135,6 +200,8 @@ class LiveLocationSharingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Timber.d("LiveLocationSharingService onStartCommand startId=$startId")
+        lastStartId = startId
+        stopIfNothingToShare(startId)
         return START_STICKY
     }
 
