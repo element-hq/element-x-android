@@ -65,14 +65,8 @@ interface Timeline : AutoCloseable {
     val mode: Mode
 
     /**
-     * Emits every time a membership change event is received in this timeline, without saying which one.
-     * Collecting it keeps the timeline subscribed to the SDK, so it should not be collected for longer than needed.
-     */
-    val membershipChangeEventReceived: Flow<Unit>
-
-    /**
      * Emits every time an event coming from sync is received in this timeline, without saying which one.
-     * As with [membershipChangeEventReceived], collecting it keeps the timeline subscribed to the SDK.
+     * Collecting it keeps the timeline subscribed to the SDK, so it should not be collected for longer than needed.
      */
     val onSyncedEventReceived: Flow<Unit>
 
