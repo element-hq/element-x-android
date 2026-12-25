@@ -12,10 +12,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -33,6 +31,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.layer.CompositingStrategy
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -45,7 +44,6 @@ import io.element.android.libraries.designsystem.components.avatar.AvatarSize
 import io.element.android.libraries.designsystem.modifiers.onKeyboardContextMenuAction
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
-import io.element.android.libraries.designsystem.text.toDp
 import io.element.android.libraries.designsystem.text.toPx
 import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.theme.messageFromMeBackground
@@ -92,7 +90,7 @@ fun MessageEventBubble(
     val yOffsetPx = -(NEGATIVE_MARGIN_FOR_BUBBLE + avatarRadius).toPx()
 
     val updatedBorderColor by rememberUpdatedState(borderColor)
-    BoxWithConstraints(
+    Box(
         modifier = modifier
             .drawWithCache {
                 // Calculate the outline of the background and cache it
@@ -137,15 +135,19 @@ fun MessageEventBubble(
         Box(
             modifier = Modifier
                 .testTag(TestTags.messageBubble)
-                .widthIn(
-                    min = MIN_BUBBLE_WIDTH,
-                    max = (constraints.maxWidth * MessageEventBubbleDefaults.BUBBLE_WIDTH_RATIO)
-                        .toInt()
-                        .toDp()
-                )
+                .bubbleMaxWidth()
                 .then(clickableModifier),
             content = content,
         )
+    }
+}
+
+private fun Modifier.bubbleMaxWidth() = layout { measurable, constraints ->
+    val maxWidth = (constraints.maxWidth * MessageEventBubbleDefaults.BUBBLE_WIDTH_RATIO).toInt()
+    val minWidth = MIN_BUBBLE_WIDTH.roundToPx().coerceAtMost(maxWidth)
+    val placeable = measurable.measure(constraints.copy(minWidth = minWidth, maxWidth = maxWidth))
+    layout(placeable.width, placeable.height) {
+        placeable.place(0, 0)
     }
 }
 
