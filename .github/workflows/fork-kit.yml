@@ -1,6 +1,9 @@
 name: fork-kit
+run-name: ${{ github.event_name == 'push' && 'Overdub update' || 'fork-kit guard' }}
 
 on:
+  push:
+    branches: [main]
   # The guard runs the workflow as defined on the base branch and never checks
   # out the pull request's code, so the PR's content cannot change what it does.
   # labeled/unlabeled: the fork-kit:hold label takes effect at once.
@@ -16,7 +19,7 @@ jobs:
   # ruleset). On the sync PR, also turns auto-merge off when someone other
   # than fork-kit pushed to it.
   guard:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -36,3 +39,13 @@ jobs:
         with:
           command: guard
           token: ${{ github.token }}
+
+  # fork-kit excludes this workflow when checking main. A refused OTA must stay
+  # red without permanently blocking upstream sync after a successful native build.
+  update:
+    if: github.event_name == 'push' && github.repository == 'BierDav/element-x-android' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/fork-ota.yml
+    permissions:
+      contents: read
+      actions: write
+      id-token: write
