@@ -1,0 +1,21 @@
+# The App and two-hour schedule live in BierDav/fork-kit.
+[upstream]
+url = "https://github.com/element-hq/element-x-android.git"
+track = "branch:develop"
+
+[fork]
+branch = "main"
+workflow_changes = "hold"
+
+[ledger]
+ignore = [".github/**", "docs/custom-fork.md", "tools/fork/**"]
+
+[[patch]]
+id = "quickme-nightly"
+summary = "Install the independently signed F-Droid nightly alongside Element X"
+paths = ["app/build.gradle.kts", "plugins/src/main/kotlin/config/BuildTimeConfig.kt"]
+
+[[patch]]
+id = "overdub"
+summary = "Apply signed updates to the fork's Android code and report foreground health"
+paths = ["fork/**", "app/src/main/kotlin/io/element/android/x/**", "settings.gradle.kts", ".gitignore"]
