@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
-fun forkVersion(nativeVersion: String): String = "$nativeVersion · git $revision"
+fun forkVersion(nativeVersion: String): String = "$nativeVersion+git.$revision"
 
 @Composable
 fun ForkContent(background: Color, content: @Composable () -> Unit) {

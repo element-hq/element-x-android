@@ -11,7 +11,7 @@ package config
 object BuildTimeConfig {
     const val APPLICATION_ID = "at.quickme.element"
     const val APPLICATION_NAME = "Element X QuickMe"
-    val METADATA_HOST_REVERSED: String? = "at.quickme.element"
+    val METADATA_HOST_REVERSED: String? = "io.element.android.quickme"
     val OAUTH_CLIENT_URL_PATH: String? = "apps/android"
     val URL_WEBSITE: String? = null
     val URL_LOGO: String? = null
