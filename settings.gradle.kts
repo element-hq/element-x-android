@@ -132,6 +132,8 @@ dependencyResolutionManagement {
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 rootProject.name = "ElementX"
+// Keep Overdub's single KMP host independent of the Android project graph.
+includeBuild("fork")
 include(":app")
 include(":appnav")
 include(":appconfig")

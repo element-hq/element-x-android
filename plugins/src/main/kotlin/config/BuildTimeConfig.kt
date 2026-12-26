@@ -9,9 +9,9 @@
 package config
 
 object BuildTimeConfig {
-    const val APPLICATION_ID = "io.element.android.x"
-    const val APPLICATION_NAME = "Element X"
-    val METADATA_HOST_REVERSED: String? = null
+    const val APPLICATION_ID = "at.quickme.element"
+    const val APPLICATION_NAME = "Element X QuickMe"
+    val METADATA_HOST_REVERSED: String? = "at.quickme.element"
     val OAUTH_CLIENT_URL_PATH: String? = "apps/android"
     val URL_WEBSITE: String? = null
     val URL_LOGO: String? = null
@@ -33,7 +33,7 @@ object BuildTimeConfig {
     const val PUSH_CONFIG_INCLUDE_UNIFIED_PUSH: Boolean = true
     val PUSHER_APP_ID_RELEASE: String? = null
     val PUSHER_APP_ID_DEBUG: String? = null
-    val PUSHER_APP_ID_NIGHTLY: String? = null
+    val PUSHER_APP_ID_NIGHTLY: String? = "at.quickme.element.nightly"
     const val ELEMENT_LINKS_ENABLED: Boolean = true
     const val ELEMENT_MOBILE_LINK_PATH: String = "/element/"
     const val MATRIX_SCHEME_LINKS_ENABLED: Boolean = false

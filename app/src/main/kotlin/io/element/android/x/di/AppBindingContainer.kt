@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Resources
 import androidx.preference.PreferenceManager
+import at.quickme.element.forkVersion
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
@@ -95,7 +96,7 @@ object AppBindingContainer {
             isEnterpriseBuild = isEnterprise,
             // TODO EAx Config.LOW_PRIVACY_LOG_ENABLE,
             lowPrivacyLoggingEnabled = false,
-            versionName = BuildConfig.VERSION_NAME,
+            versionName = forkVersion(BuildConfig.VERSION_NAME),
             versionCode = context.getVersionCodeFromManifest(),
             gitRevision = BuildConfig.GIT_REVISION,
             gitBranchName = BuildConfig.GIT_BRANCH_NAME,

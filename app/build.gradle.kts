@@ -39,6 +39,8 @@ plugins {
     // alias(libs.plugins.gms.google.services)
 }
 
+val forkCode = providers.gradleProperty("forkCode").map(String::toInt).orNull
+
 android {
     namespace = "io.element.android.x"
 
@@ -69,7 +71,7 @@ android {
                 val buildingAppBundle = gradle.startParameter.taskNames.any { it.contains("bundle") }
 
                 // Enables building multiple APKs per ABI. This should be disabled when building an AAB.
-                isEnable = !buildingAppBundle
+                isEnable = !buildingAppBundle && forkCode == null
 
                 // By default all ABIs are included, so use reset() and include to specify that we only
                 // want APKs for armeabi-v7a, x86, arm64-v8a and x86_64.
@@ -150,7 +152,7 @@ android {
             val release = getByName("release")
             initWith(release)
             applicationIdSuffix = ".nightly"
-            versionNameSuffix = "-nightly"
+            versionNameSuffix = forkCode?.let { "-nightly.$it" } ?: "-nightly"
             resValue("string", "app_name", "$baseAppName nightly")
             resValue(
                 "string",
@@ -158,7 +160,9 @@ android {
                 "$oAuthRedirectSchemeBase.nightly",
             )
             matchingFallbacks += listOf("release")
-            signingConfig = signingConfigs.getByName("nightly")
+            // CI signs the single universal APK in a separate job that never executes Gradle.
+            signingConfig = null
+            optimization.enable = false
 
             firebaseAppDistribution {
                 artifactType = "APK"
@@ -259,7 +263,7 @@ androidComponents {
             val abiCode = abiVersionCodes[name] ?: 0
             // Assigns the new version code to output.versionCode, which changes the version code
             // for only the output APK, not for the variant itself.
-            output.versionCode.set((output.versionCode.orNull ?: 0) * 10 + abiCode)
+            output.versionCode.set(forkCode ?: ((output.versionCode.orNull ?: 0) * 10 + abiCode))
         }
     }
 
@@ -273,6 +277,8 @@ setupSentryMappingUpload()
 setupDependencyInjection(generateNodeFactories = false)
 
 dependencies {
+    implementation("at.quickme:element-fork:1")
+    implementation("at.quickme.overdub:overdub-runtime:0.1.0-beta.2")
     allLibrariesImpl()
     allServicesImpl(project)
     if (isEnterpriseBuild) {

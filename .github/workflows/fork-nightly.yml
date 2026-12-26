@@ -1,0 +1,95 @@
+name: Android nightly
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && github.ref || 'fork-delivery' }}
+  queue: max
+
+jobs:
+  build:
+    name: Check nightly
+    if: github.repository == 'BierDav/element-x-android' && (github.event_name == 'pull_request' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.build.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+        with:
+          free-disk-space: 'true'
+          gradle-cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - id: build
+        name: Build unsigned universal F-Droid nightly and save the matching Overdub host
+        run: |
+          set -euo pipefail
+          NIGHTLY_CODE=$(date +%s)
+          export NIGHTLY_CODE
+          echo "code=$NIGHTLY_CODE" >> "$GITHUB_OUTPUT"
+          bash tools/fork/stamp.sh
+          ./gradlew --no-configuration-cache -Dorg.gradle.unsafe.isolated-projects=false --max-workers=3 \
+            -Pkotlin.compiler.execution.strategy=in-process -PforkCode="$NIGHTLY_CODE" \
+            :fork:overdubRelease :app:assembleFdroidNightly
+          mkdir stage
+          cp app/build/outputs/apk/fdroid/nightly/*-unsigned.apk stage/unsigned.apk
+          cd "fork/overdub/$NIGHTLY_CODE"
+          zip -q ../../../stage/overdub.zip android.manifest android.libraries
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly
+          path: stage/
+          retention-days: 2
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    name: Sign and release APK
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    environment: apk-signing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      CODE: ${{ needs.build.outputs.code }}
+    steps:
+      # No source checkout, repository scripts, Gradle or caches on the signing runner.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nightly
+      - name: Sign with the permanent key and verify the APK
+        env:
+          STORE: ${{ secrets.KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/nightly.p12"
+          trap 'rm -f "$key"' EXIT
+          printf %s "$STORE" | base64 -d > "$key"
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" sign --ks "$key" --ks-key-alias nightly --ks-pass env:PASSWORD --out Element-X.apk unsigned.apk
+          "$tools/apksigner" verify --print-certs Element-X.apk > cert.txt
+          grep -F 'certificate SHA-256 digest: 936ff0c8410f64bfb8116f6f30f76b1f97817ca3f6ef7c41a6738221a4606369' cert.txt
+          "$tools/aapt2" dump badging Element-X.apk > badging.txt
+          grep -F "package: name='at.quickme.element.nightly' versionCode='$CODE'" badging.txt
+          sha256sum Element-X.apk overdub.zip > SHA256SUMS
+      - name: Publish for Obtainium
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "nightly-$CODE" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Element X QuickMe nightly $CODE" --notes "Universal Android APK · $GITHUB_SHA" \
+            Element-X.apk overdub.zip SHA256SUMS

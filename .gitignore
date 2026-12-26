@@ -112,3 +112,9 @@ lint/tmp/
 .DS_Store
 
 checkouts/**
+
+# Generated release data and private signing material
+/fork/overdub/
+*.jks
+*.p12
+overdub.key

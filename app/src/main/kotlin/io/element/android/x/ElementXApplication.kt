@@ -49,6 +49,9 @@ class ElementXApplication private constructor(
     @OptIn(ExperimentalMaterial3Api::class)
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.BUILD_TYPE == "nightly") {
+            NightlyUpdates.start(noBackupFilesDir.path)
+        }
 
         AppInitializer.getInstance(this).apply {
             initializeComponent(CrashInitializer::class.java)
