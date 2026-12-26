@@ -13,6 +13,11 @@ on:
 
 permissions: {}
 
+# Serialize updates with APK builds. Guard runs stay independent of delivery.
+concurrency:
+  group: ${{ github.event_name == 'push' && 'fork-delivery' || format('guard-{0}', github.run_id) }}
+  queue: max
+
 jobs:
   # Sets the fork-kit/hold status on every PR into the fork branch: it fails
   # while the PR has the fork-kit:hold label (require it in the branch's
@@ -43,9 +48,90 @@ jobs:
   # fork-kit excludes this workflow when checking main. A refused OTA must stay
   # red without permanently blocking upstream sync after a successful native build.
   update:
+    name: Build Android patches
     if: github.event_name == 'push' && github.repository == 'BierDav/element-x-android' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/fork-ota.yml
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
-      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tools/fork/tests
+      - name: Restore compatible nightly manifests
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/fork/baselines.py
+      - &java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - &cli
+        name: Verify and install the Overdub CLI
+        run: |
+          cli=overdub-cli-0.1.0-beta.2
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 "https://github.com/BierDav/overdub/releases/download/v0.1.0-beta.2/$cli.zip" -o cli.zip
+          echo '0d26d4259b938d9b251939c5c021829ca29b760cd6f5bfce3aa7792e08d7397e  cli.zip' | sha256sum -c
+          unzip -q cli.zip
+          echo "$RUNNER_TEMP/$cli/bin" >> "$GITHUB_PATH"
+      - name: Build cumulative updates
+        run: |
+          bash tools/fork/stamp.sh
+          python3 tools/fork/baselines.py --build
+          for patch in fork/build/overdub/updates/*/android.ovd; do
+            overdub inspect "$patch"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: patches
+          path: fork/build/overdub/updates/
+          retention-days: 2
+          if-no-files-found: error
+
+  publish:
+    name: Publish Overdub rollout
+    needs: update
+    if: github.event_name == 'push' && github.repository == 'BierDav/element-x-android' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: ota-signing
+    permissions:
       id-token: write
+    steps:
+      - *java
+      - *cli
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: patches
+          path: patches
+      - name: Sign and publish to both phones
+        env:
+          KEY_BASE64: ${{ secrets.OVERDUB_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/overdub.key"
+          trap 'rm -f "$key"' EXIT
+          printf %s "${KEY_BASE64:?Missing Overdub environment secret}" | base64 -d > "$key"
+          overdub publish patches/*/android.ovd --key "$key" --title "main ${GITHUB_SHA:0:8}" \
+            --server https://overdub.quickme.at/element-x-android | tee -a "$GITHUB_STEP_SUMMARY"
+
+  fallback:
+    name: OTA failed — request a native release
+    needs: [update, publish]
+    if: failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "::error::OTA did not ship. See the failed step for the reason."
+          gh workflow run fork-nightly.yml --ref main --repo "$GITHUB_REPOSITORY"
+          echo "OTA failed. A [native build](https://github.com/$GITHUB_REPOSITORY/actions/workflows/fork-nightly.yml) was requested." >> "$GITHUB_STEP_SUMMARY"
