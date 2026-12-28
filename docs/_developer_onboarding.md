@@ -155,7 +155,7 @@ You can then build the Rust SDK by running the script
 
 This will check out `matrix-rust-components-kotlin` at
 `../matrix-rust-components-kotlin` and build it against the Rust SDK at
-`../matrix-rust-sdk`. Eventually it will producie an aar file at
+`../matrix-rust-sdk`. Eventually it will produce an aar file at
 `./libraries/rustsdk/matrix-rust-sdk.aar`, which will be picked up
 automatically by the Element X Android build.
 
