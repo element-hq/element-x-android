@@ -217,14 +217,14 @@ maplibre_compose_runtime_vulkan = { module = "org.maplibre.compose:maplibre-comp
 maplibre_compose_location_runtime_gms = { module = "org.maplibre.compose:location-runtime-gms", version.ref = "maplibre-compose" }
 opusencoder = "io.element.android:opusencoder:1.2.0"
 zxing_cpp = "io.github.zxing-cpp:android:3.2.2"
-google_zxing = "com.google.zxing:core:3.5.4"
+google_zxing = "com.google.zxing:core:3.6.0"
 google_guava = "com.google.guava:guava:33.7.2-android"
 
 color_picker = "io.mhssn:colorpicker:1.0.0"
 
 # Analytics
 posthog = "com.posthog:posthog-android:3.77.1"
-sentry = "io.sentry:sentry-android:8.67.0"
+sentry = "io.sentry:sentry-android:8.69.0"
 # main branch can be tested replacing the version with main-SNAPSHOT
 matrix_analytics_events = "com.github.matrix-org:matrix-analytics-events:0.39.0"
 
@@ -264,7 +264,7 @@ metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
 detekt = { id = "dev.detekt", version.ref = "detekt" }
 ktlint = "org.jlleitschuh.gradle.ktlint:15.0.1"
 dependencygraph = "com.savvasdalkitsis.module-dependency-graph:0.12"
-dependencycheck = "org.owasp.dependencycheck:13.0.0"
+dependencycheck = "org.owasp.dependencycheck:13.1.0"
 dependencyanalysis = { id = "com.autonomousapps.dependency-analysis", version.ref = "dependencyAnalysis" }
 paparazzi = { id = "app.cash.paparazzi", version.ref = "paparazzi" }
 sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
