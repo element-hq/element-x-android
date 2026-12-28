@@ -24,6 +24,7 @@ import re
 import sys
 import time
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 import requests
 
@@ -61,6 +62,8 @@ def log(message: str, verbose: bool = False) -> None:
 class MasClient:
     def __init__(self, mas_url: str):
         self.mas_url = mas_url.rstrip("/")
+        parsed_url = urlsplit(self.mas_url)
+        self.origin = f"{parsed_url.scheme}://{parsed_url.netloc}"
         self.http = requests.Session()
 
     def login(self, username: str, password: str) -> None:
@@ -85,7 +88,13 @@ class MasClient:
         log(f"Logged in, redirected to {response.headers.get('location')}")
 
     def graphql(self, query: str, variables: dict | None = None) -> dict:
-        response = self.http.post(f"{self.mas_url}/graphql", json={"query": query, "variables": variables or {}}, timeout=TIMEOUT)
+        response = self.http.post(
+            f"{self.mas_url}/graphql",
+            json={"query": query, "variables": variables or {}},
+            # MAS rejects the requests which are not flagged as same-origin with a 403 "Cross-site requests are not allowed".
+            headers={"Origin": self.origin, "Sec-Fetch-Site": "same-origin"},
+            timeout=TIMEOUT,
+        )
         log(f"GraphQL request done: HTTP {response.status_code}", verbose=True)
         response.raise_for_status()
         body = response.json()
