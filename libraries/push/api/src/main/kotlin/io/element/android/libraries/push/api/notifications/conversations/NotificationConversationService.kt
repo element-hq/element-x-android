@@ -22,14 +22,12 @@ interface NotificationConversationService {
      * @param sessionId the session the message belongs to.
      * @param roomId the room the message was received in.
      * @param roomName the name to show on the shortcut, or `null` when the room has none.
-     * @param roomIsDirect whether the room is a direct message, which changes how the shortcut is presented.
      * @param roomAvatarUrl the avatar to show on the shortcut, or `null` when the room has none.
      */
     suspend fun onSendMessage(
         sessionId: SessionId,
         roomId: RoomId,
         roomName: String?,
-        roomIsDirect: Boolean,
         roomAvatarUrl: String?,
     )
 

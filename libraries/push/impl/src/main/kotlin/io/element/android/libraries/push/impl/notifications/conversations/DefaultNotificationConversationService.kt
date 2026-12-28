@@ -83,7 +83,6 @@ class DefaultNotificationConversationService(
         sessionId: SessionId,
         roomId: RoomId,
         roomName: String?,
-        roomIsDirect: Boolean,
         roomAvatarUrl: String?,
     ) {
         if (lockScreenService.isPinSetup().first()) {
@@ -118,12 +117,6 @@ class DefaultNotificationConversationService(
             .setIntent(intentProvider.getViewRoomIntent(sessionId, roomId, threadId = null, eventId = null))
             .setCategories(categories)
             .setLongLived(true)
-            .let {
-                when (roomIsDirect) {
-                    true -> it.addCapabilityBinding("actions.intent.SEND_MESSAGE")
-                    false -> it.addCapabilityBinding("actions.intent.SEND_MESSAGE", "message.recipient.@type", listOf("Audience"))
-                }
-            }
             .build()
 
         runCatchingExceptions { ShortcutManagerCompat.pushDynamicShortcut(context, shortcutInfo) }

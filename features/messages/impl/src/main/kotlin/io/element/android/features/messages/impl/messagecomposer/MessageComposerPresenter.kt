@@ -637,7 +637,6 @@ class MessageComposerPresenter(
             sessionId = room.sessionId,
             roomId = roomInfo.id,
             roomName = roomInfo.name,
-            roomIsDirect = roomInfo.isDm,
             roomAvatarUrl = roomInfo.avatarUrl ?: roomMembers.getDirectRoomMember(roomInfo = roomInfo, sessionId = room.sessionId)?.avatarUrl,
         )
 
