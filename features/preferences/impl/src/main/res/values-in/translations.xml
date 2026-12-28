@@ -50,6 +50,8 @@
   <string name="screen_labs_enable_gallery_description">"Kirim beberapa gambar atau video sekaligus. Stabil di perangkat seluler, namun belum didukung oleh versi web."</string>
   <string name="screen_labs_enable_knocking">"Ajukan permohonan untuk bergabung"</string>
   <string name="screen_labs_enable_knocking_description">"Pengguna dapat meminta akses ke room obrolan yang tidak terbuka untuk siapa pun. Stabil di perangkat seluler, implementasi web tersedia namun masih dalam tahap percobaan."</string>
+  <string name="screen_labs_enable_native_calls">"Aktifkan Element Call bawaan"</string>
+  <string name="screen_labs_enable_native_calls_description_android">"Dapatkan fitur panggilan terbaru dan antarmuka yang diperbarui yang dikembangkan khusus untuk Android."</string>
   <string name="screen_labs_enable_threads">"Aktifkan balasan utas"</string>
   <string name="screen_labs_enable_threads_description">"Aplikasi akan dimulai ulang untuk menerapkan perubahan ini."</string>
   <string name="screen_labs_header_description">"Cobalah ide-ide terbaru kami yang sedang dikembangkan. Fitur-fitur ini belum final; mungkin masih tidak stabil dan dapat berubah."</string>
@@ -91,6 +93,8 @@ Jika Anda melanjutkan, beberapa pengaturan Anda dapat berubah."</string>
   <string name="screen_notification_settings_room_mention_label">"Penyebutan @room"</string>
   <string name="screen_notification_settings_show_all_activity_subtitle">"Titik atau jumlah, pesan yang belum dibaca"</string>
   <string name="screen_notification_settings_show_all_activity_title">"Tampilkan semua aktivitas di daftar room"</string>
+  <string name="screen_notification_settings_show_content_subtitle_android">"Lihat pratinjau pengirim dan isi pesan dalam notifikasi di perangkat ini"</string>
+  <string name="screen_notification_settings_show_content_title_android">"Tampilkan konten dalam notifikasi"</string>
   <string name="screen_notification_settings_sound_custom_fallback">"Kustom"</string>
   <string name="screen_notification_settings_sound_custom_sound_button_title">"Suara kustom"</string>
   <string name="screen_notification_settings_sound_delete_sound_error_title">"Terjadi kesalahan saat menghapus file."</string>
@@ -108,10 +112,16 @@ Jika Anda melanjutkan, beberapa pengaturan Anda dapat berubah."</string>
   <string name="screen_notification_settings_system_notifications_turned_off">"Pemberitahuan sistem dimatikan"</string>
   <string name="screen_notification_settings_title">"Notifikasi"</string>
   <string name="screen_settings_add_account">"Tambahkan akun"</string>
+  <plurals name="screen_settings_add_account_max_count_description">
+    <item quantity="other">"Jumlah maksimum akun %1$d"</item>
+  </plurals>
+  <string name="screen_settings_message_text_size_adjust_size">"Sesuaikan ukuran"</string>
+  <string name="screen_settings_message_text_size_default_description">"Ukuran teks default adalah %1$d."</string>
+  <string name="screen_settings_message_text_size_title">"Ukuran teks pesan"</string>
   <string name="screen_settings_user_status_away">"Pergi"</string>
   <string name="screen_settings_user_status_be_right_back">"Sebentar lagi kembali"</string>
   <string name="screen_settings_user_status_custom">"Kustom"</string>
-  <string name="screen_settings_user_status_custom_hint">"Status kustom…"</string>
+  <string name="screen_settings_user_status_custom_hint">"Status (wajib)"</string>
   <string name="screen_settings_user_status_focus_time">"Waktu fokus"</string>
   <string name="screen_settings_user_status_in_a_meeting">"Sedang rapat"</string>
   <string name="screen_settings_user_status_on_the_road">"Di jalan"</string>

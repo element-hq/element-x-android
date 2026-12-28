@@ -93,6 +93,8 @@
   <string name="screen_notification_settings_room_mention_label">"Згадки @room"</string>
   <string name="screen_notification_settings_show_all_activity_subtitle">"Крапки або кількість непрочитаних повідомлень"</string>
   <string name="screen_notification_settings_show_all_activity_title">"Показати всю діяльність у списку кімнат"</string>
+  <string name="screen_notification_settings_show_content_subtitle_android">"Перегляд відправника та вмісту повідомлення у сповіщеннях на цьому пристрої"</string>
+  <string name="screen_notification_settings_show_content_title_android">"Показувати вміст у сповіщеннях"</string>
   <string name="screen_notification_settings_sound_custom_fallback">"Власний"</string>
   <string name="screen_notification_settings_sound_custom_sound_button_title">"Користувацький звук…"</string>
   <string name="screen_notification_settings_sound_delete_sound_error_title">"Помилка видалення файлу"</string>
@@ -110,6 +112,11 @@
   <string name="screen_notification_settings_system_notifications_turned_off">"Системні сповіщення вимкнені"</string>
   <string name="screen_notification_settings_title">"Сповіщення"</string>
   <string name="screen_settings_add_account">"Додати обліковий запис"</string>
+  <plurals name="screen_settings_add_account_max_count_description">
+    <item quantity="one">"Максимальна кількість облікових записів %1$d"</item>
+    <item quantity="few">"Максимальна кількість облікових записів %1$d"</item>
+    <item quantity="many">"Максимальна кількість облікових записів %1$d"</item>
+  </plurals>
   <string name="screen_settings_message_text_size_adjust_size">"Змінити розмір"</string>
   <string name="screen_settings_message_text_size_default_description">"Усталений розмір тексту — %1$d."</string>
   <string name="screen_settings_message_text_size_title">"Розмір тексту повідомлення"</string>

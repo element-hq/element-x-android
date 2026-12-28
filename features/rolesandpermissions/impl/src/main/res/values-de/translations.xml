@@ -32,7 +32,7 @@
   <string name="screen_room_change_role_moderators_admin_section_footer">"Admins haben automatisch Moderatorenrechte"</string>
   <string name="screen_room_change_role_moderators_owner_section_footer">"Eigentümer haben automatisch Adminrechte."</string>
   <string name="screen_room_change_role_moderators_title">"Moderatoren bearbeiten"</string>
-  <string name="screen_room_change_role_owners_title">"Wähle Eigentümer"</string>
+  <string name="screen_room_change_role_owners_title">"Eigentümer auswählen"</string>
   <string name="screen_room_change_role_section_administrators">"Admins"</string>
   <string name="screen_room_change_role_section_moderators">"Moderatoren"</string>
   <string name="screen_room_change_role_section_users">"Mitglieder"</string>

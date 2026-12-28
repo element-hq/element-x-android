@@ -44,6 +44,12 @@ Apakah Anda yakin ingin melanjutkan?"</string>
   </plurals>
   <string name="screen_image_edition_title">"Sunting Foto"</string>
   <string name="screen_media_upload_preview_a11y_draw">"Gambar"</string>
+  <string name="screen_media_upload_preview_a11y_markup_blur">"Kaburkan"</string>
+  <string name="screen_media_upload_preview_a11y_markup_color">"Pilih warna"</string>
+  <string name="screen_media_upload_preview_a11y_markup_open">"Coret dalam gambar"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_regular">"Pena biasa"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thick">"Pena tebal"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thin">"Pena tipis"</string>
   <string name="screen_media_upload_preview_caption_warning">"Keterangan mungkin tidak terlihat oleh orang yang menggunakan aplikasi lama."</string>
   <string name="screen_media_upload_preview_change_video_quality_prompt">"Ketuk untuk mengubah kualitas unggahan video"</string>
   <string name="screen_media_upload_preview_error_could_not_be_uploaded">"Dokumen tidak dapat diunggah."</string>
@@ -146,6 +152,10 @@ Apakah Anda yakin ingin melanjutkan?"</string>
   <string name="screen_timeline_item_menu_send_failure_changed_identity">"Pesan tidak terkirim karena identitas terverifikasi %1$s telah diatur ulang."</string>
   <string name="screen_timeline_item_menu_send_failure_unsigned_device">"Pesan tidak terkirim karena %1$s belum memverifikasi semua perangkat."</string>
   <string name="screen_timeline_item_menu_send_failure_you_unsigned_device">"Pesan tidak terkirim karena Anda belum memverifikasi satu atau beberapa perangkat Anda."</string>
+  <string name="screen_timeline_sample_answer">"Itu karena aku sudah makan satu 🍪"</string>
+  <string name="screen_timeline_sample_question">"Aku memanggang selusin kue, tapi di sini hanya ada 11 👀"</string>
+  <string name="screen_timeline_sample_recipient">"Sally"</string>
+  <string name="screen_timeline_sample_sender">"Bob"</string>
   <string name="timeline_decryption_failure_historical_event_no_key_backup">"Riwayat pesan tidak tersedia di perangkat ini"</string>
   <string name="timeline_decryption_failure_historical_event_unverified_device">"Anda harus memverifikasi perangkat ini untuk mengakses riwayat pesan"</string>
   <string name="timeline_decryption_failure_historical_event_user_not_joined">"Anda tidak memiliki akses ke pesan ini"</string>

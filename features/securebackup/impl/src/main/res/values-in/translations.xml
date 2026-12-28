@@ -42,7 +42,7 @@
   <string name="screen_custom_recovery_key_success_title">"Pencadangan Anda kini telah sepenuhnya disiapkan."</string>
   <string name="screen_encryption_reset_action_continue_reset">"Lanjutkan"</string>
   <string name="screen_encryption_reset_bullet_1">"Detail akun, kontak, preferensi, dan daftar obrolan Anda akan disimpan"</string>
-  <string name="screen_encryption_reset_bullet_2">"Anda akan kehilangan riwayat pesan yang hanya disimpan di server"</string>
+  <string name="screen_encryption_reset_bullet_2">"Anda akan kehilangan riwayat obrolan terenkripsi yang hanya disimpan di server"</string>
   <string name="screen_encryption_reset_bullet_3">"Pengguna lain akan melihat bahwa identitas digital Anda telah disetel ulang"</string>
   <string name="screen_encryption_reset_bullet_4">"Semua perangkat yang sedang Anda gunakan untuk masuk perlu dikonfirmasi ulang"</string>
   <string name="screen_encryption_reset_footer">"Hanya atur ulang identitas Anda jika Anda tidak memiliki akses ke perangkat lain yang masuk dan Anda kehilangan kunci pemulihan."</string>
