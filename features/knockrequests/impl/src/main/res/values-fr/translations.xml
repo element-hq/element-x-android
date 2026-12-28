@@ -19,7 +19,7 @@
   <string name="screen_knock_requests_list_decline_alert_title">"Refuser l’accès"</string>
   <string name="screen_knock_requests_list_decline_and_ban_action_title">"Refuser et bannir"</string>
   <string name="screen_knock_requests_list_decline_failed_alert_description">"Nous n’avons pas pu refuser cette demande. Voulez-vous réessayer ?"</string>
-  <string name="screen_knock_requests_list_decline_failed_alert_title">"Echec"</string>
+  <string name="screen_knock_requests_list_decline_failed_alert_title">"Échec"</string>
   <string name="screen_knock_requests_list_decline_loading_title">"Traitement en cours…"</string>
   <string name="screen_knock_requests_list_empty_state_description">"Lorsque quelqu’un demandera à rejoindre le salon, vous pourrez voir sa demande ici."</string>
   <string name="screen_knock_requests_list_empty_state_title">"Personne ne demande à rejoindre le salon"</string>

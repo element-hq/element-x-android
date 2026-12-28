@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="screen_room_select_error_cannot_load_rooms">"Daftar kamar yang terkait dengan akun ini tidak dapat dimuat."</string>
+  <string name="screen_room_select_search_placeholder">"Cari obrolan…"</string>
+  <plurals name="screen_room_select_sent_toast">
+    <item quantity="other">"Dikirim ke obrolan %1$d"</item>
+  </plurals>
 </resources>

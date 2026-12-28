@@ -15,8 +15,8 @@
     <item quantity="other">"Vous avez %d nouveaux messages."</item>
   </plurals>
   <plurals name="notification_gallery_body">
-    <item quantity="one">"%1$d attachement partagé"</item>
-    <item quantity="other">"%1$d attachements partagés"</item>
+    <item quantity="one">"%1$d pièce jointe partagée"</item>
+    <item quantity="other">"%1$d pièces jointes partagées"</item>
   </plurals>
   <string name="notification_incoming_audio_call">"📞 Appel entrant"</string>
   <string name="notification_incoming_call">"📹 Appel entrant"</string>
