@@ -31,6 +31,7 @@
   </plurals>
   <string name="a11y_gallery_scanning">"Галерея, сканування %1$d"</string>
   <string name="a11y_gallery_video">"Галерея, відео %1$d"</string>
+  <string name="a11y_go_to_original_message">"Перейти до відповіді на повідомлення"</string>
   <string name="a11y_hide_password">"Cховати пароль"</string>
   <string name="a11y_inactive">"Неактивний"</string>
   <string name="a11y_info">"Інформація"</string>
@@ -38,6 +39,7 @@
   <string name="a11y_jump_to_bottom">"Перейти вниз"</string>
   <string name="a11y_jump_to_unread">"Перейти до непрочитаних"</string>
   <string name="a11y_jump_to_unread_messages">"Перейти до першого непрочитаного повідомлення"</string>
+  <string name="a11y_link">"Посилання"</string>
   <string name="a11y_move_the_map_to_my_location">"Перемістити карту до мого місця перебування"</string>
   <string name="a11y_notifications_mentions_only">"Тільки згадки"</string>
   <string name="a11y_notifications_muted">"Звук вимкнено"</string>
@@ -46,12 +48,14 @@
   <string name="a11y_notifications_ongoing_call">"Поточний виклик"</string>
   <string name="a11y_page_n">"Сторінка %1$d"</string>
   <string name="a11y_pause">"Пауза"</string>
+  <string name="a11y_paused">"Призупинено"</string>
   <string name="a11y_paused_voice_message">"Голосове повідомлення, тривалість: %1$s, поточна позиція: %2$s"</string>
   <string name="a11y_photo_preview">"Попередній перегляд світлин"</string>
   <string name="a11y_pin_field">"Поле PIN-коду"</string>
   <string name="a11y_pinned_location">"Закріплена локація"</string>
   <string name="a11y_play">"Відтворити"</string>
   <string name="a11y_playback_speed">"Швидкість програвання"</string>
+  <string name="a11y_playing">"Відтворення"</string>
   <string name="a11y_poll">"Опитування"</string>
   <string name="a11y_poll_end">"Опитування завершено"</string>
   <string name="a11y_position">"Позиція: %1$s"</string>
@@ -84,6 +88,7 @@
   <string name="a11y_status">"Статус"</string>
   <string name="a11y_thread_in_room">"Гілка в %1$s"</string>
   <string name="a11y_threads_in_room">"Гілки в %1$s"</string>
+  <string name="a11y_timeline_jumped_to_bottom">"Перейдено до найновішого повідомлення"</string>
   <string name="a11y_tombstoned_room">"Кімната більше не використовується"</string>
   <string name="a11y_user_avatar">"Аватар користувача"</string>
   <string name="a11y_user_menu">"Меню користувача"</string>
@@ -246,6 +251,7 @@
   <string name="common_call_you_declined">"Ви відхилили виклик"</string>
   <string name="common_chat_backup">"Резервне копіювання бесіди"</string>
   <string name="common_chats">"Бесіди"</string>
+  <string name="common_choose_account">"Обрати обліковий запис"</string>
   <string name="common_code_block">"Блок коду"</string>
   <string name="common_copied_to_clipboard">"Скопійовано до буферу обміну"</string>
   <string name="common_copyright">"Авторське право"</string>
@@ -285,6 +291,7 @@
   <string name="common_file_deleted">"Файл видалено"</string>
   <string name="common_file_saved">"Файл збережено"</string>
   <string name="common_file_saved_on_disk_android">"Файл збережений у Завантаження"</string>
+  <string name="common_forever">"Назавжди"</string>
   <string name="common_forward_message">"Переслати повідомлення"</string>
   <string name="common_forward_to">"Переслати"</string>
   <string name="common_frequently_used">"Частовживані"</string>
@@ -309,6 +316,7 @@
   <string name="common_leaving_room">"Вихід з кімнати"</string>
   <string name="common_leaving_space">"Вихід з простору"</string>
   <string name="common_line_copied_to_clipboard">"Рядок скопійовано до буфера обміну"</string>
+  <string name="common_link">"Посилання"</string>
   <string name="common_link_copied_to_clipboard">"Посилання скопійовано в буфер обміну"</string>
   <string name="common_link_new_device">"Під\'єднати новий пристрій"</string>
   <string name="common_live_location">"Місцезнаходження в реальному часі"</string>
@@ -500,8 +508,10 @@
   <string name="error_some_messages_have_not_been_sent">"Деякі повідомлення не були надіслані"</string>
   <string name="error_unknown">"Вибачте, сталася помилка"</string>
   <string name="login_initial_device_name_android">"%1$s Android"</string>
+  <string name="screen_bug_report_a11y_remove_screenshot">"Вилучити знімок екрана"</string>
   <string name="screen_bug_report_a11y_screenshot">"Знімок екрана"</string>
   <string name="screen_media_picker_error_failed_selection">"Не вдалося вибрати медіафайл, спробуйте ще раз."</string>
+  <string name="screen_multi_account_limit_subtitle_disabled">"Щоб додати ще один обліковий запис, спочатку потрібно вилучити поточний."</string>
   <string name="screen_reset_identity_confirmation_subtitle">"Ви збираєтеся перейти до свого облікового запису %1$s, щоб скинути свою цифрову ідентичність. Після цього ви повернетеся до застосунку."</string>
   <string name="screen_reset_identity_confirmation_title">"Не можете підтвердити? Перейдіть до свого облікового запису, щоб скинути цифрову ідентичність."</string>
   <string name="screen_room_change_role_administrators_or_owners_title">"Змінити адміністраторів або власників"</string>

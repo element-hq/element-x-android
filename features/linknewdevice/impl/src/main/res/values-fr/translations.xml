@@ -52,7 +52,7 @@
   <string name="screen_qr_code_login_invalid_scan_state_description">"Scannez le code QR affiché sur l’autre appareil."</string>
   <string name="screen_qr_code_login_invalid_scan_state_retry_button">"Essayer à nouveau"</string>
   <string name="screen_qr_code_login_invalid_scan_state_subtitle">"Code QR erroné"</string>
-  <string name="screen_qr_code_login_no_camera_permission_state_description">"Vous devez autoriser %1$s à utiliser la camera de votre appareil pour continuer."</string>
+  <string name="screen_qr_code_login_no_camera_permission_state_description">"Vous devez autoriser %1$s à utiliser la caméra de votre appareil pour continuer."</string>
   <string name="screen_qr_code_login_no_camera_permission_state_title">"Autoriser l’usage de la caméra pour scanner le code QR"</string>
   <string name="screen_qr_code_login_unknown_error_description">"Une erreur inattendue s’est produite. Veuillez réessayer."</string>
   <string name="screen_qr_code_login_verify_code_loading">"En attente de votre autre session"</string>

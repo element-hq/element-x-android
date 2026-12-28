@@ -111,6 +111,10 @@ Kui sa jätkad muutmist, siis võivad muutuda ka need peidetud eelistused."</str
   <string name="screen_notification_settings_system_notifications_turned_off">"Süsteemi teavitused on välja lülitatud"</string>
   <string name="screen_notification_settings_title">"Teavitused"</string>
   <string name="screen_settings_add_account">"Lisa kasutajakonto"</string>
+  <plurals name="screen_settings_add_account_max_count_description">
+    <item quantity="one">"Kuni %1$d kasutajakonto"</item>
+    <item quantity="other">"Kuni %1$d kasutajakontot"</item>
+  </plurals>
   <string name="screen_settings_message_text_size_adjust_size">"Kohenda suurust"</string>
   <string name="screen_settings_message_text_size_default_description">"Teksti vaikimisi suurus on %1$d."</string>
   <string name="screen_settings_message_text_size_title">"Sõnumi teksti suurus"</string>

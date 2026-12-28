@@ -38,7 +38,7 @@ Nous ne recommandons pas d’activer le chiffrement pour les salons que tout le 
   <string name="screen_security_and_privacy_room_directory_visibility_toggle_title">"Visible dans l’annuaire public"</string>
   <string name="screen_security_and_privacy_room_history_anyone_option_title">"Tout le monde (l’historique est public)"</string>
   <string name="screen_security_and_privacy_room_history_section_footer">"Les changements n’affecteront pas les anciens messages, seulement les nouveaux. %1$s"</string>
-  <string name="screen_security_and_privacy_room_history_section_header">"Qui peux lire l’historique"</string>
+  <string name="screen_security_and_privacy_room_history_section_header">"Qui peut lire l’historique"</string>
   <string name="screen_security_and_privacy_room_history_since_invite_option_title">"Seulement les membres, depuis leur invitation"</string>
   <string name="screen_security_and_privacy_room_history_since_selecting_option_title">"Membres (historique complet)"</string>
   <string name="screen_security_and_privacy_room_publishing_section_footer">"Les adresses de salon sont un moyen de trouver et d’accéder aux salons. Cela vous permet également de partager facilement votre salon avec d’autres personnes.

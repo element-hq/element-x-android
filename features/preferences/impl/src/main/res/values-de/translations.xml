@@ -111,6 +111,10 @@ Wenn du fortfährst, können sich einige deiner Einstellungen ändern."</string>
   <string name="screen_notification_settings_system_notifications_turned_off">"Systembenachrichtigungen deaktiviert"</string>
   <string name="screen_notification_settings_title">"Benachrichtigungen"</string>
   <string name="screen_settings_add_account">"Konto hinzufügen"</string>
+  <plurals name="screen_settings_add_account_max_count_description">
+    <item quantity="one">"Maximal %1$d Konto"</item>
+    <item quantity="other">"Maximal %1$d Konten"</item>
+  </plurals>
   <string name="screen_settings_message_text_size_adjust_size">"Größe anpassen"</string>
   <string name="screen_settings_message_text_size_default_description">"Die Standardgröße ist %1$d."</string>
   <string name="screen_settings_message_text_size_title">"Schriftgröße für Nachrichten"</string>
@@ -127,7 +131,7 @@ Wenn du fortfährst, können sich einige deiner Einstellungen ändern."</string>
   <string name="theme_dark">"Dunkel"</string>
   <string name="theme_light">"Hell"</string>
   <string name="theme_system">"System"</string>
-  <string name="troubleshoot_notifications_entry_point_push_history_title">"Verlauf pushen"</string>
+  <string name="troubleshoot_notifications_entry_point_push_history_title">"Push-Verlauf"</string>
   <string name="troubleshoot_notifications_entry_point_section">"Fehlerbehebung"</string>
   <string name="troubleshoot_notifications_entry_point_title">"Fehlerbehebung für Benachrichtigungen"</string>
 </resources>

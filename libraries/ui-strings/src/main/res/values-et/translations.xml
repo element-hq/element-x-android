@@ -29,6 +29,7 @@
   </plurals>
   <string name="a11y_gallery_scanning">"Galerii, %1$d. objekt on skaneerimisel"</string>
   <string name="a11y_gallery_video">"Galerii, %1$d. video"</string>
+  <string name="a11y_go_to_original_message">"Mine algse sõnumi juurde"</string>
   <string name="a11y_hide_password">"Peida salasõna"</string>
   <string name="a11y_inactive">"Pole aktiivne"</string>
   <string name="a11y_info">"Teave"</string>
@@ -45,12 +46,14 @@
   <string name="a11y_notifications_ongoing_call">"Kõne on pooleli"</string>
   <string name="a11y_page_n">"%1$d. lehekülg"</string>
   <string name="a11y_pause">"Peata"</string>
+  <string name="a11y_paused">"Peatatud"</string>
   <string name="a11y_paused_voice_message">"Häälsõnum, kestus:%1$s, praegune asukoht: %2$s"</string>
   <string name="a11y_photo_preview">"Foto eelvaade"</string>
   <string name="a11y_pin_field">"PIN-koodi väli"</string>
   <string name="a11y_pinned_location">"Esiletõstetud asukoht"</string>
   <string name="a11y_play">"Esita"</string>
   <string name="a11y_playback_speed">"Taasesituse kiirus"</string>
+  <string name="a11y_playing">"Esitamisel"</string>
   <string name="a11y_poll">"Küsitlus"</string>
   <string name="a11y_poll_end">"Lõppenud küsitlus"</string>
   <string name="a11y_position">"Asukoht: %1$s"</string>
@@ -67,6 +70,10 @@
   <string name="a11y_remove_reaction">"Eemalda reageerimine %1$s emotikoniga"</string>
   <string name="a11y_remove_reaction_with">"Eemalda reageerimine: %1$s"</string>
   <string name="a11y_room_avatar">"Jututoa tunnuspilt"</string>
+  <plurals name="a11y_search_results_count">
+    <item quantity="one">"%1$d tulemus"</item>
+    <item quantity="other">"%1$d tulemust"</item>
+  </plurals>
   <string name="a11y_send_files">"Saada faile"</string>
   <string name="a11y_send_sticker">"Saada kleeps: %1$s"</string>
   <string name="a11y_sender_location">"Saatja asukoht"</string>
@@ -244,6 +251,7 @@
   <string name="common_call_you_declined">"Sa keeldusid kõnest"</string>
   <string name="common_chat_backup">"Vestluse varukoopia"</string>
   <string name="common_chats">"Vestlused"</string>
+  <string name="common_choose_account">"Vali kasutajakonto"</string>
   <string name="common_code_block">"Koodiplokk"</string>
   <string name="common_copied_to_clipboard">"Kopeeritud lõikelauale"</string>
   <string name="common_copyright">"Autoriõigused"</string>
@@ -491,8 +499,15 @@ Põhjus: %1$s."</string>
   <string name="error_some_messages_have_not_been_sent">"Mõned sõnumid on saatmata"</string>
   <string name="error_unknown">"Vabandust, ilmnes viga"</string>
   <string name="login_initial_device_name_android">"%1$s Android"</string>
+  <string name="screen_bug_report_a11y_remove_screenshot">"Eemalda ekraanitõmmis"</string>
   <string name="screen_bug_report_a11y_screenshot">"Ekraanitõmmis"</string>
   <string name="screen_media_picker_error_failed_selection">"Meediafaili valimine ei õnnestunud. Palun proovi uuesti."</string>
+  <string name="screen_multi_account_limit_subtitle">"Uue kasutajakonto lisamiseks pead kõigepealt vähemalt ühe praeguse konto eemaldama."</string>
+  <string name="screen_multi_account_limit_subtitle_disabled">"Uue kasutajakonto lisamiseks pead kõigepealt oma praeguse konto eemaldama."</string>
+  <plurals name="screen_multi_account_limit_title">
+    <item quantity="one">"Sul võib selles seadmes olla vaid %1$d aktiivne seade"</item>
+    <item quantity="other">"Sul võib selles seadmes olla vaid %1$d aktiivset seadet"</item>
+  </plurals>
   <string name="screen_reset_identity_confirmation_subtitle">"Oma digitaalse identiteedi lähtestamiseks suuname sind %1$s kasutajakonto halduse lehele. Hiljem suunatakse sind tagasi sama rakenduse juurde."</string>
   <string name="screen_reset_identity_confirmation_title">"Sa ei saa seda kinnitada? Ava oma kasutajakonto haldus ja lähtesta oma digitaalne identiteet."</string>
   <string name="screen_room_change_role_administrators_or_owners_title">"Muuda peakasutajaid või omanikke"</string>

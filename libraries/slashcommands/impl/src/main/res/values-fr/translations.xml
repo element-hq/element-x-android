@@ -7,7 +7,7 @@
   <string name="slash_command_description_crash_application">"Fais planter l’application."</string>
   <string name="slash_command_description_deop_user">"Réduire le rôle d’un utilisateur à partir de son identifiant"</string>
   <string name="slash_command_description_devtools">"Ouvre l’écran des outils de développement"</string>
-  <string name="slash_command_description_discard_session">"Force la réinitialisation des clés utilisées pour les futures messages de ce salon"</string>
+  <string name="slash_command_description_discard_session">"Force la réinitialisation des clés utilisées pour les futurs messages de ce salon"</string>
   <string name="slash_command_description_emote">"Affiche l’action"</string>
   <string name="slash_command_description_ignore_user">"Ignore un utilisateur, en masquant ses messages"</string>
   <string name="slash_command_description_invite_user">"Invite un utilisateur dans le salon actuel à partir de son identifiant"</string>

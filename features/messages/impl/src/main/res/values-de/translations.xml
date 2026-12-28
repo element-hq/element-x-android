@@ -4,15 +4,15 @@
   <string name="common_unable_to_decrypt_insecure_device">"Von einem ungesicherten Gerät gesendet"</string>
   <string name="common_unable_to_decrypt_no_access">"Du hast keinen Zugriff auf diese Nachricht"</string>
   <string name="common_unable_to_decrypt_verification_violation">"Die verifizierte digitale Identität des Absenders wurde zurückgesetzt"</string>
-  <string name="crypto_event_authenticity_mismatched_sender">"Der Absender des Ereignisses stimmt nicht mit dem Besitzer des Gerätes überein, das es gesendet hat."</string>
+  <string name="crypto_event_authenticity_mismatched_sender">"Der Absender der Nachricht stimmt nicht mit dem Besitzer des Geräts überein, das sie gesendet hat."</string>
   <string name="crypto_event_authenticity_not_guaranteed">"Die Authentizität dieser verschlüsselten Nachricht kann auf diesem Gerät nicht garantiert werden."</string>
   <string name="crypto_event_authenticity_previously_verified">"Verschlüsselt von einem zuvor verifizierten Nutzer."</string>
   <string name="crypto_event_authenticity_sent_in_clear">"Nicht verschlüsselt."</string>
   <string name="crypto_event_authenticity_unknown_device">"Verschlüsselt von einem unbekannten oder gelöschten Gerät."</string>
   <string name="crypto_event_authenticity_unsigned_device">"Verschlüsselt durch ein Gerät, das nicht von seinem Besitzer verifiziert wurde."</string>
   <string name="crypto_event_authenticity_unverified_identity">"Verschlüsselt durch einen nicht verifizierten Nutzer."</string>
-  <string name="crypto_event_key_forwarded_known_profile_dialog_content">"%1$s (%2$s) hat diese Nachricht mit dir geteilt, weil du nicht im Chat warst, als sie verschickt wurde."</string>
-  <string name="crypto_event_key_forwarded_unknown_profile_dialog_content">"Diese Nachricht wurde von %1$s weitergeleitet, da du zum Zeitpunkt des Versands kein Mitglied der Gruppe warst."</string>
+  <string name="crypto_event_key_forwarded_known_profile_dialog_content">"%1$s (%2$s) hat diese Nachricht mit dir geteilt, weil du nicht im Chat warst, als sie gesendet wurde."</string>
+  <string name="crypto_event_key_forwarded_unknown_profile_dialog_content">"%1$s hat diese Nachricht mit dir geteilt, weil du nicht im Chat warst, als sie gesendet wurde."</string>
   <string name="crypto_identity_change_pin_violation_new">"Die digitale Identität von %1$s %2$s wurde zurückgesetzt. %3$s"</string>
   <string name="crypto_identity_change_pin_violation_new_user_id">"(%1$s)"</string>
   <string name="crypto_identity_change_verification_violation_new">"Die digitale Identität von %1$s %2$s wurde zurückgesetzt. %3$s"</string>
@@ -60,7 +60,7 @@ Möchtest du wirklich fortfahren?"</string>
   <string name="screen_media_upload_preview_error_too_large_title">"Die Datei ist zu groß zum Hochladen"</string>
   <string name="screen_media_upload_preview_item_count">"%1$d von %2$d"</string>
   <string name="screen_media_upload_preview_optimize_image_quality_title">"Optimiere die Bildqualität"</string>
-  <string name="screen_media_upload_preview_processing">"Verarbeitung läuft …"</string>
+  <string name="screen_media_upload_preview_processing">"Wird verarbeitet …"</string>
   <string name="screen_media_upload_preview_title">"Medien hinzufügen"</string>
   <string name="screen_pinned_timeline_empty_state_description">"Halte eine Nachricht gedrückt und wähle „%1$s“, um sie hier einzufügen."</string>
   <string name="screen_pinned_timeline_empty_state_headline">"Fixiere wichtige Nachrichten, so dass sie leicht gefunden werden können"</string>
