@@ -100,6 +100,9 @@ class NotificationSettingsPresenter(
         val appNotificationsEnabled by remember {
             userPushStore.getNotificationEnabledForDevice()
         }.collectAsState(initial = false)
+        val showNotificationContent by remember {
+            appPreferencesStore.getShowNotificationContentFlow()
+        }.collectAsState(initial = true)
 
         val matrixSettings: MutableState<NotificationSettingsState.MatrixSettings> = remember {
             mutableStateOf(NotificationSettingsState.MatrixSettings.Uninitialized)
@@ -293,6 +296,9 @@ class NotificationSettingsPresenter(
                 is NotificationSettingsEvent.ToggleShowAllActivityInRoomList -> localCoroutineScope.launch {
                     featureFlagService.setFeatureEnabled(ShowAllActivityInRoomListFeature, event.newValue)
                 }
+                is NotificationSettingsEvent.SetShowNotificationContent -> localCoroutineScope.launch {
+                    appPreferencesStore.setShowNotificationContent(event.show)
+                }
             }
         }
 
@@ -301,6 +307,7 @@ class NotificationSettingsPresenter(
             appSettings = NotificationSettingsState.AppSettings(
                 systemNotificationsEnabled = systemNotificationsEnabled.value,
                 appNotificationsEnabled = appNotificationsEnabled,
+                showNotificationContent = showNotificationContent,
             ),
             changeNotificationSettingAction = changeNotificationSettingAction.value,
             currentPushDistributor = currentDistributor,

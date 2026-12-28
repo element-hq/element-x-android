@@ -1148,6 +1148,37 @@ class NotificationSettingsPresenterTest {
         }
     }
 
+    @Test
+    fun `present - notification content is shown by default`() = runTest {
+        val presenter = createNotificationSettingsPresenter()
+        presenter.test {
+            val state = consumeItemsUntilPredicate { it.appSettings.showNotificationContent }.last()
+            assertThat(state.appSettings.showNotificationContent).isTrue()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `present - SetShowNotificationContent persists the new value`() = runTest {
+        val appPreferencesStore = InMemoryAppPreferencesStore()
+        val presenter = createNotificationSettingsPresenter(appPreferencesStore = appPreferencesStore)
+        presenter.test {
+            val initialState = consumeItemsUntilPredicate { it.appSettings.showNotificationContent }.last()
+            initialState.eventSink(NotificationSettingsEvent.SetShowNotificationContent(false))
+
+            val hiddenState = consumeItemsUntilPredicate { !it.appSettings.showNotificationContent }.last()
+            assertThat(hiddenState.appSettings.showNotificationContent).isFalse()
+            assertThat(appPreferencesStore.getShowNotificationContentFlow().first()).isFalse()
+
+            hiddenState.eventSink(NotificationSettingsEvent.SetShowNotificationContent(true))
+
+            val shownState = consumeItemsUntilPredicate { it.appSettings.showNotificationContent }.last()
+            assertThat(shownState.appSettings.showNotificationContent).isTrue()
+            assertThat(appPreferencesStore.getShowNotificationContentFlow().first()).isTrue()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     private fun TestScope.createNotificationSettingsPresenter(
         notificationSettingsService: FakeNotificationSettingsService = FakeNotificationSettingsService(),
         pushService: PushService = FakePushService(),

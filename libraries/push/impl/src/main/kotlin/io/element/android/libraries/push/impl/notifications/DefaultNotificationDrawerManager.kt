@@ -11,7 +11,6 @@ package io.element.android.libraries.push.impl.notifications
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.SingleIn
-import io.element.android.features.lockscreen.api.LockScreenService
 import io.element.android.libraries.di.annotations.AppCoroutineScope
 import io.element.android.libraries.matrix.api.MatrixClientProvider
 import io.element.android.libraries.matrix.api.core.EventId
@@ -20,6 +19,7 @@ import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.matrix.api.core.ThreadId
 import io.element.android.libraries.matrix.api.user.MatrixUser
 import io.element.android.libraries.matrixmedia.api.ImageLoaderHolder
+import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.libraries.push.api.notifications.NotificationCleaner
 import io.element.android.libraries.push.api.notifications.NotificationIdProvider
 import io.element.android.libraries.push.impl.notifications.factories.NotificationCreator
@@ -57,7 +57,7 @@ class DefaultNotificationDrawerManager(
     private val matrixClientProvider: MatrixClientProvider,
     private val imageLoaderHolder: ImageLoaderHolder,
     private val activeNotificationsProvider: ActiveNotificationsProvider,
-    private val lockScreenService: LockScreenService,
+    private val appPreferencesStore: AppPreferencesStore,
     sessionObserver: SessionObserver,
 ) : NotificationCleaner {
     // TODO EAx add a setting per user for this
@@ -225,7 +225,7 @@ class DefaultNotificationDrawerManager(
             it.sessionId
         }
 
-        val isAppLocked = lockScreenService.isPinSetup().first()
+        val hideContent = !appPreferencesStore.getShowNotificationContentFlow().first()
 
         for ((sessionId, notifiableEvents) in eventsForSessions) {
             val client = matrixClientProvider.getOrRestore(sessionId).getOrThrow()
@@ -237,9 +237,9 @@ class DefaultNotificationDrawerManager(
             } else {
                 client.getUserProfile().getOrNull() ?: MatrixUser(sessionId)
             }
-            if (isAppLocked) {
-                // When the app is locked, show a single fallback notification with event count
-                // instead of per-room notifications with message content/sender info.
+            if (hideContent) {
+                // Show a single fallback notification with event count instead of per-room
+                // notifications with message content/sender info.
                 clearAllMessagesEvents(sessionId)
                 val fallbackEvents = notifiableEvents.mapNotNull { it.toFallbackNotifiableEvent() }
                 notificationRenderer.render(
@@ -289,7 +289,6 @@ private fun AppNavigationState.shouldIgnoreEvent(event: NotifiableEvent): Boolea
 
 /**
  * Convert a [NotifiableEvent] into a [FallbackNotifiableEvent], stripping all content and sender info.
- * Used when notification content should be hidden (app locked with PIN).
  */
 private fun NotifiableEvent.toFallbackNotifiableEvent(): FallbackNotifiableEvent? {
     val timestamp = when (this) {

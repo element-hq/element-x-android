@@ -103,6 +103,7 @@ fun NotificationSettingsView(
                 matrixSettings = state.matrixSettings,
                 state = state,
                 onNotificationsEnabledChange = { state.eventSink(NotificationSettingsEvent.SetNotificationsEnabled(it)) },
+                onShowNotificationContentChange = { state.eventSink(NotificationSettingsEvent.SetShowNotificationContent(it)) },
                 onGroupChatsClick = { onOpenEditDefault(false) },
                 onDirectChatsClick = { onOpenEditDefault(true) },
                 onMentionNotificationsChange = { state.eventSink(NotificationSettingsEvent.SetAtRoomNotificationsEnabled(it)) },
@@ -126,6 +127,7 @@ private fun NotificationSettingsContentView(
     matrixSettings: NotificationSettingsState.MatrixSettings.Valid,
     state: NotificationSettingsState,
     onNotificationsEnabledChange: (Boolean) -> Unit,
+    onShowNotificationContentChange: (Boolean) -> Unit,
     onGroupChatsClick: () -> Unit,
     onDirectChatsClick: () -> Unit,
     onMentionNotificationsChange: (Boolean) -> Unit,
@@ -143,6 +145,10 @@ private fun NotificationSettingsContentView(
         onNotificationsEnabledChange = onNotificationsEnabledChange,
     )
     if (systemSettings.appNotificationsEnabled) {
+        ShowNotificationContentSwitch(
+            showNotificationContent = systemSettings.showNotificationContent,
+            onShowNotificationContentChange = onShowNotificationContentChange,
+        )
         if (!state.fullScreenIntentPermissionsState.permissionGranted) {
             FullScreenPermissionNotGrantedItem(
                 onClick = {
@@ -208,6 +214,19 @@ private fun MainNotificationSwitch(
         title = stringResource(id = R.string.screen_notification_settings_enable_notifications),
         isChecked = appNotificationsEnabled,
         onCheckedChange = onNotificationsEnabledChange,
+    )
+}
+
+@Composable
+private fun ShowNotificationContentSwitch(
+    showNotificationContent: Boolean,
+    onShowNotificationContentChange: (Boolean) -> Unit,
+) {
+    PreferenceSwitch(
+        title = stringResource(id = R.string.screen_notification_settings_show_content_title_android),
+        subtitle = stringResource(id = R.string.screen_notification_settings_show_content_subtitle_android),
+        isChecked = showNotificationContent,
+        onCheckedChange = onShowNotificationContentChange,
     )
 }
 

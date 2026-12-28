@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.updateAndGet
 class InMemoryAppPreferencesStore(
     isDeveloperModeEnabled: Boolean = false,
     isOtherAccountsExpanded: Boolean = true,
+    showNotificationContent: Boolean = true,
     customElementCallBaseUrl: String? = null,
     hideInviteAvatars: Boolean? = null,
     timelineMediaPreviewValue: MediaPreviewValue? = null,
@@ -41,6 +42,7 @@ class InMemoryAppPreferencesStore(
 ) : AppPreferencesStore {
     private val isDeveloperModeEnabled = MutableStateFlow(isDeveloperModeEnabled)
     private val isOtherAccountsExpanded = MutableStateFlow(isOtherAccountsExpanded)
+    private val showNotificationContent = MutableStateFlow(showNotificationContent)
     private val customElementCallBaseUrl = MutableStateFlow(customElementCallBaseUrl)
     private val theme = MutableStateFlow(theme)
     private val messageTextSize = MutableStateFlow(messageTextSize)
@@ -71,6 +73,14 @@ class InMemoryAppPreferencesStore(
 
     override fun isOtherAccountsExpandedFlow(): Flow<Boolean> {
         return isOtherAccountsExpanded
+    }
+
+    override suspend fun setShowNotificationContent(show: Boolean) {
+        showNotificationContent.value = show
+    }
+
+    override fun getShowNotificationContentFlow(): Flow<Boolean> {
+        return showNotificationContent
     }
 
     override suspend fun setCustomElementCallBaseUrl(string: String?) {

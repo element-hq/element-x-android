@@ -156,6 +156,16 @@ open class NotificationSettingsStatePreviewParam : PreviewParameterProvider<Noti
                     currentPushDistributor = AsyncData.Failure(Exception("Failed to get distributor")),
                 ),
             ),
+            // Notification content
+            listOf(
+                aNotificationSettingsState(
+                    appSettings = anAppSettings(showNotificationContent = false),
+                ),
+                // Disabled, since there are no notifications to show the content of
+                aNotificationSettingsState(
+                    appSettings = anAppSettings(appNotificationsEnabled = false, showNotificationContent = false),
+                ),
+            ),
         ).flatten()
 }
 
@@ -218,9 +228,11 @@ fun anInvalidMatrixSettings(
 fun anAppSettings(
     systemNotificationsEnabled: Boolean = true,
     appNotificationsEnabled: Boolean = true,
+    showNotificationContent: Boolean = true,
 ) = NotificationSettingsState.AppSettings(
     systemNotificationsEnabled = systemNotificationsEnabled,
     appNotificationsEnabled = appNotificationsEnabled,
+    showNotificationContent = showNotificationContent,
 )
 
 fun aSoundChannelUiState(
