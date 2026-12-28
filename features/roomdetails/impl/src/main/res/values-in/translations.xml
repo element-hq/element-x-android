@@ -25,6 +25,7 @@
   <string name="screen_room_details_leave_conversation_title">"Tinggalkan percakapan"</string>
   <string name="screen_room_details_leave_room_title">"Tinggalkan ruangan"</string>
   <string name="screen_room_details_media_gallery_title">"Media dan berkas"</string>
+  <string name="screen_room_details_message_retention_title">"Penyimpanan pesan"</string>
   <string name="screen_room_details_notification_mode_custom">"Khusus"</string>
   <string name="screen_room_details_notification_mode_default">"Bawaan"</string>
   <string name="screen_room_details_notification_title">"Notifikasi"</string>
