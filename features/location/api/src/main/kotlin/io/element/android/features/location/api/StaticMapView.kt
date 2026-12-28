@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -142,6 +142,10 @@ private fun BoxWithConstraintsScope.LoadableMapContent(
     var retryHash by remember { mutableIntStateOf(0) }
     val builder = rememberStaticMapBuilder(mapTilerConfig)
 
+    // When the location changes, a new image is requested and the painter goes back to the Loading state.
+    // Keep rendering the last loaded map until the new one is available, to avoid blinking with the placeholder.
+    var lastSuccessPainter by remember { mutableStateOf<Painter?>(null) }
+
     val (painter, state, contentScale) = if (LocalInspectionMode.current) {
         val painter = painterResource(CommonDrawables.sample_map)
         val state = AsyncImagePainter.State.Success(
@@ -175,28 +179,18 @@ private fun BoxWithConstraintsScope.LoadableMapContent(
                         extras.set(Extras.Key("retry_hash"), retryHash).build()
                     }
                     .build()
-            }
+            },
+            onSuccess = { lastSuccessPainter = it.painter },
+            onError = { lastSuccessPainter = null },
         )
 
         val state by painter.state.collectAsState()
         Triple(painter, state, ContentScale.Fit)
     }
 
-    // When the location changes, a new image is requested and the painter goes back to the Loading state.
-    // Keep rendering the last loaded map until the new one is available, to avoid blinking with the placeholder.
-    var lastSuccess by remember { mutableStateOf<AsyncImagePainter.State.Success?>(null) }
-    val currentState = state
-    SideEffect {
-        when (currentState) {
-            is AsyncImagePainter.State.Success -> lastSuccess = currentState
-            is AsyncImagePainter.State.Error -> lastSuccess = null
-            AsyncImagePainter.State.Empty,
-            is AsyncImagePainter.State.Loading -> Unit
-        }
-    }
-    val successPainter = when (currentState) {
+    val successPainter = when (state) {
         is AsyncImagePainter.State.Success -> painter
-        is AsyncImagePainter.State.Loading -> lastSuccess?.painter
+        is AsyncImagePainter.State.Loading -> lastSuccessPainter
         AsyncImagePainter.State.Empty,
         is AsyncImagePainter.State.Error -> null
     }
