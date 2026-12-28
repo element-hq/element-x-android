@@ -43,6 +43,9 @@ object AppMatrixBindingContainer {
     @Provides
     fun provideRequestConfig(): RequestConfig = RequestConfig(
         timeout = 30_000uL,
+        // The read timer also runs while sending the request body. Keep it above the
+        // size-based upload deadline for typical media; normal requests still time out in 30s.
+        readTimeout = 3_600_000uL,
         // retryLimit must be non-zero for the SDK to retry API calls in case of error (including 429 Too Many Requests error).
         retryLimit = 3u,
         // Use default values for the rest
