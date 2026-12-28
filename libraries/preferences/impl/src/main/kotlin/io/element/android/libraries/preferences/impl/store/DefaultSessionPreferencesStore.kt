@@ -19,6 +19,7 @@ import io.element.android.libraries.androidutils.file.safeDelete
 import io.element.android.libraries.androidutils.hash.hash
 import io.element.android.libraries.core.data.tryOrNull
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
+import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.preferences.api.store.SessionPreferencesStore
 import io.element.android.libraries.preferences.api.store.VideoCompressionPreset
@@ -47,6 +48,7 @@ class DefaultSessionPreferencesStore(
     private val skipSessionVerification = booleanPreferencesKey("skipSessionVerification")
     private val compressImages = booleanPreferencesKey("compressMedia")
     private val compressMediaPreset = stringPreferencesKey("compressMediaPreset")
+    private val selectedSpaceFilterId = stringPreferencesKey("selectedSpaceFilterId")
 
     private val dataStoreFile = storeFile(context, sessionId)
     private val store = PreferenceDataStoreFactory.create(
@@ -93,6 +95,20 @@ class DefaultSessionPreferencesStore(
     override suspend fun setVideoCompressionPreset(preset: VideoCompressionPreset) = update(compressMediaPreset, preset.name)
     override fun getVideoCompressionPreset(): Flow<VideoCompressionPreset> = get(compressMediaPreset) { VideoCompressionPreset.STANDARD.name }
         .map { tryOrNull { VideoCompressionPreset.valueOf(it) } ?: VideoCompressionPreset.STANDARD }
+
+    override suspend fun setSelectedSpaceFilterId(spaceId: RoomId?) {
+        store.edit { prefs ->
+            if (spaceId == null) {
+                prefs.remove(selectedSpaceFilterId)
+            } else {
+                prefs[selectedSpaceFilterId] = spaceId.value
+            }
+        }
+    }
+
+    override fun getSelectedSpaceFilterId(): Flow<RoomId?> = store.data.map { prefs ->
+        prefs[selectedSpaceFilterId]?.let(::RoomId)
+    }
 
     override suspend fun clear() {
         dataStoreFile.safeDelete()

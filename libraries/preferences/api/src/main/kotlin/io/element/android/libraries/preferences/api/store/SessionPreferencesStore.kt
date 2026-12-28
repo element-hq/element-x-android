@@ -8,6 +8,7 @@
 
 package io.element.android.libraries.preferences.api.store
 
+import io.element.android.libraries.matrix.api.core.RoomId
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -80,6 +81,14 @@ interface SessionPreferencesStore {
 
     /** The video compression preset; defaults to [VideoCompressionPreset.STANDARD], including when the stored value is unreadable. */
     fun getVideoCompressionPreset(): Flow<VideoCompressionPreset>
+
+    /**
+     * @param spaceId the space whose filter is selected in the room list, or `null` to stop filtering by space.
+     */
+    suspend fun setSelectedSpaceFilterId(spaceId: RoomId?)
+
+    /** The ID of the space filter selected in the room list, or `null` if no space filter is selected; defaults to `null`. */
+    fun getSelectedSpaceFilterId(): Flow<RoomId?>
 
     /** Erases every preference of this session, so they all fall back to their defaults. */
     suspend fun clear()
