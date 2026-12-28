@@ -59,6 +59,8 @@ jobs:
       - name: Setup build environment
         uses: $/.github/actions/setup-build
       - name: Dependency analysis
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         # The OWASP dependency check plugin does not support the configuration cache, which project isolation requires.
         run: ./gradlew dependencyCheckAnalyze $CI_GRADLE_ARG_PROPERTIES --no-configuration-cache -Dorg.gradle.unsafe.isolated-projects=false
       - name: Upload dependency analysis

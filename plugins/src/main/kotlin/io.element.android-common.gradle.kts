@@ -23,6 +23,14 @@ plugins {
     id("org.owasp.dependencycheck")
 }
 
+// The NVD API key is needed to download the vulnerability data. It is provided by the CI, see .github/workflows/nightlyReports.yml.
+// It can be requested at https://nvd.nist.gov/developers/request-an-api-key to run `./gradlew dependencyCheckAnalyze` locally.
+dependencyCheck {
+    nvd {
+        apiKey = providers.environmentVariable("NVD_API_KEY")
+    }
+}
+
 configureCommonQualityChecks()
 configureCompileOptions()
 configureTests()
