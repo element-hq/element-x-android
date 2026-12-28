@@ -13,7 +13,7 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import io.element.android.libraries.dateformatter.impl.TimezoneProvider
-import kotlinx.datetime.TimeZone
+import kotlinx.datetime.TimeZoneContext
 import java.util.Locale
 import kotlin.time.Clock
 
@@ -27,5 +27,5 @@ object DateFormatterBindingContainer {
     fun providesLocale(): Locale = Locale.getDefault()
 
     @Provides
-    fun providesTimezoneProvider(): TimezoneProvider = TimezoneProvider { TimeZone.currentSystemDefault() }
+    fun providesTimezoneProvider(): TimezoneProvider = TimezoneProvider { TimeZoneContext.System.currentTimeZone() }
 }

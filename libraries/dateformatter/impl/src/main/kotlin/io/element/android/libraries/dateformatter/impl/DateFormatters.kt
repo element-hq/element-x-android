@@ -13,6 +13,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TransitionHandler
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toJavaLocalDate
 import kotlinx.datetime.toJavaLocalDateTime
@@ -78,7 +79,11 @@ class DateFormatters(
         return if (period.years.absoluteValue >= 1) {
             formatDateWithYear(dateToFormat)
         } else if (useRelative && period.days.absoluteValue < 2 && period.months.absoluteValue < 1) {
-            getRelativeDay(dateToFormat.toInstant(timeZoneProvider.provide()).toEpochMilliseconds())
+            getRelativeDay(
+                dateToFormat
+                    .toInstant(timeZoneProvider.provide(), TransitionHandler.USE_OFFSET_BEFORE)
+                    .toEpochMilliseconds()
+            )
         } else {
             formatDateWithMonth(dateToFormat)
         }
