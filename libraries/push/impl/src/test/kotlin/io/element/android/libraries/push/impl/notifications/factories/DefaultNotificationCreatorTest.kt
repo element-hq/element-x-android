@@ -43,6 +43,7 @@ import io.element.android.libraries.push.impl.notifications.factories.action.Qui
 import io.element.android.libraries.push.impl.notifications.factories.action.RejectInvitationActionFactory
 import io.element.android.libraries.push.impl.notifications.fixtures.aFallbackNotifiableEvent
 import io.element.android.libraries.push.impl.notifications.fixtures.aNotifiableMessageEvent
+import io.element.android.libraries.push.impl.notifications.fixtures.anInviteNotifiableEvent
 import io.element.android.libraries.push.impl.notifications.model.InviteNotifiableEvent
 import io.element.android.libraries.push.impl.notifications.model.NotifiableMessageEvent
 import io.element.android.libraries.push.impl.notifications.model.SimpleNotifiableEvent
@@ -215,9 +216,7 @@ class DefaultNotificationCreatorTest : RobolectricTest() {
                 eventId = AN_EVENT_ID,
                 editedEventId = null,
                 noisy = false,
-                title = "title",
                 description = "description",
-                type = null,
                 timestamp = A_FAKE_TIMESTAMP,
                 soundName = null,
                 canBeReplaced = false,
@@ -239,6 +238,19 @@ class DefaultNotificationCreatorTest : RobolectricTest() {
     }
 
     @Test
+    fun `test createRoomInvitationNotification without actions`() {
+        val sut = createNotificationCreator()
+        val result = sut.createRoomInvitationNotification(
+            notificationAccountParams = aNotificationAccountParams(),
+            anInviteNotifiableEvent().copy(showActions = false),
+        )
+        result.commonAssertions(
+            expectedCategory = null,
+        )
+        assertThat(result.actions.orEmpty()).isEmpty()
+    }
+
+    @Test
     fun `test createRoomInvitationNotification noisy`() {
         val sut = createNotificationCreator(
             enterpriseService = FakeEnterpriseService(
@@ -253,9 +265,7 @@ class DefaultNotificationCreatorTest : RobolectricTest() {
                 eventId = AN_EVENT_ID,
                 editedEventId = null,
                 noisy = true,
-                title = "title",
                 description = "description",
-                type = null,
                 timestamp = A_FAKE_TIMESTAMP,
                 soundName = null,
                 canBeReplaced = false,

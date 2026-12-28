@@ -412,7 +412,11 @@ private fun JoinRoomContent(
                                 is JoinAuthorisationStatus.CanKnock -> {
                                     Spacer(modifier = Modifier.height(24.dp))
                                     val supportingText = if (knockMessage.text.isNotEmpty()) {
-                                        "${knockMessage.text.length}/$MAX_KNOCK_MESSAGE_LENGTH"
+                                        stringResource(
+                                            CommonStrings.character_count_pattern,
+                                            knockMessage.text.length,
+                                            MAX_KNOCK_MESSAGE_LENGTH,
+                                        )
                                     } else {
                                         stringResource(R.string.screen_join_room_knock_message_description)
                                     }

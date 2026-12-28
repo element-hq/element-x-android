@@ -42,11 +42,15 @@ import io.element.android.features.home.impl.components.HomeTopBar
 import io.element.android.features.home.impl.components.MultiAccountAnnouncementBottomSheet
 import io.element.android.features.home.impl.components.RoomListContentView
 import io.element.android.features.home.impl.components.RoomListMenuAction
+import io.element.android.features.home.impl.filters.RoomListFilter
+import io.element.android.features.home.impl.filters.aRoomListFiltersState
+import io.element.android.features.home.impl.filters.selection.FilterSelectionState
 import io.element.android.features.home.impl.model.RoomListRoomSummary
 import io.element.android.features.home.impl.roomlist.RoomListContextMenu
 import io.element.android.features.home.impl.roomlist.RoomListDeclineInviteMenu
 import io.element.android.features.home.impl.roomlist.RoomListEvent
 import io.element.android.features.home.impl.roomlist.RoomListState
+import io.element.android.features.home.impl.roomlist.aRoomListState
 import io.element.android.features.home.impl.search.GlobalSearchEvent
 import io.element.android.features.home.impl.search.GlobalSearchView
 import io.element.android.features.home.impl.search.RoomListSearchView
@@ -403,7 +407,20 @@ internal fun HomeViewPreview(@PreviewParameter(HomeStatePreviewParam::class) sta
 @Composable
 internal fun HomeViewA11yPreview() = ElementPreview {
     HomeView(
-        homeState = aHomeState(),
+        homeState = aHomeState(
+            roomListState = aRoomListState(
+                // Only keep the filters which are visible on screen. Off-screen items of the LazyRow
+                // may or may not be composed, which makes the accessibility screenshot test flaky.
+                filtersState = aRoomListFiltersState(
+                    filterSelectionStates = listOf(
+                        RoomListFilter.Unread,
+                        RoomListFilter.Mentions,
+                        RoomListFilter.Favourites,
+                        RoomListFilter.People,
+                    ).map { FilterSelectionState(it, isSelected = false) }
+                ),
+            ),
+        ),
         onRoomClick = { _, _ -> },
         onSettingsClick = {},
         onAddAccountClick = {},

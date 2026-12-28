@@ -204,10 +204,6 @@ class DefaultNotifiableEventResolver(
                         isDirectRoom = isDirect,
                         isSpace = isSpace
                     ),
-                    // TODO check if type is needed anymore
-                    type = null,
-                    // TODO check if title is needed anymore
-                    title = null,
                 )
                 ResolvedPushEvent.Event(inviteNotifiableEvent)
             }
@@ -303,8 +299,33 @@ class DefaultNotifiableEventResolver(
                 throw NotificationResolverException.EventFilteredOut
             }
             is NotificationContent.StateEvent.RoomMemberContent -> {
-                // MSC4506: the homeserver pushes knocks to users who can act on them.
-                if (content.membershipState == RoomMembershipState.KNOCK) {
+                if (content.membershipState == RoomMembershipState.INVITE && content.userId == userId) {
+                    // An invite for us can resolve as a timeline member event rather than a stripped
+                    // invite when the room has already advanced past the invited state — e.g. the
+                    // server auto-joined us because our knock was accepted (synapse#16307).
+                    val inviteNotifiableEvent = InviteNotifiableEvent(
+                        sessionId = userId,
+                        roomId = roomId,
+                        eventId = eventId,
+                        editedEventId = null,
+                        canBeReplaced = true,
+                        roomName = roomDisplayName,
+                        noisy = isNoisy,
+                        timestamp = this.timestamp,
+                        soundName = null,
+                        isRedacted = false,
+                        isUpdated = false,
+                        description = descriptionFromRoomMembershipInvite(
+                            senderDisambiguatedDisplayName = getDisambiguatedDisplayName(content.senderId),
+                            isDirectRoom = isDirect,
+                            isSpace = isSpace
+                        ),
+                        // The user is probably already in the room, and rejecting the invite would make them leave it.
+                        showActions = false,
+                    )
+                    ResolvedPushEvent.Event(inviteNotifiableEvent)
+                } else if (content.membershipState == RoomMembershipState.KNOCK) {
+                    // MSC4506: the homeserver pushes knocks to users who can act on them.
                     val notifiableMessageEvent = buildNotifiableMessageEvent(
                         sessionId = userId,
                         senderId = content.userId,
