@@ -204,10 +204,6 @@ class DefaultNotifiableEventResolver(
                         isDirectRoom = isDirect,
                         isSpace = isSpace
                     ),
-                    // TODO check if type is needed anymore
-                    type = null,
-                    // TODO check if title is needed anymore
-                    title = null,
                 )
                 ResolvedPushEvent.Event(inviteNotifiableEvent)
             }
@@ -324,10 +320,6 @@ class DefaultNotifiableEventResolver(
                             isDirectRoom = isDirect,
                             isSpace = isSpace
                         ),
-                        // TODO check if type is needed anymore
-                        type = null,
-                        // TODO check if title is needed anymore
-                        title = null,
                         // The user is probably already in the room, and rejecting the invite would make them leave it.
                         showActions = false,
                     )
