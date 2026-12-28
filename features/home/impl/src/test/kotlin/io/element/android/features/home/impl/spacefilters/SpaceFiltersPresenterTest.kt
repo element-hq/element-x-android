@@ -11,9 +11,12 @@ import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.test.FakeMatrixClient
 import io.element.android.libraries.matrix.test.spaces.FakeSpaceService
+import io.element.android.libraries.preferences.test.InMemorySessionPreferencesStore
 import io.element.android.tests.testutils.awaitLastSequentialItem
 import io.element.android.tests.testutils.test
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -185,9 +188,12 @@ class SpaceFiltersPresenterTest {
 
         val spaceService = FakeSpaceService()
         val matrixClient = FakeMatrixClient(spaceService = spaceService)
+        val sessionPreferencesStore = InMemorySessionPreferencesStore()
+        val scheduler = testScheduler
 
         val presenter = createSpaceFiltersPresenter(
             matrixClient = matrixClient,
+            sessionPreferencesStore = sessionPreferencesStore,
         )
         presenter.test {
             // Emit filters first
@@ -211,6 +217,8 @@ class SpaceFiltersPresenterTest {
             // Should auto-transition to Unselected
             val finalState = awaitLastSequentialItem()
             assertThat(finalState).isInstanceOf(SpaceFiltersState.Unselected::class.java)
+            scheduler.runCurrent()
+            assertThat(sessionPreferencesStore.getSelectedSpaceFilterId().first()).isNull()
         }
     }
 
@@ -258,11 +266,149 @@ class SpaceFiltersPresenterTest {
         }
     }
 
-    private fun createSpaceFiltersPresenter(
+    @Test
+    fun `present - selecting a filter persists the selected space id`() = runTest {
+        val spaceFilter = aSpaceServiceFilter(displayName = "WhatsApp", roomId = RoomId("!whatsapp:example.com"))
+        val spaceService = FakeSpaceService()
+        val sessionPreferencesStore = InMemorySessionPreferencesStore()
+        val scheduler = testScheduler
+
+        val presenter = createSpaceFiltersPresenter(
+            matrixClient = FakeMatrixClient(spaceService = spaceService),
+            sessionPreferencesStore = sessionPreferencesStore,
+        )
+        presenter.test {
+            spaceService.emitSpaceFilters(listOf(spaceFilter))
+
+            val unselectedState = awaitLastSequentialItem() as SpaceFiltersState.Unselected
+            unselectedState.eventSink(SpaceFiltersEvent.Unselected.ShowFilters)
+
+            val selectingState = awaitLastSequentialItem() as SpaceFiltersState.Selecting
+            selectingState.eventSink(SpaceFiltersEvent.Selecting.SelectFilter(spaceFilter))
+
+            val selectedState = awaitLastSequentialItem() as SpaceFiltersState.Selected
+            assertThat(selectedState.selectedFilter).isEqualTo(spaceFilter)
+            scheduler.runCurrent()
+            assertThat(sessionPreferencesStore.getSelectedSpaceFilterId().first()).isEqualTo(spaceFilter.spaceRoom.roomId)
+        }
+    }
+
+    @Test
+    fun `present - clearing the selection clears the persisted space id`() = runTest {
+        val spaceFilter = aSpaceServiceFilter(displayName = "WhatsApp", roomId = RoomId("!whatsapp:example.com"))
+        val spaceService = FakeSpaceService()
+        val sessionPreferencesStore = InMemorySessionPreferencesStore(selectedSpaceFilterId = spaceFilter.spaceRoom.roomId)
+        val scheduler = testScheduler
+
+        val presenter = createSpaceFiltersPresenter(
+            matrixClient = FakeMatrixClient(spaceService = spaceService),
+            sessionPreferencesStore = sessionPreferencesStore,
+        )
+        presenter.test {
+            spaceService.emitSpaceFilters(listOf(spaceFilter))
+
+            val selectedState = awaitLastSequentialItem() as SpaceFiltersState.Selected
+            selectedState.eventSink(SpaceFiltersEvent.Selected.ClearSelection)
+
+            val finalState = awaitLastSequentialItem()
+            assertThat(finalState).isInstanceOf(SpaceFiltersState.Unselected::class.java)
+            scheduler.runCurrent()
+            assertThat(sessionPreferencesStore.getSelectedSpaceFilterId().first()).isNull()
+        }
+    }
+
+    @Test
+    fun `present - restores the persisted space filter on start`() = runTest {
+        val spaceFilter = aSpaceServiceFilter(displayName = "WhatsApp", roomId = RoomId("!whatsapp:example.com"))
+        val spaceService = FakeSpaceService()
+        val sessionPreferencesStore = InMemorySessionPreferencesStore(selectedSpaceFilterId = spaceFilter.spaceRoom.roomId)
+
+        val presenter = createSpaceFiltersPresenter(
+            matrixClient = FakeMatrixClient(spaceService = spaceService),
+            sessionPreferencesStore = sessionPreferencesStore,
+        )
+        presenter.test {
+            spaceService.emitSpaceFilters(listOf(spaceFilter))
+
+            val state = awaitLastSequentialItem()
+            assertThat(state).isInstanceOf(SpaceFiltersState.Selected::class.java)
+            assertThat((state as SpaceFiltersState.Selected).selectedFilter).isEqualTo(spaceFilter)
+        }
+    }
+
+    @Test
+    fun `present - selection is restored when the presenter is recreated`() = runTest {
+        val spaceFilter = aSpaceServiceFilter(displayName = "WhatsApp", roomId = RoomId("!whatsapp:example.com"))
+        val spaceService = FakeSpaceService()
+        val sessionPreferencesStore = InMemorySessionPreferencesStore()
+        val matrixClient = FakeMatrixClient(spaceService = spaceService)
+        val scheduler = testScheduler
+
+        createSpaceFiltersPresenter(
+            matrixClient = matrixClient,
+            sessionPreferencesStore = sessionPreferencesStore,
+        ).test {
+            spaceService.emitSpaceFilters(listOf(spaceFilter))
+
+            val unselectedState = awaitLastSequentialItem() as SpaceFiltersState.Unselected
+            unselectedState.eventSink(SpaceFiltersEvent.Unselected.ShowFilters)
+
+            val selectingState = awaitLastSequentialItem() as SpaceFiltersState.Selecting
+            selectingState.eventSink(SpaceFiltersEvent.Selecting.SelectFilter(spaceFilter))
+
+            val selectedState = awaitLastSequentialItem() as SpaceFiltersState.Selected
+            assertThat(selectedState.selectedFilter).isEqualTo(spaceFilter)
+            scheduler.runCurrent()
+        }
+
+        // Simulate an app restart: a new presenter reads the selection persisted by the previous one.
+        createSpaceFiltersPresenter(
+            matrixClient = matrixClient,
+            sessionPreferencesStore = sessionPreferencesStore,
+        ).test {
+            spaceService.emitSpaceFilters(listOf(spaceFilter))
+
+            val state = awaitLastSequentialItem()
+            assertThat(state).isInstanceOf(SpaceFiltersState.Selected::class.java)
+            assertThat((state as SpaceFiltersState.Selected).selectedFilter).isEqualTo(spaceFilter)
+        }
+    }
+
+    @Test
+    fun `present - persisted filter is restored when it appears in a later emission of the filters`() = runTest {
+        val persistedFilter = aSpaceServiceFilter(displayName = "WhatsApp", roomId = RoomId("!whatsapp:example.com"))
+        val otherSpaceFilter = aSpaceServiceFilter(displayName = "Other", roomId = RoomId("!other:example.com"))
+        val spaceService = FakeSpaceService()
+        val sessionPreferencesStore = InMemorySessionPreferencesStore(
+            selectedSpaceFilterId = persistedFilter.spaceRoom.roomId,
+        )
+
+        val presenter = createSpaceFiltersPresenter(
+            matrixClient = FakeMatrixClient(spaceService = spaceService),
+            sessionPreferencesStore = sessionPreferencesStore,
+        )
+        presenter.test {
+            // First emission does not contain the persisted space yet.
+            spaceService.emitSpaceFilters(listOf(otherSpaceFilter))
+            val intermediateState = awaitLastSequentialItem()
+            assertThat(intermediateState).isInstanceOf(SpaceFiltersState.Unselected::class.java)
+
+            // The persisted space is part of a later emission, it should then be restored.
+            spaceService.emitSpaceFilters(listOf(otherSpaceFilter, persistedFilter))
+            val finalState = awaitLastSequentialItem()
+            assertThat(finalState).isInstanceOf(SpaceFiltersState.Selected::class.java)
+            assertThat((finalState as SpaceFiltersState.Selected).selectedFilter).isEqualTo(persistedFilter)
+        }
+    }
+
+    private fun CoroutineScope.createSpaceFiltersPresenter(
         matrixClient: FakeMatrixClient = FakeMatrixClient(),
+        sessionPreferencesStore: InMemorySessionPreferencesStore = InMemorySessionPreferencesStore(),
     ): SpaceFiltersPresenter {
         return SpaceFiltersPresenter(
             matrixClient = matrixClient,
+            sessionPreferencesStore = sessionPreferencesStore,
+            sessionCoroutineScope = this,
         )
     }
 }

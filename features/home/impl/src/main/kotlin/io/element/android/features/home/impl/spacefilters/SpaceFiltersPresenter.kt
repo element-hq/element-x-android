@@ -17,15 +17,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Inject
 import io.element.android.libraries.architecture.Presenter
+import io.element.android.libraries.di.annotations.SessionCoroutineScope
 import io.element.android.libraries.matrix.api.MatrixClient
+import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.spaces.SpaceServiceFilter
+import io.element.android.libraries.preferences.api.store.SessionPreferencesStore
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 @Inject
 class SpaceFiltersPresenter(
     private val matrixClient: MatrixClient,
+    private val sessionPreferencesStore: SessionPreferencesStore,
+    @SessionCoroutineScope private val sessionCoroutineScope: CoroutineScope,
 ) : Presenter<SpaceFiltersState> {
     @Composable
     override fun present(): SpaceFiltersState {
@@ -38,6 +45,31 @@ class SpaceFiltersPresenter(
         }
 
         var selectionMode by remember { mutableStateOf<SelectionMode>(SelectionMode.Unselected) }
+        var persistedSpaceFilterId by remember { mutableStateOf<RoomId?>(null) }
+        var isPersistedFilterLoaded by remember { mutableStateOf(false) }
+        // Set once the selection has been resolved by the user or because the selected space is gone,
+        // so that the persisted value is not applied again during this composition.
+        var isAutoRestoreEnabled by remember { mutableStateOf(true) }
+
+        LaunchedEffect(Unit) {
+            sessionPreferencesStore.getSelectedSpaceFilterId().collect { spaceId ->
+                persistedSpaceFilterId = spaceId
+                isPersistedFilterLoaded = true
+            }
+        }
+
+        // Restore the space filter that was selected before the app was restarted. The stored space
+        // may be missing from an early, partial list of filters, so keep waiting for further emissions.
+        LaunchedEffect(isPersistedFilterLoaded, availableFilters, persistedSpaceFilterId, selectionMode) {
+            if (!isPersistedFilterLoaded || !isAutoRestoreEnabled) return@LaunchedEffect
+            if (selectionMode !is SelectionMode.Unselected) return@LaunchedEffect
+            val persistedFilter = persistedSpaceFilterId?.let { spaceId ->
+                availableFilters.firstOrNull { it.spaceRoom.roomId == spaceId }
+            }
+            if (persistedFilter != null) {
+                selectionMode = SelectionMode.Selected(persistedFilter)
+            }
+        }
 
         fun handleUnselectedEvent(event: SpaceFiltersEvent.Unselected) {
             when (event) {
@@ -53,7 +85,11 @@ class SpaceFiltersPresenter(
                     selectionMode = SelectionMode.Unselected
                 }
                 is SpaceFiltersEvent.Selecting.SelectFilter -> {
+                    isAutoRestoreEnabled = false
                     selectionMode = SelectionMode.Selected(event.spaceFilter)
+                    sessionCoroutineScope.launch {
+                        sessionPreferencesStore.setSelectedSpaceFilterId(event.spaceFilter.spaceRoom.roomId)
+                    }
                 }
             }
         }
@@ -61,7 +97,11 @@ class SpaceFiltersPresenter(
         fun handleSelectedEvent(event: SpaceFiltersEvent.Selected) {
             when (event) {
                 SpaceFiltersEvent.Selected.ClearSelection -> {
+                    isAutoRestoreEnabled = false
                     selectionMode = SelectionMode.Unselected
+                    sessionCoroutineScope.launch {
+                        sessionPreferencesStore.setSelectedSpaceFilterId(null)
+                    }
                 }
             }
         }
@@ -85,7 +125,11 @@ class SpaceFiltersPresenter(
                     val upToDateFilter = availableFilters
                         .firstOrNull { it.spaceRoom.roomId == mode.filter.spaceRoom.roomId }
                     if (upToDateFilter == null) {
+                        isAutoRestoreEnabled = false
                         selectionMode = SelectionMode.Unselected
+                        sessionCoroutineScope.launch {
+                            sessionPreferencesStore.setSelectedSpaceFilterId(null)
+                        }
                     } else {
                         selectedFilter = upToDateFilter
                     }
