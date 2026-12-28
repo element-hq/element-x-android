@@ -328,6 +328,8 @@ class DefaultNotifiableEventResolver(
                         type = null,
                         // TODO check if title is needed anymore
                         title = null,
+                        // The user is probably already in the room, and rejecting the invite would make them leave it.
+                        showActions = false,
                     )
                     ResolvedPushEvent.Event(inviteNotifiableEvent)
                 } else if (content.membershipState == RoomMembershipState.KNOCK) {

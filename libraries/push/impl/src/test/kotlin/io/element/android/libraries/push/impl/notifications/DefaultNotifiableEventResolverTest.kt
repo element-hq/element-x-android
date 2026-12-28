@@ -515,6 +515,7 @@ class DefaultNotifiableEventResolverTest : RobolectricTest() {
                 soundName = null,
                 isRedacted = false,
                 isUpdated = false,
+                showActions = false,
             )
         )
         assertThat(result.getEvent(request)).isEqualTo(Result.success(expectedResult))

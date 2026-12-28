@@ -25,5 +25,7 @@ data class InviteNotifiableEvent(
     val timestamp: Long,
     val soundName: String?,
     override val isRedacted: Boolean = false,
-    override val isUpdated: Boolean = false
+    override val isUpdated: Boolean = false,
+    /** Whether the Accept and Reject actions are displayed. Must be false if the user may have already joined the room, since Reject leaves the room. */
+    val showActions: Boolean = true,
 ) : NotifiableEvent
