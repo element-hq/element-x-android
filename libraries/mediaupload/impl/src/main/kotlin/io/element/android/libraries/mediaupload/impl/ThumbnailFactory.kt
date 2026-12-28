@@ -22,7 +22,7 @@ import androidx.core.net.toUri
 import com.vanniktech.blurhash.BlurHash
 import dev.zacsweers.metro.Inject
 import io.element.android.libraries.androidutils.bitmap.resizeToMax
-import io.element.android.libraries.androidutils.file.createTmpFile
+import io.element.android.libraries.androidutils.file.TempDirectory
 import io.element.android.libraries.androidutils.media.runAndRelease
 import io.element.android.libraries.core.mimetype.MimeTypes
 import io.element.android.libraries.di.annotations.ApplicationContext
@@ -60,8 +60,9 @@ class ThumbnailFactory(
     suspend fun createImageThumbnail(
         file: File,
         mimeType: String,
+        into: TempDirectory,
     ): ThumbnailResult? {
-        return createThumbnail(mimeType = mimeType) { cancellationSignal ->
+        return createThumbnail(mimeType = mimeType, into = into) { cancellationSignal ->
             try {
                 // This API works correctly with GIF
                 if (sdkIntProvider.isAtLeast(Build.VERSION_CODES.Q)) {
@@ -89,8 +90,8 @@ class ThumbnailFactory(
         }
     }
 
-    suspend fun createVideoThumbnail(file: File): ThumbnailResult? {
-        return createThumbnail(mimeType = MimeTypes.Jpeg) {
+    suspend fun createVideoThumbnail(file: File, into: TempDirectory): ThumbnailResult? {
+        return createThumbnail(mimeType = MimeTypes.Jpeg, into = into) {
             MediaMetadataRetriever().runAndRelease {
                 setDataSource(context, file.toUri())
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
@@ -104,6 +105,7 @@ class ThumbnailFactory(
 
     private suspend fun createThumbnail(
         mimeType: String,
+        into: TempDirectory,
         bitmapFactory: (CancellationSignal) -> Bitmap?,
     ): ThumbnailResult? = suspendCancellableCoroutine { continuation ->
         val cancellationSignal = CancellationSignal()
@@ -117,7 +119,7 @@ class ThumbnailFactory(
         }
         val format = mimeTypeToCompressFormat(mimeType)
         val extension = mimeTypeToCompressFileExtension(mimeType)
-        val thumbnailFile = context.createTmpFile(extension = extension)
+        val thumbnailFile = into.newFile(extension = extension)
         thumbnailFile.outputStream().use { outputStream ->
             bitmapThumbnail.compress(format, 78, outputStream)
         }

@@ -25,7 +25,6 @@
   <string name="rich_text_editor_quote">"Activa/desactiva cometes"</string>
   <string name="rich_text_editor_remove_link">"Elimina enllaç"</string>
   <string name="rich_text_editor_unindent">"Treu sagnia"</string>
-  <string name="rich_text_editor_url_placeholder">"Enllaç"</string>
   <string name="screen_media_upload_preview_caption_warning">"És possible que les llegendes no siguin visibles pels que utilitzin aplicacions antigues."</string>
   <string name="screen_room_voice_message_tooltip">"Mantén premut per gravar."</string>
 </resources>

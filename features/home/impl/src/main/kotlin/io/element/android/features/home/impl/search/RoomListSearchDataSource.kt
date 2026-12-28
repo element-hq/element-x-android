@@ -33,7 +33,7 @@ class RoomListSearchDataSource(
     @Assisted coroutineScope: CoroutineScope,
     roomListService: RoomListService,
     coroutineDispatchers: CoroutineDispatchers,
-    private val roomSummaryFactory: RoomListRoomSummaryFactory,
+    roomSummaryFactory: RoomListRoomSummaryFactory,
 ) {
     @AssistedFactory
     interface Factory {
@@ -45,6 +45,8 @@ class RoomListSearchDataSource(
         source = RoomList.Source.All,
         coroutineScope = coroutineScope
     )
+
+    val loadingState = roomList.loadingState
 
     val roomSummaries: Flow<ImmutableList<RoomListRoomSummary>> = roomList.summaries
         .map { roomSummaries ->
@@ -58,11 +60,15 @@ class RoomListSearchDataSource(
         roomList.updateVisibleRange(visibleRange)
     }
 
-    suspend fun setSearchQuery(searchQuery: String) = coroutineScope {
+    suspend fun setSearchQuery(searchQuery: String, additionalFilters: RoomListFilter?) = coroutineScope {
         val filter = if (searchQuery.isBlank()) {
             RoomListFilter.None
         } else {
-            RoomListFilter.NormalizedMatchRoomName(searchQuery)
+            if (additionalFilters != null) {
+                RoomListFilter.all(additionalFilters, RoomListFilter.NormalizedMatchRoomName(searchQuery))
+            } else {
+                RoomListFilter.NormalizedMatchRoomName(searchQuery)
+            }
         }
         roomList.updateFilter(filter)
     }

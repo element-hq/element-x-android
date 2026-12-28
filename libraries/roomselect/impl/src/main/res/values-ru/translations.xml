@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="screen_room_select_error_cannot_load_rooms">"Не удается загрузить список комнат, связанных с этой учетной записью."</string>
+  <string name="screen_room_select_search_placeholder">"Поиск в чатах…"</string>
+  <plurals name="screen_room_select_sent_toast">
+    <item quantity="one">"Отправлено в %1$d чат"</item>
+    <item quantity="few">"Отправлено в %1$d чата"</item>
+    <item quantity="many">"Отправлено в %1$d чатов"</item>
+  </plurals>
+</resources>

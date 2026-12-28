@@ -16,6 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.tests.testutils.EnsureNeverCalled
 import io.element.android.tests.testutils.EventsRecorder
@@ -28,7 +29,7 @@ import org.junit.Test
 class ReportRoomViewTest : RobolectricTest() {
     @Test
     fun `clicking on back invoke the expected callback`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<ReportRoomEvents>(expectEvents = false)
+        val eventsRecorder = EventsRecorder<ReportRoomEvent>(expectEvents = false)
         ensureCalledOnce {
             setReportRoomView(
                 aReportRoomState(
@@ -42,7 +43,7 @@ class ReportRoomViewTest : RobolectricTest() {
 
     @Test
     fun `clicking on report when enabled emits the expected event`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<ReportRoomEvents>()
+        val eventsRecorder = EventsRecorder<ReportRoomEvent>()
         setReportRoomView(
             aReportRoomState(
                 reason = "Spam",
@@ -50,12 +51,12 @@ class ReportRoomViewTest : RobolectricTest() {
             ),
         )
         clickOn(CommonStrings.action_report)
-        eventsRecorder.assertSingle(ReportRoomEvents.Report)
+        eventsRecorder.assertSingle(ReportRoomEvent.Report)
     }
 
     @Test
     fun `clicking on decline when disabled does not emit event`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<ReportRoomEvents>(expectEvents = false)
+        val eventsRecorder = EventsRecorder<ReportRoomEvent>(expectEvents = false)
         setReportRoomView(
             aReportRoomState(eventSink = eventsRecorder),
         )
@@ -64,25 +65,24 @@ class ReportRoomViewTest : RobolectricTest() {
 
     @Test
     fun `clicking on leave room option emits the expected event`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<ReportRoomEvents>()
+        val eventsRecorder = EventsRecorder<ReportRoomEvent>()
         setReportRoomView(
             aReportRoomState(eventSink = eventsRecorder),
         )
         clickOn(CommonStrings.action_leave_room)
-        eventsRecorder.assertSingle(ReportRoomEvents.ToggleLeaveRoom)
+        eventsRecorder.assertSingle(ReportRoomEvent.ToggleLeaveRoom)
     }
 
     @Test
-    fun `typing text in the reason field emits the expected Event`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<ReportRoomEvents>()
-        setReportRoomView(
-            aReportRoomState(
-                eventSink = eventsRecorder,
-                reason = ""
-            ),
+    fun `typing text in the reason field updates the reason`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<ReportRoomEvent>(expectEvents = false)
+        val state = aReportRoomState(
+            eventSink = eventsRecorder,
+            reason = ""
         )
+        setReportRoomView(state)
         onNodeWithText("").performTextInput("Spam!")
-        eventsRecorder.assertSingle(ReportRoomEvents.UpdateReason("Spam!"))
+        assertThat(state.reason.text.toString()).isEqualTo("Spam!")
     }
 }
 

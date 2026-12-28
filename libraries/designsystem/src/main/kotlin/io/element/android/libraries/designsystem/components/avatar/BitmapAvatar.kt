@@ -66,7 +66,8 @@ fun BitmapAvatar(
                             contentDescription = contentDescription,
                         )
                     }
-                    else -> InitialLetterAvatar(
+                    AsyncImagePainter.State.Empty,
+                    is AsyncImagePainter.State.Loading -> InitialLetterAvatar(
                         avatarData = avatarData,
                         avatarShape = avatarShape,
                         forcedAvatarSize = null,

@@ -46,13 +46,13 @@ fun PreferenceSlide(
             iconResourceId = iconResourceId,
             showIconAreaIfNoIcon = showIconAreaIfNoIcon,
         ),
-        headlineContent = {
+        content = {
             Column {
                 Text(
                     style = ElementTheme.typography.fontBodyLgRegular,
                     text = title,
                 )
-                summary?.let {
+                if (summary != null) {
                     Text(
                         style = ElementTheme.typography.fontBodyMdRegular,
                         text = summary,

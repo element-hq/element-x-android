@@ -22,6 +22,7 @@ import io.element.android.libraries.slashcommands.api.MessagePrefix
 import io.element.android.libraries.slashcommands.api.SlashCommand
 import io.element.android.services.toolbox.api.strings.StringProvider
 import io.element.android.services.toolbox.test.strings.FakeStringProvider
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -74,6 +75,38 @@ class CommandParserTest {
         test(
             "/remove [@user:domain.org](https://matrix.to/#/@user:domain.org) reason",
             SlashCommand.RemoveUser(UserId("@user:domain.org"), "reason")
+        )
+    }
+
+    @Test
+    fun parseSlashCommandRemoveMarkdownMatrixScheme() = runTest {
+        test(
+            "/remove [@user:domain.org](matrix:u/user:domain.org)",
+            SlashCommand.RemoveUser(UserId("@user:domain.org"), null)
+        )
+        test(
+            "/remove [@user:domain.org](matrix:u/user:domain.org?action=chat) reason",
+            SlashCommand.RemoveUser(UserId("@user:domain.org"), "reason")
+        )
+    }
+
+    @Test
+    fun parseSlashCommandIgnoreRichText() = runTest {
+        test(
+            "/ignore <a href=\"https://matrix.to/#/@user:domain.org\">@user:domain.org</a>",
+            SlashCommand.IgnoreUser(UserId("@user:domain.org"))
+        )
+        test(
+            "/ignore <a href=\"matrix:u/user:domain.org\">@user:domain.org</a>",
+            SlashCommand.IgnoreUser(UserId("@user:domain.org"))
+        )
+    }
+
+    @Test
+    fun parseSlashCommandRemoveLinkToAnotherUser() = runTest {
+        test(
+            "/remove [@user:domain.org](matrix:u/other:domain.org)",
+            SlashCommand.ErrorSyntax("A string/remove, /remove <user-id> [reason]")
         )
     }
 
@@ -193,6 +226,8 @@ class CommandParserTest {
         try {
             cpDev.parseSlashCommand("/crash", null, false)
             org.junit.Assert.fail("Expected crash to throw")
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: IllegalStateException) {
             // expected
         }

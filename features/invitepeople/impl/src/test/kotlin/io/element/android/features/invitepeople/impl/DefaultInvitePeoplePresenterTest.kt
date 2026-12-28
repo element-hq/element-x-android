@@ -11,7 +11,7 @@ package io.element.android.features.invitepeople.impl
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import app.cash.turbine.ReceiveTurbine
 import com.google.common.truth.Truth.assertThat
-import io.element.android.features.invitepeople.api.InvitePeopleEvents
+import io.element.android.features.invitepeople.api.InvitePeopleEvent
 import io.element.android.libraries.architecture.AsyncData
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.designsystem.theme.components.SearchBarResultState
@@ -59,7 +59,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
 
-@Suppress("LargeClass")
 internal class DefaultInvitePeoplePresenterTest {
     @get:Rule
     val warmUpRule = WarmUpRule()
@@ -88,14 +87,14 @@ internal class DefaultInvitePeoplePresenterTest {
             val initialState = awaitItem()
             skipItems(1)
 
-            initialState.eventSink(DefaultInvitePeopleEvents.OnSearchActiveChanged(true))
+            initialState.eventSink(DefaultInvitePeopleEvent.OnSearchActiveChanged(true))
 
             val resultState = awaitItemAsDefault()
             assertThat(resultState.isSearchActive).isTrue()
             resultState.searchQuery.setTextAndPlaceCursorAtEnd("some query")
             assertThat(awaitItemAsDefault().searchQuery.text.toString()).isEqualTo("some query")
-            resultState.eventSink(InvitePeopleEvents.CloseSearch)
-            skipItems(2)
+            resultState.eventSink(InvitePeopleEvent.CloseSearch)
+            skipItems(1)
             awaitItemAsDefault().also {
                 assertThat(it.isSearchActive).isFalse()
                 assertThat(it.searchQuery.text.toString()).isEmpty()
@@ -116,7 +115,7 @@ internal class DefaultInvitePeoplePresenterTest {
             initialState.searchQuery.setTextAndPlaceCursorAtEnd("some query")
             assertThat(repository.providedQuery).isEqualTo("some query")
             repository.emitState(UserSearchResultState(results = emptyList(), isSearching = true))
-            skipItems(3)
+            skipItems(2)
             awaitItemAsDefault().also { state ->
                 assertThat(state.searchResults).isInstanceOf(SearchBarResultState.Initial::class.java)
                 assertThat(state.showSearchLoader).isTrue()
@@ -145,7 +144,6 @@ internal class DefaultInvitePeoplePresenterTest {
 
             assertThat(repository.providedQuery).isEqualTo("some query")
             repository.emitStateWithUsers(users = aMatrixUserList())
-            skipItems(1)
 
             val resultState = awaitItemAsDefault()
             assertThat(resultState.searchResults).isInstanceOf(SearchBarResultState.Results::class.java)
@@ -198,7 +196,6 @@ internal class DefaultInvitePeoplePresenterTest {
 
             assertThat(repository.providedQuery).isEqualTo("some query")
             repository.emitStateWithUsers(users = aMatrixUserList())
-            skipItems(1)
 
             val resultState = awaitItemAsDefault()
             assertThat(resultState.searchResults).isInstanceOf(SearchBarResultState.Results::class.java)
@@ -265,7 +262,6 @@ internal class DefaultInvitePeoplePresenterTest {
                     it
                 )
             })
-            skipItems(1)
 
             val resultState = awaitItemAsDefault()
             assertThat(resultState.searchResults).isInstanceOf(SearchBarResultState.Results::class.java)
@@ -293,18 +289,18 @@ internal class DefaultInvitePeoplePresenterTest {
             skipItems(1)
 
             // When we toggle a user not in the list, they are added
-            initialState.eventSink(DefaultInvitePeopleEvents.ToggleUser(aMatrixUser()))
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(aMatrixUser()))
             assertThat(awaitItemAsDefault().selectedUsers).containsExactly(aMatrixUser())
 
             // Toggling a different user also adds them
-            initialState.eventSink(DefaultInvitePeopleEvents.ToggleUser(aMatrixUser(id = A_USER_ID_2.value)))
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(aMatrixUser(id = A_USER_ID_2.value)))
             assertThat(awaitItemAsDefault().selectedUsers).containsExactly(
                 aMatrixUser(),
                 aMatrixUser(id = A_USER_ID_2.value)
             )
 
             // Toggling the first user removes them
-            initialState.eventSink(DefaultInvitePeopleEvents.ToggleUser(aMatrixUser()))
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(aMatrixUser()))
             assertThat(awaitItemAsDefault().selectedUsers).containsExactly(aMatrixUser(id = A_USER_ID_2.value))
         }
     }
@@ -322,14 +318,14 @@ internal class DefaultInvitePeoplePresenterTest {
 
             val selectedUser = aMatrixUser(displayName = "John Doe")
 
-            initialState.eventSink(DefaultInvitePeopleEvents.ToggleUser(selectedUser))
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(selectedUser))
 
             initialState.searchQuery.setTextAndPlaceCursorAtEnd("some query")
             skipItems(1)
 
             assertThat(repository.providedQuery).isEqualTo("some query")
             repository.emitStateWithUsers(users = aMatrixUserList() + selectedUser)
-            skipItems(2)
+            skipItems(1)
 
             val resultState = awaitItemAsDefault()
             assertThat(resultState.searchResults).isInstanceOf(SearchBarResultState.Results::class.java)
@@ -366,7 +362,6 @@ internal class DefaultInvitePeoplePresenterTest {
 
             assertThat(repository.providedQuery).isEqualTo("some query")
             repository.emitStateWithUsers(users = aMatrixUserList() + selectedUser)
-            skipItems(1)
             awaitItemAsDefault().also { state ->
                 // selectedUser is not selected
                 assertThat(state.searchResults).isInstanceOf(SearchBarResultState.Results::class.java)
@@ -377,7 +372,7 @@ internal class DefaultInvitePeoplePresenterTest {
             }
 
             // And then a user is toggled
-            initialState.eventSink(DefaultInvitePeopleEvents.ToggleUser(selectedUser))
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(selectedUser))
             skipItems(1)
             val resultState = awaitItemAsDefault()
 
@@ -393,6 +388,88 @@ internal class DefaultInvitePeoplePresenterTest {
             // And no others are
             val allOtherUsers = users.minus(shouldBeSelectedUser!!)
             assertThat(allOtherUsers.none { it.isSelected }).isTrue()
+        }
+    }
+
+    @Test
+    fun `present - selecting a user before their profile is resolved keeps the selection consistent`() = runTest {
+        val repository = FakeUserRepository()
+        val presenter = createDefaultInvitePeoplePresenter(
+            userRepository = repository,
+            coroutineDispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true)
+        )
+        presenter.test {
+            val initialState = awaitItemAsDefault()
+            skipItems(1)
+            val unresolvedUser = aMatrixUser(id = A_USER_ID.value, displayName = null, avatarUrl = null)
+            val resolvedUser = aMatrixUser(id = A_USER_ID.value, displayName = "John Doe", avatarUrl = "mxc://avatar")
+
+            initialState.searchQuery.setTextAndPlaceCursorAtEnd(A_USER_ID.value)
+            repository.emitState(results = listOf(UserSearchResult(unresolvedUser, isUnresolved = true)), isSearching = true)
+            // The user is selected before their profile is resolved
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(unresolvedUser))
+            expectMostRecentItemAsDefault().also { state ->
+                assertThat(state.selectedUsers).containsExactly(unresolvedUser)
+                assertThat(state.searchResults.users().single().isSelected).isTrue()
+            }
+
+            // The profile is resolved
+            repository.emitStateWithUsers(users = listOf(resolvedUser))
+            expectMostRecentItemAsDefault().also { state ->
+                // The selected user is updated with the resolved profile, and is still selected in the search results
+                assertThat(state.selectedUsers).containsExactly(resolvedUser)
+                assertThat(state.searchResults.users().single().matrixUser).isEqualTo(resolvedUser)
+                assertThat(state.searchResults.users().single().isSelected).isTrue()
+                assertThat(state.canInvite).isTrue()
+            }
+
+            // Unselecting the resolved user clears the selection
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(resolvedUser))
+            expectMostRecentItemAsDefault().also { state ->
+                assertThat(state.selectedUsers).isEmpty()
+                assertThat(state.searchResults.users().single().isSelected).isFalse()
+                assertThat(state.canInvite).isFalse()
+            }
+        }
+    }
+
+    @Test
+    fun `present - a selected user whose profile changed is still selected in search results`() = runTest {
+        val repository = FakeUserRepository()
+        val presenter = createDefaultInvitePeoplePresenter(
+            userRepository = repository,
+            coroutineDispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true)
+        )
+        presenter.test {
+            val initialState = awaitItemAsDefault()
+            skipItems(1)
+            val selectedUser = aMatrixUser(id = A_USER_ID.value, displayName = "Old name")
+            val updatedUser = aMatrixUser(id = A_USER_ID.value, displayName = "New name")
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(selectedUser))
+
+            initialState.searchQuery.setTextAndPlaceCursorAtEnd("some query")
+            repository.emitStateWithUsers(users = listOf(updatedUser))
+            expectMostRecentItemAsDefault().also { state ->
+                assertThat(state.selectedUsers).containsExactly(updatedUser)
+                assertThat(state.searchResults.users().single().isSelected).isTrue()
+            }
+        }
+    }
+
+    @Test
+    fun `present - toggling a selected user with different profile data unselects them`() = runTest {
+        val repository = FakeUserRepository()
+        val presenter = createDefaultInvitePeoplePresenter(
+            userRepository = repository,
+            coroutineDispatchers = testCoroutineDispatchers(useUnconfinedTestDispatcher = true)
+        )
+        presenter.test {
+            val initialState = awaitItemAsDefault()
+            skipItems(1)
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(aMatrixUser(id = A_USER_ID.value, displayName = null)))
+            assertThat(awaitItemAsDefault().selectedUsers).hasSize(1)
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(aMatrixUser(id = A_USER_ID.value, displayName = "John Doe")))
+            assertThat(awaitItemAsDefault().selectedUsers).isEmpty()
         }
     }
 
@@ -418,13 +495,13 @@ internal class DefaultInvitePeoplePresenterTest {
             repository.emitStateWithUsers(users = aMatrixUserList() + selectedUser)
             skipItems(1)
             // And then a user is toggled
-            initialState.eventSink(DefaultInvitePeopleEvents.ToggleUser(selectedUser))
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(selectedUser))
             skipItems(1)
             val resultState = awaitItemAsDefault()
             // The results are updated...
             assertThat(resultState.searchResults).isInstanceOf(SearchBarResultState.Results::class.java)
             // Send invites
-            initialState.eventSink(InvitePeopleEvents.SendInvites)
+            initialState.eventSink(InvitePeopleEvent.SendInvites)
 
             // Can't invite in the loading state
             awaitItem().run {
@@ -472,13 +549,13 @@ internal class DefaultInvitePeoplePresenterTest {
             repository.emitStateWithUsers(users = aMatrixUserList() + selectedUser)
             skipItems(1)
             // And then a user is toggled
-            initialState.eventSink(DefaultInvitePeopleEvents.ToggleUser(selectedUser))
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(selectedUser))
             skipItems(1)
             val resultState = awaitItemAsDefault()
             // The results are updated...
             assertThat(resultState.searchResults).isInstanceOf(SearchBarResultState.Results::class.java)
             // Send invites
-            initialState.eventSink(InvitePeopleEvents.SendInvites)
+            initialState.eventSink(InvitePeopleEvent.SendInvites)
 
             // Can't invite in the loading state
             awaitItem().run {
@@ -649,17 +726,17 @@ internal class DefaultInvitePeoplePresenterTest {
             skipItems(1)
 
             // When we toggle a user not in the list, they are added, and we fetch their identity.
-            initialState.eventSink(DefaultInvitePeopleEvents.ToggleUser(alice))
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(alice))
             delay(100)
-            awaitItemAsDefault().eventSink(DefaultInvitePeopleEvents.ToggleUser(bob))
+            awaitItemAsDefault().eventSink(DefaultInvitePeopleEvent.ToggleUser(bob))
             delay(100)
-            awaitItemAsDefault().eventSink(DefaultInvitePeopleEvents.ToggleUser(charlie))
+            awaitItemAsDefault().eventSink(DefaultInvitePeopleEvent.ToggleUser(charlie))
             delay(100)
 
             // If we do not have their identity cached, or fail to fetch it, we should mark them as unknown.
             awaitItemAsDefault().run {
                 assertThat(selectedUsers).containsExactly(alice, bob, charlie)
-                eventSink(InvitePeopleEvents.SendInvites)
+                eventSink(InvitePeopleEvent.SendInvites)
             }
 
             getUserIdentityResult.assertions().isCalledExactly(3).withSequence(
@@ -672,7 +749,7 @@ internal class DefaultInvitePeoplePresenterTest {
             awaitItemAsDefault().run {
                 assertThat(sendInvitesAction).isInstanceOf(ConfirmingUnknownUserInvitation::class.java)
                 assertThat(canInvite).isTrue()
-                eventSink(InvitePeopleEvents.SendInvites)
+                eventSink(InvitePeopleEvent.SendInvites)
             }
 
             delay(1_000)
@@ -716,11 +793,11 @@ internal class DefaultInvitePeoplePresenterTest {
             skipItems(1)
 
             // When we toggle a user not in the list, they are added, and we fetch their identity.
-            initialState.eventSink(DefaultInvitePeopleEvents.ToggleUser(alice))
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(alice))
             delay(100)
-            awaitItemAsDefault().eventSink(DefaultInvitePeopleEvents.ToggleUser(bob))
+            awaitItemAsDefault().eventSink(DefaultInvitePeopleEvent.ToggleUser(bob))
             delay(100)
-            awaitItemAsDefault().eventSink(DefaultInvitePeopleEvents.ToggleUser(charlie))
+            awaitItemAsDefault().eventSink(DefaultInvitePeopleEvent.ToggleUser(charlie))
             delay(100)
 
             // And the search is matching Alice and Bob
@@ -732,7 +809,7 @@ internal class DefaultInvitePeoplePresenterTest {
                     isSearching = true
                 )
             )
-            skipItems(3)
+            skipItems(2)
 
             awaitItemAsDefault().run {
                 assertThat(selectedUsers).containsExactly(alice, bob, charlie)
@@ -742,7 +819,7 @@ internal class DefaultInvitePeoplePresenterTest {
                     searchResults.users().map { Pair(it.matrixUser, it.isSelected) }
                 ).containsExactly(Pair(alice, true), Pair(bob, true))
 
-                eventSink(InvitePeopleEvents.SendInvites)
+                eventSink(InvitePeopleEvent.SendInvites)
             }
 
             getUserIdentityResult.assertions().isCalledExactly(3).withSequence(
@@ -755,7 +832,7 @@ internal class DefaultInvitePeoplePresenterTest {
             awaitItemAsDefault().run {
                 assertThat(sendInvitesAction).isInstanceOf(ConfirmingUnknownUserInvitation::class.java)
                 assertThat(canInvite).isTrue()
-                eventSink(DefaultInvitePeopleEvents.RemoveUnknownUsers)
+                eventSink(DefaultInvitePeopleEvent.RemoveUnknownUsers)
             }
 
             // Selecting "remove" should remove all unknown users, but keeps those who are known.
@@ -798,16 +875,16 @@ internal class DefaultInvitePeoplePresenterTest {
             skipItems(1)
 
             // When we toggle a user not in the list, they are added, and we fetch their identity.
-            initialState.eventSink(DefaultInvitePeopleEvents.ToggleUser(alice))
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(alice))
             delay(100)
-            awaitItemAsDefault().eventSink(DefaultInvitePeopleEvents.ToggleUser(bob))
+            awaitItemAsDefault().eventSink(DefaultInvitePeopleEvent.ToggleUser(bob))
             delay(100)
-            awaitItemAsDefault().eventSink(DefaultInvitePeopleEvents.ToggleUser(charlie))
+            awaitItemAsDefault().eventSink(DefaultInvitePeopleEvent.ToggleUser(charlie))
             delay(100)
 
             awaitItemAsDefault().run {
                 assertThat(selectedUsers).containsExactly(alice, bob, charlie)
-                eventSink(InvitePeopleEvents.SendInvites)
+                eventSink(InvitePeopleEvent.SendInvites)
             }
 
             getUserIdentityResult.assertions().isCalledExactly(3).withSequence(
@@ -820,7 +897,7 @@ internal class DefaultInvitePeoplePresenterTest {
             awaitItemAsDefault().run {
                 assertThat(sendInvitesAction).isInstanceOf(ConfirmingUnknownUserInvitation::class.java)
                 assertThat(canInvite).isTrue()
-                eventSink(DefaultInvitePeopleEvents.DismissUnknownUsersModal)
+                eventSink(DefaultInvitePeopleEvent.DismissUnknownUsersModal)
             }
 
             // Dismissing should not modify the selection at all
@@ -857,10 +934,10 @@ internal class DefaultInvitePeoplePresenterTest {
             skipItems(1)
 
             // We want to add a new user to a DM
-            initialState.eventSink(DefaultInvitePeopleEvents.ToggleUser(alice))
+            initialState.eventSink(DefaultInvitePeopleEvent.ToggleUser(alice))
 
             // And we send the invites
-            initialState.eventSink(InvitePeopleEvents.SendInvites)
+            initialState.eventSink(InvitePeopleEvent.SendInvites)
 
             skipItems(1)
 
@@ -906,6 +983,10 @@ internal class DefaultInvitePeoplePresenterTest {
 
 private suspend fun <T> ReceiveTurbine<T>.awaitItemAsDefault(): DefaultInvitePeopleState {
     return awaitItem() as DefaultInvitePeopleState
+}
+
+private fun <T> ReceiveTurbine<T>.expectMostRecentItemAsDefault(): DefaultInvitePeopleState {
+    return expectMostRecentItem() as DefaultInvitePeopleState
 }
 
 fun TestScope.createDefaultInvitePeoplePresenter(

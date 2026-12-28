@@ -30,6 +30,8 @@ fun aNotificationData(
     senderIsNameAmbiguous: Boolean = false,
     roomDisplayName: String? = A_ROOM_NAME,
     roomJoinRule: JoinRule? = null,
+    isNoisy: Boolean = false,
+    canSendMessage: Boolean = true,
 ): NotificationData {
     return NotificationData(
         sessionId = A_SESSION_ID,
@@ -45,10 +47,11 @@ fun aNotificationData(
         isDm = false,
         isSpace = isSpace,
         isEncrypted = false,
-        isNoisy = false,
+        isNoisy = isNoisy,
         timestamp = timestamp,
         content = content,
         hasMention = hasMention,
         roomJoinRule = roomJoinRule,
+        canSendMessage = canSendMessage,
     )
 }

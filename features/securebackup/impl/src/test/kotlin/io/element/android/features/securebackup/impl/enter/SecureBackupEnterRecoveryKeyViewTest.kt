@@ -14,13 +14,16 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
-import io.element.android.features.securebackup.impl.setup.views.aFormattedRecoveryKey
+import com.google.common.truth.Truth.assertThat
+import io.element.android.features.securebackup.impl.setup.views.A_FORMATTED_RECOVERY_KEY
 import io.element.android.libraries.architecture.AsyncAction
+import io.element.android.libraries.testtags.TestTags
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.tests.testutils.EnsureNeverCalled
 import io.element.android.tests.testutils.EventsRecorder
@@ -58,33 +61,30 @@ class SecureBackupEnterRecoveryKeyViewTest : RobolectricTest() {
     @Test
     @Config(qualifiers = "h1024dp")
     fun `tapping on Continue when key is valid - calls expected action`() = runAndroidComposeUiTest {
-        val recorder = EventsRecorder<SecureBackupEnterRecoveryKeyEvents>()
+        val recorder = EventsRecorder<SecureBackupEnterRecoveryKeyEvent>()
         setSecureBackupEnterRecoveryKeyView(
             aSecureBackupEnterRecoveryKeyState(isSubmitEnabled = true, eventSink = recorder),
         )
         clickOn(CommonStrings.action_continue)
 
-        recorder.assertSingle(SecureBackupEnterRecoveryKeyEvents.Submit)
+        recorder.assertSingle(SecureBackupEnterRecoveryKeyEvent.Submit)
     }
 
     @Test
-    fun `entering a char emits the expected event`() = runAndroidComposeUiTest {
-        val recorder = EventsRecorder<SecureBackupEnterRecoveryKeyEvents>()
-        val keyValue = aFormattedRecoveryKey()
-        setSecureBackupEnterRecoveryKeyView(
-            aSecureBackupEnterRecoveryKeyState(isSubmitEnabled = true, eventSink = recorder),
-        )
-        onNodeWithText(keyValue).performTextInput("X")
-        recorder.assertSingle(
-            SecureBackupEnterRecoveryKeyEvents.OnRecoveryKeyChange("X$keyValue")
-        )
+    fun `entering a char updates the recovery key`() = runAndroidComposeUiTest {
+        val recorder = EventsRecorder<SecureBackupEnterRecoveryKeyEvent>(expectEvents = false)
+        val keyValue = A_FORMATTED_RECOVERY_KEY
+        val state = aSecureBackupEnterRecoveryKeyState(isSubmitEnabled = true, eventSink = recorder)
+        setSecureBackupEnterRecoveryKeyView(state)
+        onNodeWithTag(TestTags.recoveryKey.value).performTextInput("X")
+        assertThat(state.recoveryKey.text.toString()).isEqualTo("${keyValue}X")
     }
 
     @Test
     @Config(qualifiers = "h1024dp")
     fun `toggling the visibility of the textfield changes it`() = runAndroidComposeUiTest {
-        val recorder = EventsRecorder<SecureBackupEnterRecoveryKeyEvents>()
-        val keyValue = aFormattedRecoveryKey()
+        val recorder = EventsRecorder<SecureBackupEnterRecoveryKeyEvent>()
+        val keyValue = A_FORMATTED_RECOVERY_KEY
         setSecureBackupEnterRecoveryKeyView(aSecureBackupEnterRecoveryKeyState(isSubmitEnabled = true, eventSink = recorder))
 
         // Initially, the text field should be visible
@@ -94,18 +94,17 @@ class SecureBackupEnterRecoveryKeyViewTest : RobolectricTest() {
 
         waitForIdle()
 
-        recorder.assertSingle(SecureBackupEnterRecoveryKeyEvents.ChangeRecoveryKeyFieldContentsVisibility(false))
+        recorder.assertSingle(SecureBackupEnterRecoveryKeyEvent.ChangeRecoveryKeyFieldContentsVisibility(false))
     }
 
     @Test
     fun `validating from keyboard emits the expected event`() = runAndroidComposeUiTest {
-        val recorder = EventsRecorder<SecureBackupEnterRecoveryKeyEvents>()
-        val keyValue = aFormattedRecoveryKey()
+        val recorder = EventsRecorder<SecureBackupEnterRecoveryKeyEvent>()
         setSecureBackupEnterRecoveryKeyView(
             aSecureBackupEnterRecoveryKeyState(isSubmitEnabled = true, eventSink = recorder),
         )
-        onNodeWithText(keyValue).performImeAction()
-        recorder.assertSingle(SecureBackupEnterRecoveryKeyEvents.Submit)
+        onNodeWithTag(TestTags.recoveryKey.value).performImeAction()
+        recorder.assertSingle(SecureBackupEnterRecoveryKeyEvent.Submit)
     }
 
     @Test

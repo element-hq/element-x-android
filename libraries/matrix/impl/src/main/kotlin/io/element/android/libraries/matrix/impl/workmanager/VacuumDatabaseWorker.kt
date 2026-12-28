@@ -8,6 +8,7 @@
 package io.element.android.libraries.matrix.impl.workmanager
 
 import android.content.Context
+import android.os.Build
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import dev.zacsweers.metro.AppScope
@@ -23,6 +24,7 @@ import io.element.android.libraries.workmanager.api.di.MetroWorkerFactory
 import io.element.android.libraries.workmanager.api.di.WorkerKey
 import io.element.android.services.analytics.api.AnalyticsService
 import io.element.android.services.analytics.api.recordTransaction
+import io.element.android.services.toolbox.api.sdk.BuildVersionSdkIntProvider
 import timber.log.Timber
 
 @AssistedInject
@@ -31,12 +33,21 @@ class VacuumDatabaseWorker(
     @ApplicationContext private val context: Context,
     private val matrixClientProvider: MatrixClientProvider,
     private val analyticsService: AnalyticsService,
+    private val buildVersionSdkIntProvider: BuildVersionSdkIntProvider,
 ) : CoroutineWorker(context, params) {
     companion object {
         const val SESSION_ID_PARAM = "session_id"
     }
 
     override suspend fun doWork(): Result {
+        if (buildVersionSdkIntProvider.isAtLeast(Build.VERSION_CODES.CINNAMON_BUN)) {
+            Timber.w(
+                "Skipping database vacuuming on Android 17+, as this can cause the app to be killed by the system due to excessive memory usage. " +
+                "See https://developer.android.com/about/versions/17/behavior-changes-all#app-memory-limits"
+            )
+            return Result.success()
+        }
+
         Timber.d("Starting database vacuuming...")
         val sessionId = inputData.getString(SESSION_ID_PARAM)?.let(::SessionId) ?: return Result.failure()
         val client = matrixClientProvider.getOrRestore(sessionId).getOrNull() ?: return Result.failure()

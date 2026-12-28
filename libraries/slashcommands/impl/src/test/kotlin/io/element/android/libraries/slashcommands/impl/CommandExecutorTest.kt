@@ -32,6 +32,8 @@ class CommandExecutorTest {
     fun `send plain text delegates to timeline with plain flag`() = runTest {
         val timeline = FakeTimeline()
         var capturedBody: String? = null
+        // The explicit nullable type is needed, since a null value is assigned later.
+        @Suppress("RedundantExplicitType")
         var capturedHtml: String? = "initial"
         var capturedAsPlainText = false
         timeline.sendMessageLambda = { body, htmlBody, _, _, asPlainText ->
@@ -115,7 +117,7 @@ class CommandExecutorTest {
         val sut = createCommandExecutor()
         val res = sut.proceedSendMessage(SlashCommand.SendWithPrefix(MessagePrefix.Shrug, "wow"), timeline)
         assertThat(res.isSuccess).isTrue()
-        assertThat(capturedBody).isEqualTo("¯\\\\_(ツ)\\_/¯ wow")
+        assertThat(capturedBody).isEqualTo("""¯\\_(ツ)\_/¯ wow""")
     }
 
     @Test

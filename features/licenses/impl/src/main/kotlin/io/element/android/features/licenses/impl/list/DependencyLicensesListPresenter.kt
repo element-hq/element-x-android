@@ -8,6 +8,7 @@
 
 package io.element.android.features.licenses.impl.list
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -35,7 +36,7 @@ class DependencyLicensesListPresenter(
         var filteredLicenses by remember {
             mutableStateOf<AsyncData<ImmutableList<DependencyLicenseItem>>>(AsyncData.Loading())
         }
-        var filter by remember { mutableStateOf("") }
+        val filter = rememberTextFieldState()
         LaunchedEffect(Unit) {
             runCatchingExceptions {
                 licenses = AsyncData.Success(licensesProvider.provides().toImmutableList())
@@ -43,9 +44,9 @@ class DependencyLicensesListPresenter(
                 licenses = AsyncData.Failure(it)
             }
         }
-        LaunchedEffect(filter, licenses.dataOrNull()) {
+        LaunchedEffect(filter.text, licenses.dataOrNull()) {
             val data = licenses.dataOrNull()
-            val safeFilter = filter.trim()
+            val safeFilter = filter.text.trim().toString()
             if (data != null && safeFilter.isNotEmpty()) {
                 filteredLicenses = AsyncData.Success(data.filter {
                     it.safeName.contains(safeFilter, ignoreCase = true) ||
@@ -57,18 +58,9 @@ class DependencyLicensesListPresenter(
             }
         }
 
-        fun handleEvent(event: DependencyLicensesListEvent) {
-            when (event) {
-                is DependencyLicensesListEvent.SetFilter -> {
-                    filter = event.filter
-                }
-            }
-        }
-
         return DependencyLicensesListState(
             licenses = filteredLicenses,
             filter = filter,
-            eventSink = ::handleEvent,
         )
     }
 }

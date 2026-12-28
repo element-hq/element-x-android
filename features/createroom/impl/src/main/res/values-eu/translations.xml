@@ -7,7 +7,6 @@
   <string name="screen_create_room_public_option_description">"Edonork aurki dezake gela hau.
 Gelaren ezarpenetan aldatu dezakezu hobespena."</string>
   <string name="screen_create_room_room_access_section_public_option_description">"Edonor sar daiteke gela honetara"</string>
-  <string name="screen_create_room_room_address_section_title">"Gelaren helbidea"</string>
   <string name="screen_create_room_room_visibility_section_title">"Gelaren ikusgarritasuna"</string>
   <string name="screen_create_room_topic_label">"Mintzagaia (aukerakoa)"</string>
 </resources>

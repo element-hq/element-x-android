@@ -18,7 +18,7 @@ import dev.zacsweers.metro.ContributesBinding
 import io.element.android.features.messages.impl.attachments.preview.resolvedImageMimeType
 import io.element.android.libraries.androidutils.bitmap.rotateToExifMetadataOrientation
 import io.element.android.libraries.androidutils.bitmap.writeBitmap
-import io.element.android.libraries.androidutils.file.createTmpFile
+import io.element.android.libraries.androidutils.file.TempDirectory
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.core.mimetype.MimeTypes
@@ -30,14 +30,20 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.roundToInt
 
-private const val EDITED_MEDIA_DIR_NAME = "edited-media"
-
 interface AttachmentImageEditor {
     suspend fun canEdit(localMedia: LocalMedia): Boolean
 
+    /**
+     * Writes [localMedia] with [edits] applied to a new file.
+     *
+     * @param localMedia the image to export.
+     * @param edits the crop, rotation and flips to apply.
+     * @param into the directory the exported image is written to; the caller owns its lifetime.
+     */
     suspend fun exportEdits(
         localMedia: LocalMedia,
         edits: AttachmentImageEdits,
+        into: TempDirectory,
     ): Result<EditedLocalMedia>
 }
 
@@ -52,9 +58,9 @@ class DefaultAttachmentImageEditor(
     private val dispatchers: CoroutineDispatchers,
 ) : AttachmentImageEditor {
     override suspend fun canEdit(localMedia: LocalMedia): Boolean = withContext(dispatchers.io) {
-        localMedia.info.resolvedImageMimeType()
-            ?.takeIf { it.isEditableStillImageMimeType() }
-            ?.let { return@withContext true }
+        if (localMedia.info.resolvedImageMimeType().isEditableStillImageMimeType()) {
+            return@withContext true
+        }
 
         val decodedMimeType = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
             val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -68,14 +74,13 @@ class DefaultAttachmentImageEditor(
     override suspend fun exportEdits(
         localMedia: LocalMedia,
         edits: AttachmentImageEdits,
+        into: TempDirectory,
     ): Result<EditedLocalMedia> = withContext(dispatchers.io) {
         runCatchingExceptions {
             val sourceMimeType = localMedia.info.resolvedImageMimeType() ?: localMedia.info.mimeType
             val exportedMimeType = exportedMimeTypeFor(sourceMimeType)
-            val exifOrientation = context.contentResolver.openInputStream(localMedia.uri)?.let { input ->
-                input.use {
-                    ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
-                }
+            val exifOrientation = context.contentResolver.openInputStream(localMedia.uri)?.use {
+                ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_UNDEFINED)
             } ?: ExifInterface.ORIENTATION_UNDEFINED
 
             val decodedBitmap = context.contentResolver.openInputStream(localMedia.uri)?.use { input ->
@@ -113,8 +118,7 @@ class DefaultAttachmentImageEditor(
                 transformedBitmap.recycle()
             }
 
-            val editedMediaDir = File(context.cacheDir, EDITED_MEDIA_DIR_NAME).apply { mkdirs() }
-            val outputFile = context.createTmpFile(baseDir = editedMediaDir, extension = compressFileExtension(exportedMimeType))
+            val outputFile = into.newFile(extension = compressFileExtension(exportedMimeType))
             outputFile.writeBitmap(
                 bitmap = croppedBitmap,
                 format = compressFormat(exportedMimeType),

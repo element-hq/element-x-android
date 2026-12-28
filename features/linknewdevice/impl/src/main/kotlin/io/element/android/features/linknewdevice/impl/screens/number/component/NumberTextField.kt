@@ -20,8 +20,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.then
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,37 +43,38 @@ import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.features.linknewdevice.impl.screens.number.model.Digit
 import io.element.android.features.linknewdevice.impl.screens.number.model.Number
+import io.element.android.libraries.designsystem.components.form.DigitsOnlyInputTransformation
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import kotlinx.coroutines.delay
 
 @Composable
 fun NumberTextField(
-    number: Number,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
+    size: Int,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused = LocalInspectionMode.current || interactionSource.collectIsFocusedAsState().value
+    val number = Number.createEmpty(size).fillWith(state.text.toString())
+    val inputTransformation = remember(size) {
+        DigitsOnlyInputTransformation.then(InputTransformation.maxLengthTrim(size))
+    }
     BasicTextField(
         modifier = modifier,
-        value = number.toText(),
-        onValueChange = {
-            onValueChange(it)
-        },
+        state = state,
+        inputTransformation = inputTransformation,
         interactionSource = interactionSource,
-        maxLines = 1,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(
             keyboardType = KeyboardType.Number,
             imeAction = ImeAction.Done,
         ),
-        keyboardActions = KeyboardActions(
-            onDone = {
-                onDone()
-            }
-        ),
-        decorationBox = {
+        onKeyboardAction = {
+            onDone()
+        },
+        decorator = TextFieldDecorator {
             NumberRow(
                 number = number,
                 hasFocus = isFocused,
@@ -159,10 +165,9 @@ private fun BlinkingCursor() {
 @Composable
 internal fun NumberTextFieldPreview() {
     ElementPreview {
-        val number = Number.createEmpty(4).fillWith("12")
         NumberTextField(
-            number = number,
-            onValueChange = {},
+            state = remember { TextFieldState("12") },
+            size = 4,
             onDone = {},
         )
     }

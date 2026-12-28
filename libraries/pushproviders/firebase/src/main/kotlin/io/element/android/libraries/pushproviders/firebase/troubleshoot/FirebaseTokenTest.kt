@@ -9,6 +9,7 @@
 package io.element.android.libraries.pushproviders.firebase.troubleshoot
 
 import dev.zacsweers.metro.ContributesIntoSet
+import io.element.android.libraries.core.log.logger.LoggerTag
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.pushproviders.firebase.FirebaseConfig
 import io.element.android.libraries.pushproviders.firebase.FirebaseStore
@@ -25,6 +26,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import timber.log.Timber
+
+private val loggerTag = LoggerTag("FirebaseTokenTest", LoggerTag.PushLoggerTag)
 
 @ContributesIntoSet(SessionScope::class)
 class FirebaseTokenTest(
@@ -76,7 +80,10 @@ class FirebaseTokenTest(
         navigator: NotificationTroubleshootNavigator,
     ) {
         delegate.start()
+        Timber.tag(loggerTag.value).i("Quick fix started")
         firebaseTroubleshooter.troubleshoot()
+            .onSuccess { Timber.tag(loggerTag.value).i("Quick fix done") }
+            .onFailure { Timber.tag(loggerTag.value).e(it, "Quick fix failed") }
         run(coroutineScope)
     }
 }

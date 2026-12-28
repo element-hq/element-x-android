@@ -8,11 +8,12 @@
 
 package io.element.android.features.joinroom.impl
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
 import im.vector.app.features.analytics.plan.JoinedRoom
 import io.element.android.features.invite.api.InviteData
 import io.element.android.features.invite.api.SeenInvitesStore
-import io.element.android.features.invite.api.acceptdecline.AcceptDeclineInviteEvents
+import io.element.android.features.invite.api.acceptdecline.AcceptDeclineInviteEvent
 import io.element.android.features.invite.api.acceptdecline.AcceptDeclineInviteState
 import io.element.android.features.invite.api.acceptdecline.anAcceptDeclineInviteState
 import io.element.android.features.invite.api.toInviteData
@@ -70,7 +71,6 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.Optional
 
-@Suppress("LargeClass")
 class JoinRoomPresenterTest {
     @get:Rule
     val warmUpRule = WarmUpRule()
@@ -365,7 +365,7 @@ class JoinRoomPresenterTest {
 
     @Test
     fun `present - when room is invited then accept and decline events are sent to acceptDeclinePresenter`() = runTest {
-        val eventSinkRecorder = lambdaRecorder { _: AcceptDeclineInviteEvents -> }
+        val eventSinkRecorder = lambdaRecorder { _: AcceptDeclineInviteEvent -> }
         val acceptDeclinePresenter = Presenter {
             anAcceptDeclineInviteState(eventSink = eventSinkRecorder)
         }
@@ -388,14 +388,14 @@ class JoinRoomPresenterTest {
             skipItems(1)
 
             awaitItem().also { state ->
-                state.eventSink(JoinRoomEvents.AcceptInvite(inviteData))
-                state.eventSink(JoinRoomEvents.DeclineInvite(inviteData, false))
+                state.eventSink(JoinRoomEvent.AcceptInvite(inviteData))
+                state.eventSink(JoinRoomEvent.DeclineInvite(inviteData, false))
 
                 assert(eventSinkRecorder)
                     .isCalledExactly(2)
                     .withSequence(
-                        listOf(value(AcceptDeclineInviteEvents.AcceptInvite(inviteData))),
-                        listOf(value(AcceptDeclineInviteEvents.DeclineInvite(inviteData, blockUser = false, shouldConfirm = true))),
+                        listOf(value(AcceptDeclineInviteEvent.AcceptInvite(inviteData))),
+                        listOf(value(AcceptDeclineInviteEvent.DeclineInvite(inviteData, blockUser = false, shouldConfirm = true))),
                     )
             }
         }
@@ -422,7 +422,7 @@ class JoinRoomPresenterTest {
         presenter.test {
             skipItems(1)
             awaitItem().also { state ->
-                state.eventSink(JoinRoomEvents.JoinRoom)
+                state.eventSink(JoinRoomEvent.JoinRoom)
             }
             awaitItem().also { state ->
                 assertThat(state.joinAction).isEqualTo(AsyncAction.Loading)
@@ -453,14 +453,14 @@ class JoinRoomPresenterTest {
         presenter.test {
             skipItems(1)
             awaitItem().also { state ->
-                state.eventSink(JoinRoomEvents.JoinRoom)
+                state.eventSink(JoinRoomEvent.JoinRoom)
             }
             awaitItem().also { state ->
                 assertThat(state.joinAction).isEqualTo(AsyncAction.Loading)
             }
             awaitItem().also { state ->
                 assertThat(state.joinAction).isEqualTo(AsyncAction.Failure(AN_EXCEPTION))
-                state.eventSink(JoinRoomEvents.ClearActionStates)
+                state.eventSink(JoinRoomEvent.ClearActionStates)
             }
             awaitItem().also { state ->
                 assertThat(state.joinAction).isEqualTo(AsyncAction.Uninitialized)
@@ -480,7 +480,7 @@ class JoinRoomPresenterTest {
         presenter.test {
             skipItems(1)
             awaitItem().also { state ->
-                state.eventSink(JoinRoomEvents.JoinRoom)
+                state.eventSink(JoinRoomEvent.JoinRoom)
             }
             awaitItem().also { state ->
                 assertThat(state.joinAction).isEqualTo(AsyncAction.Loading)
@@ -683,17 +683,15 @@ class JoinRoomPresenterTest {
         presenter.test {
             skipItems(1)
             awaitItem().also { state ->
-                state.eventSink(JoinRoomEvents.UpdateKnockMessage(knockMessage))
-            }
-            awaitItem().also { state ->
-                state.eventSink(JoinRoomEvents.KnockRoom)
+                state.knockMessage.setTextAndPlaceCursorAtEnd(knockMessage)
+                state.eventSink(JoinRoomEvent.KnockRoom)
             }
 
             assertThat(awaitItem().knockAction).isEqualTo(AsyncAction.Loading)
             awaitItem().also { state ->
                 assertThat(state.knockAction).isEqualTo(AsyncAction.Success(Unit))
                 fakeKnockRoom.lambda = knockRoomFailure
-                state.eventSink(JoinRoomEvents.KnockRoom)
+                state.eventSink(JoinRoomEvent.KnockRoom)
             }
 
             assertThat(awaitItem().knockAction).isEqualTo(AsyncAction.Loading)
@@ -707,6 +705,35 @@ class JoinRoomPresenterTest {
         assert(knockRoomFailure)
             .isCalledOnce()
             .with(value(A_ROOM_ID.toRoomIdOrAlias()), value(knockMessage), any())
+    }
+
+    @Test
+    fun `present - knock room message is limited`() = runTest {
+        val knockRoomSuccess = lambdaRecorder { _: RoomIdOrAlias, _: String, _: List<String> ->
+            Result.success(Unit)
+        }
+        val matrixClient = FakeMatrixClient(
+            getNotJoinedRoomResult = { _, _ -> Result.failure(AN_EXCEPTION) },
+            spaceService = FakeSpaceService(
+                spaceRoomListResult = { FakeSpaceRoomList() },
+            ),
+        )
+        val presenter = createJoinRoomPresenter(
+            matrixClient = matrixClient,
+            knockRoom = FakeKnockRoom(knockRoomSuccess),
+        )
+        presenter.test {
+            skipItems(1)
+            awaitItem().also { state ->
+                state.knockMessage.setTextAndPlaceCursorAtEnd("a".repeat(MAX_KNOCK_MESSAGE_LENGTH + 1))
+                state.eventSink(JoinRoomEvent.KnockRoom)
+            }
+            assertThat(awaitItem().knockAction).isEqualTo(AsyncAction.Loading)
+            assertThat(awaitItem().knockAction).isEqualTo(AsyncAction.Success(Unit))
+        }
+        assert(knockRoomSuccess)
+            .isCalledOnce()
+            .with(value(A_ROOM_ID.toRoomIdOrAlias()), value("a".repeat(MAX_KNOCK_MESSAGE_LENGTH)), any())
     }
 
     @Test
@@ -731,17 +758,17 @@ class JoinRoomPresenterTest {
         presenter.test {
             skipItems(1)
             awaitItem().also { state ->
-                state.eventSink(JoinRoomEvents.CancelKnock(true))
+                state.eventSink(JoinRoomEvent.CancelKnock(true))
             }
             awaitItem().also { state ->
                 assertThat(state.cancelKnockAction).isEqualTo(AsyncAction.ConfirmingNoParams)
-                state.eventSink(JoinRoomEvents.CancelKnock(false))
+                state.eventSink(JoinRoomEvent.CancelKnock(false))
             }
             assertThat(awaitItem().cancelKnockAction).isEqualTo(AsyncAction.Loading)
             awaitItem().also { state ->
                 assertThat(state.cancelKnockAction).isEqualTo(AsyncAction.Success(Unit))
                 cancelKnockRoom.lambda = cancelKnockRoomFailure
-                state.eventSink(JoinRoomEvents.CancelKnock(false))
+                state.eventSink(JoinRoomEvent.CancelKnock(false))
             }
             assertThat(awaitItem().cancelKnockAction).isEqualTo(AsyncAction.Loading)
             awaitItem().also { state ->
@@ -778,14 +805,14 @@ class JoinRoomPresenterTest {
         presenter.test {
             skipItems(1)
             awaitItem().also { state ->
-                state.eventSink(JoinRoomEvents.ForgetRoom)
+                state.eventSink(JoinRoomEvent.ForgetRoom)
             }
 
             assertThat(awaitItem().forgetAction).isEqualTo(AsyncAction.Loading)
             awaitItem().also { state ->
                 assertThat(state.forgetAction).isEqualTo(AsyncAction.Success(Unit))
                 fakeForgetRoom.lambda = forgetRoomFailure
-                state.eventSink(JoinRoomEvents.ForgetRoom)
+                state.eventSink(JoinRoomEvent.ForgetRoom)
             }
 
             assertThat(awaitItem().forgetAction).isEqualTo(AsyncAction.Loading)
@@ -846,6 +873,75 @@ class JoinRoomPresenterTest {
                         joinAuthorisationStatus = JoinAuthorisationStatus.CanJoin,
                         joinRule = JoinRule.Public,
                         details = aLoadedDetailsRoom(isDm = false),
+                    )
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `present - when room is not known RoomPreview of a DM is loaded`() = runTest {
+        val client = FakeMatrixClient(
+            getNotJoinedRoomResult = { _, _ ->
+                Result.success(
+                    aRoomPreview(
+                        info = aRoomPreviewInfo(
+                            numberOfJoinedMembers = 1,
+                            numberOfActiveMembers = 2,
+                            isDirect = true,
+                        ),
+                        roomMembershipDetails = {
+                            Result.success(aRoomMembershipDetails())
+                        },
+                    )
+                )
+            },
+            spaceService = FakeSpaceService(
+                spaceRoomListResult = { FakeSpaceRoomList() },
+            ),
+        )
+        val presenter = createJoinRoomPresenter(
+            matrixClient = client
+        )
+        presenter.test {
+            skipItems(1)
+            awaitItem().also { state ->
+                assertThat((state.contentState as ContentState.Loaded).details).isEqualTo(aLoadedDetailsRoom(isDm = true))
+            }
+        }
+    }
+
+    @Test
+    fun `present - when space is not known RoomPreview is loaded with heroes`() = runTest {
+        val spaceHero = aMatrixUser()
+        val client = FakeMatrixClient(
+            getNotJoinedRoomResult = { _, _ ->
+                Result.success(
+                    aRoomPreview(
+                        info = aRoomPreviewInfo(
+                            isSpace = true,
+                            heroes = listOf(spaceHero),
+                        ),
+                        roomMembershipDetails = {
+                            Result.success(aRoomMembershipDetails())
+                        },
+                    )
+                )
+            },
+            spaceService = FakeSpaceService(
+                spaceRoomListResult = { FakeSpaceRoomList() },
+            ),
+        )
+        val presenter = createJoinRoomPresenter(
+            matrixClient = client
+        )
+        presenter.test {
+            skipItems(1)
+            awaitItem().also { state ->
+                assertThat((state.contentState as ContentState.Loaded).details).isEqualTo(
+                    LoadedDetails.Space(
+                        childrenCount = 0,
+                        heroes = persistentListOf(spaceHero),
                     )
                 )
             }

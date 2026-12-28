@@ -26,7 +26,6 @@
   <string name="screen_encryption_reset_bullet_3">"Bạn sẽ cần xác minh lại tất cả các thiết bị và danh bạ hiện có của mình."</string>
   <string name="screen_encryption_reset_footer">"Chỉ nên đặt lại danh tính kỹ thuật số của bạn nếu bạn không có quyền truy cập vào thiết bị đã được xác minh khác và bạn không có khóa khôi phục."</string>
   <string name="screen_encryption_reset_title">"Không thể xác nhận? Bạn cần phải thiết lập lại danh tính kỹ thuật số của mình."</string>
-  <string name="screen_key_backup_disable_confirmation_action_turn_off">"Xoá"</string>
   <string name="screen_key_backup_disable_confirmation_description">"Bạn sẽ mất các tin nhắn đã mã hóa nếu bạn đăng xuất khỏi tất cả các thiết bị."</string>
   <string name="screen_key_backup_disable_confirmation_title">"Bạn có chắc muốn xóa lưu trữ khóa không?"</string>
   <string name="screen_key_backup_disable_description">"Xóa lưu trữ khóa sẽ loại bỏ danh tính kỹ thuật số và khóa tin nhắn của bạn khỏi máy chủ, đồng thời tắt các tính năng bảo mật sau:"</string>
