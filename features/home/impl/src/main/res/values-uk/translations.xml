@@ -6,7 +6,7 @@
   <string name="banner_new_sound_message">"Ваш сигнал сповіщень оновлено — він став чіткішим, швидшим і не таким надокучливим."</string>
   <string name="banner_new_sound_title">"Ми оновили ваші звуки"</string>
   <string name="banner_set_up_recovery_content">"Ваші бесіди автоматично резервуються з використанням наскрізного шифрування. Щоб відновити цю резервну копію та зберегти свою цифрову ідентичність у разі втрати доступу до всіх своїх пристроїв, вам знадобиться ключ відновлення."</string>
-  <string name="banner_set_up_recovery_submit">"Отримати ключ відновлення"</string>
+  <string name="banner_set_up_recovery_submit">"Створити ключ відновлення"</string>
   <string name="banner_set_up_recovery_title">"Створити резервну копію своїх бесід"</string>
   <string name="banner_swipe_avatar_content">"Проведіть пальцем вгору або вниз по своєму аватару, щоб перемикатися між обліковими записами без переходу до налаштувань застосунку."</string>
   <string name="banner_swipe_avatar_title">"Перемикатися між обліковими записами проведенням пальця по аватару"</string>
@@ -58,7 +58,13 @@
   <string name="screen_roomlist_tombstoned_room_description">"Цю кімнату оновлено"</string>
   <string name="screen_roomlist_your_spaces">"Ваші простори"</string>
   <string name="screen_search_empty_state_message">"Пошук бесід і повідомлень"</string>
-  <string name="screen_search_empty_state_title">"Розпочати пошук"</string>
+  <string name="screen_search_empty_state_title">"Розпочати пошук…"</string>
+  <string name="screen_search_from_your_messages_header">"З ваших повідомлень"</string>
+  <string name="screen_search_history_limit_message">"Пошук виконується на вашому пристрої, тому ваші зашифровані повідомлення залишаються приватними.
+Ваш пристрій зберігає повідомлення за останні 3 місяці, тому пошук у старіших повідомленнях поки що неможливий."</string>
+  <string name="screen_search_history_limit_title">"Пошук охоплює останні 3 місяці"</string>
+  <string name="screen_search_messages_no_results_message">"У ваших останніх повідомленнях немає результатів за запитом «%1$s»."</string>
+  <string name="screen_search_messages_no_results_title">"Немає результатів за останні 3 місяці"</string>
   <string name="screen_search_no_results_message">"За запитом «%1$s» нічого не знайдено. Спробуйте ввести інший термін."</string>
   <string name="screen_search_recent_searches">"Недавні пошукові запити"</string>
   <string name="screen_search_tab_chats">"Бесіди"</string>

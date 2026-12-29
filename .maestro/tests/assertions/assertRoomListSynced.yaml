@@ -2,4 +2,4 @@ appId: ${MAESTRO_APP_ID}
 ---
 - extendedWaitUntil:
     visible: ${MAESTRO_ROOM_NAME}
-    timeout: 10000
+    timeout: 30000

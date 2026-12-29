@@ -11,8 +11,8 @@ import org.gradle.kotlin.dsl.extra
 
 /**
  * Are we building with the enterprise sources?
- * The value is computed once in settings.gradle.kts and stored as an extra property of the Gradle instance,
+ * The value is computed once in settings.gradle.kts and stored as an extra property of each project,
  * see the `element.enterprise` Gradle property.
  */
 val Project.isEnterpriseBuild: Boolean
-    get() = gradle.extra["isEnterpriseBuild"] as Boolean
+    get() = extra["isEnterpriseBuild"] as Boolean

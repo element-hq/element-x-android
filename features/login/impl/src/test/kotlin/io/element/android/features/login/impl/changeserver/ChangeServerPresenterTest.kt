@@ -158,9 +158,7 @@ class ChangeServerPresenterTest {
 
     @Test
     fun `present - change server element pro required error`() = runTest {
-        val isEnterpriseBuildLambda = lambdaRecorder<Boolean> { false }
         createPresenter(
-            isEnterpriseBuild = isEnterpriseBuildLambda,
             enterpriseService = FakeEnterpriseService(
                 isElementProEnforcedResult = { true },
             )
@@ -178,7 +176,6 @@ class ChangeServerPresenterTest {
             assertThat(
                 (failureState.changeServerAction.errorOrNull() as ChangeServerError.NeedElementPro).applicationId
             ).isEqualTo("io.element.enterprise")
-            isEnterpriseBuildLambda.assertions().isCalledOnce()
         }
     }
 
@@ -256,13 +253,11 @@ class ChangeServerPresenterTest {
         enterpriseService: EnterpriseService = FakeEnterpriseService(),
         localNetworkPermissionAdvisor: FakeLocalNetworkPermissionAdvisor = FakeLocalNetworkPermissionAdvisor(),
         permissionsPresenter: FakePermissionsPresenter = FakePermissionsPresenter(),
-        isEnterpriseBuild: () -> Boolean = { false },
     ) = ChangeServerPresenter(
         authenticationService = authenticationService,
         accountProviderDataSource = accountProviderDataSource,
         defaultAccountProviderAccessControl = DefaultAccountProviderAccessControl(
             enterpriseService = enterpriseService,
-            isEnterpriseBuild = isEnterpriseBuild,
         ),
         localNetworkPermissionGate = LocalNetworkPermissionGate(
             advisor = localNetworkPermissionAdvisor,

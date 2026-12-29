@@ -209,4 +209,40 @@ class DefaultUserListPresenterTest {
             assertThat(awaitItem().selectedUsers).isEmpty()
         }
     }
+
+    @Test
+    fun `present - selecting a user before their profile is resolved keeps the selection consistent`() = runTest {
+        val presenter =
+            DefaultUserListPresenter(
+                UserListPresenterArgs(selectionMode = SelectionMode.Multiple),
+                userRepository,
+                UserListDataStore(),
+                FakeMatrixClient(),
+            )
+        presenter.test {
+            val initialState = awaitItem()
+            val unresolvedUser = aMatrixUser(id = "@userA:domain", displayName = null)
+            val resolvedUser = aMatrixUser(id = "@userA:domain", displayName = "A", avatarUrl = "mxc://avatar")
+
+            initialState.searchQuery.setTextAndPlaceCursorAtEnd(unresolvedUser.userId.value)
+            userRepository.emitState(
+                UserSearchResultState(results = listOf(UserSearchResult(unresolvedUser, isUnresolved = true)), isSearching = true)
+            )
+            // The user is selected before their profile is resolved
+            initialState.eventSink(UserListEvent.AddToSelection(unresolvedUser))
+            assertThat(expectMostRecentItem().selectedUsers).containsExactly(unresolvedUser)
+
+            // The profile is resolved, the selected user is updated
+            userRepository.emitState(UserSearchResultState(results = listOf(UserSearchResult(resolvedUser)), isSearching = false))
+            assertThat(expectMostRecentItem().selectedUsers).containsExactly(resolvedUser)
+
+            // Selecting the resolved user does not add a duplicate
+            initialState.eventSink(UserListEvent.AddToSelection(resolvedUser))
+            expectNoEvents()
+
+            // Removing the user with the other profile data removes them
+            initialState.eventSink(UserListEvent.RemoveFromSelection(unresolvedUser))
+            assertThat(expectMostRecentItem().selectedUsers).isEmpty()
+        }
+    }
 }

@@ -80,6 +80,6 @@
   <string name="screen_room_notification_settings_mentions_only_disclaimer">"Hjemmeserveren din støtter ikke dette alternativet i krypterte rom, og du vil ikke bli varslet i dette rommet."</string>
   <string name="screen_room_notification_settings_mode_all_messages">"Alle meldinger"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"I dette rommet, varsle meg om"</string>
-  <string name="screen_roomlist_mark_as_read">"Marker som lest"</string>
+  <string name="screen_roomlist_mark_as_read">"Merk som lest"</string>
   <string name="screen_roomlist_mark_as_unread">"Merk som ulest"</string>
 </resources>

@@ -179,6 +179,10 @@ fun MessageContent.mediaSources(): List<MediaSource> {
             is StickerMessageType -> emptyList()
         }
         is GalleryMessageType -> messageType.items.flatMap { it.mediaSources() }
-        else -> emptyList()
+        is EmoteMessageType,
+        is LocationMessageType,
+        is NoticeMessageType,
+        is TextMessageType,
+        is OtherMessageType -> emptyList()
     }
 }

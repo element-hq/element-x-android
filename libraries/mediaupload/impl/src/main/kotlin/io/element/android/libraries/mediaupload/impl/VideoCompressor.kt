@@ -34,7 +34,7 @@ import androidx.media3.transformer.TransformationRequest
 import androidx.media3.transformer.Transformer
 import androidx.media3.transformer.VideoEncoderSettings
 import dev.zacsweers.metro.Inject
-import io.element.android.libraries.androidutils.file.createTmpFile
+import io.element.android.libraries.androidutils.file.TempDirectory
 import io.element.android.libraries.androidutils.file.safeDelete
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.di.annotations.ApplicationContext
@@ -55,7 +55,7 @@ class VideoCompressor(
     @ApplicationContext private val context: Context,
 ) {
     @OptIn(UnstableApi::class)
-    fun compress(uri: Uri, videoCompressionPreset: VideoCompressionPreset): Flow<VideoTranscodingEvent> = callbackFlow {
+    fun compress(uri: Uri, videoCompressionPreset: VideoCompressionPreset, into: TempDirectory): Flow<VideoTranscodingEvent> = callbackFlow {
         val metadata = getVideoMetadata(uri)
 
         val videoCompressorConfig = VideoCompressorConfigFactory.create(
@@ -63,7 +63,7 @@ class VideoCompressor(
             preset = videoCompressionPreset,
         )
 
-        val tmpFile = context.createTmpFile(extension = "mp4")
+        val tmpFile = into.newFile(extension = "mp4")
 
         val width = metadata?.width ?: Int.MAX_VALUE
         val height = metadata?.height ?: Int.MAX_VALUE

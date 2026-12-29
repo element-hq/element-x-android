@@ -30,7 +30,6 @@ sealed interface LatestEventValue {
     ) : LatestEventValue
 
     data class RoomInvite(
-        val timestamp: Long,
         val inviterId: UserId?,
         val invitedProfile: ProfileDetails,
     ) : LatestEventValue

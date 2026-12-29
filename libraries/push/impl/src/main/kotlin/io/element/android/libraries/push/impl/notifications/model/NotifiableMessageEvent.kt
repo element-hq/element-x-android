@@ -34,6 +34,8 @@ data class NotifiableMessageEvent(
     val threadId: ThreadId?,
     val roomName: String?,
     val roomIsDm: Boolean = false,
+    // true if the current user is allowed to send messages in the room
+    val canSendMessage: Boolean = true,
     val roomAvatarPath: String? = null,
     val senderAvatarPath: String? = null,
     val soundName: String? = null,

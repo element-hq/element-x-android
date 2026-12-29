@@ -134,7 +134,7 @@
   <string name="action_not_now">"나중에"</string>
   <string name="action_ok">"확인"</string>
   <string name="action_open_context_menu">"컨텍스트 메뉴 열기"</string>
-  <string name="action_open_settings">"다음"</string>
+  <string name="action_open_settings">"설정"</string>
   <string name="action_open_with">"다음으로 열기"</string>
   <string name="action_pin">"고정"</string>
   <string name="action_quick_reply">"빠른 답장"</string>

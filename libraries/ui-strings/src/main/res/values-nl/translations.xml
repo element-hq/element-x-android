@@ -215,6 +215,7 @@ Reden: %1$s."</string>
   <string name="common_please_wait">"Even geduld…"</string>
   <string name="common_poll_end_confirmation">"Weet je zeker dat je deze peiling wilt beëindigen?"</string>
   <string name="common_poll_summary">"Peiling: %1$s"</string>
+  <string name="common_poll_summary_prefix">"Peiling"</string>
   <string name="common_poll_total_votes">"Totaal aantal stemmen: %1$s"</string>
   <string name="common_poll_undisclosed_text">"Resultaten worden getoond nadat de peiling is afgelopen"</string>
   <plurals name="common_poll_votes_count">

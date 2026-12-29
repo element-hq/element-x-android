@@ -53,7 +53,7 @@
 您沒有任何未讀的訊息！"</string>
   <string name="screen_roomlist_knock_event_sent_description">"已傳送加入請求"</string>
   <string name="screen_roomlist_main_space_title">"聊天"</string>
-  <string name="screen_roomlist_mark_as_read">"標為已讀"</string>
+  <string name="screen_roomlist_mark_as_read">"標記為已讀"</string>
   <string name="screen_roomlist_mark_as_unread">"標為未讀"</string>
   <string name="screen_roomlist_tombstoned_room_description">"此聊天室已升級"</string>
   <string name="screen_roomlist_your_spaces">"您的空間"</string>

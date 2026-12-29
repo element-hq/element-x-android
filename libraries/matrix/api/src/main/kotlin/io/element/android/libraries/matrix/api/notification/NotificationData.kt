@@ -38,6 +38,8 @@ data class NotificationData(
     val content: NotificationContent,
     val hasMention: Boolean,
     val roomJoinRule: JoinRule?,
+    // true if the current user is allowed to send messages in the room
+    val canSendMessage: Boolean,
 ) {
     fun getDisambiguatedDisplayName(userId: UserId): String = when {
         senderDisplayName.isNullOrBlank() -> userId.value
@@ -105,6 +107,7 @@ sealed interface NotificationContent {
         data object RoomHistoryVisibility : StateEvent
         data object RoomJoinRules : StateEvent
         data class RoomMemberContent(
+            val senderId: UserId,
             val userId: UserId,
             val membershipState: RoomMembershipState
         ) : StateEvent

@@ -8,7 +8,12 @@
 
 package io.element.android.libraries.matrix.ui.room.address
 
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.element.android.compound.theme.ElementTheme
@@ -23,60 +28,67 @@ import io.element.android.libraries.testtags.testTag
 
 @Composable
 fun RoomAddressField(
-    address: String,
+    state: TextFieldState,
     homeserverName: String,
     addressValidity: RoomAddressValidity,
-    onAddressChange: (String) -> Unit,
     label: String?,
     supportingText: String,
     modifier: Modifier = Modifier,
+    inputTransformation: InputTransformation? = null,
 ) {
     TextField(
         modifier = modifier.testTag(TestTags.roomAddressField),
-        value = address,
+        state = state,
         label = label,
-        leadingIcon = {
-            Text(
-                text = "#",
-                style = ElementTheme.typography.fontBodyLgMedium,
-                color = ElementTheme.colors.textSecondary,
-            )
-        },
-        trailingIcon = {
-            Text(
-                text = homeserverName,
-                style = ElementTheme.typography.fontBodyLgMedium,
-                color = ElementTheme.colors.textSecondary,
-            )
-        },
-        supportingText = when (addressValidity) {
-            RoomAddressValidity.InvalidSymbols -> {
-                stringResource(R.string.error_room_address_invalid_symbols)
-            }
-            RoomAddressValidity.NotAvailable -> {
-                stringResource(R.string.error_room_address_already_exists)
-            }
-            RoomAddressValidity.Unknown,
-            RoomAddressValidity.Valid -> supportingText
-        },
-        validity = when (addressValidity) {
-            RoomAddressValidity.InvalidSymbols, RoomAddressValidity.NotAvailable -> TextFieldValidity.Invalid
-            RoomAddressValidity.Unknown,
-            RoomAddressValidity.Valid -> TextFieldValidity.None
-        },
-        onValueChange = onAddressChange,
-        singleLine = true,
+        leadingIcon = { RoomAddressPrefix() },
+        trailingIcon = { RoomAddressSuffix(homeserverName) },
+        supportingText = addressValidity.supportingText(supportingText),
+        validity = addressValidity.textFieldValidity(),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        inputTransformation = inputTransformation,
     )
+}
+
+@Composable
+private fun RoomAddressPrefix() {
+    Text(
+        text = "#",
+        style = ElementTheme.typography.fontBodyLgMedium,
+        color = ElementTheme.colors.textSecondary,
+    )
+}
+
+@Composable
+private fun RoomAddressSuffix(homeserverName: String) {
+    Text(
+        text = homeserverName,
+        style = ElementTheme.typography.fontBodyLgMedium,
+        color = ElementTheme.colors.textSecondary,
+    )
+}
+
+@Composable
+@ReadOnlyComposable
+private fun RoomAddressValidity.supportingText(default: String): String = when (this) {
+    RoomAddressValidity.InvalidSymbols -> stringResource(R.string.error_room_address_invalid_symbols)
+    RoomAddressValidity.NotAvailable -> stringResource(R.string.error_room_address_already_exists)
+    RoomAddressValidity.Unknown,
+    RoomAddressValidity.Valid -> default
+}
+
+private fun RoomAddressValidity.textFieldValidity(): TextFieldValidity = when (this) {
+    RoomAddressValidity.InvalidSymbols, RoomAddressValidity.NotAvailable -> TextFieldValidity.Invalid
+    RoomAddressValidity.Unknown,
+    RoomAddressValidity.Valid -> TextFieldValidity.None
 }
 
 @PreviewsDayNight
 @Composable
 internal fun RoomAddressFieldPreview() = ElementPreview {
     RoomAddressField(
-        address = "room",
+        state = rememberTextFieldState("room"),
         homeserverName = "element.io",
         addressValidity = RoomAddressValidity.Valid,
-        onAddressChange = {},
         label = "Room address",
         supportingText = "This is the address that people will use to join your room",
     )

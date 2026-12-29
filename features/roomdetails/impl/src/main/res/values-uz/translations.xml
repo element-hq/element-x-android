@@ -81,6 +81,5 @@
   <string name="screen_room_notification_settings_mode_all_messages">"Barcha xabarlar"</string>
   <string name="screen_room_notification_settings_mode_mentions_and_keywords">"Faqat eslatmalar va kalit so\'zlar"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"Bu xonada menga xabar bering"</string>
-  <string name="screen_roomlist_mark_as_read">"Oʻqilgan deb belgilash"</string>
   <string name="screen_roomlist_mark_as_unread">"Oʻqilmagan deb belgilash"</string>
 </resources>

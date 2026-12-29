@@ -11,7 +11,7 @@
   <string name="screen_chat_backup_recovery_action_change_description">"Ваші бесіди автоматично резервуються з використанням наскрізного шифрування. Щоб відновити цю резервну копію та зберегти свою цифрову ідентичність у разі втрати доступу до всіх своїх пристроїв, вам знадобиться ключ відновлення."</string>
   <string name="screen_chat_backup_recovery_action_confirm">"Введіть ключ відновлення"</string>
   <string name="screen_chat_backup_recovery_action_confirm_description">"Сховище ключів наразі не синхронізовано."</string>
-  <string name="screen_chat_backup_recovery_action_setup">"Отримати ключ відновлення"</string>
+  <string name="screen_chat_backup_recovery_action_setup">"Створити ключ відновлення"</string>
   <string name="screen_chat_backup_recovery_action_setup_description">"Ваші бесіди автоматично резервуються з використанням наскрізного шифрування. Щоб відновити цю резервну копію та зберегти свою цифрову ідентичність у разі втрати доступу до всіх своїх пристроїв, вам знадобиться ключ відновлення."</string>
   <string name="screen_create_new_recovery_key_list_item_1">"Відкрийте %1$s на комп\'ютері"</string>
   <string name="screen_create_new_recovery_key_list_item_2">"Увійдіть до вашого облікового запису знову"</string>
@@ -44,11 +44,11 @@
   <string name="screen_custom_recovery_key_success_title">"Налаштування резервного копіювання завершено"</string>
   <string name="screen_encryption_reset_action_continue_reset">"Продовжити"</string>
   <string name="screen_encryption_reset_bullet_1">"Дані вашого облікового запису, контакти, налаштування й бесіди будуть збережені"</string>
-  <string name="screen_encryption_reset_bullet_2">"Ви втратите свою наявну історію повідомлень"</string>
+  <string name="screen_encryption_reset_bullet_2">"Ви втратите всю зашифровану історію бесіди, яка зберігається виключно на сервері"</string>
   <string name="screen_encryption_reset_bullet_3">"Інші користувачі побачать, що вашу цифрову ідентичність було скинуто"</string>
   <string name="screen_encryption_reset_bullet_4">"Всі пристрої, на яких ви ввійшли, потребуватимуть повторного підтвердження"</string>
   <string name="screen_encryption_reset_footer">"Скидайте свою цифрову ідентичність лише якщо у вас немає доступу до іншого звіреного пристрою та ключа відновлення."</string>
-  <string name="screen_encryption_reset_no_chats_message">"Схоже, у вас ще немає чатів. Якщо це так, ви можете сміливо скинути свою цифрову ідентичність."</string>
+  <string name="screen_encryption_reset_no_chats_message">"Схоже, у вас поки що немає зашифрованих бесід. Якщо це так, ви можете сміливо приступити до скидання своєї цифрової ідентичності."</string>
   <string name="screen_encryption_reset_no_options_subtitle">"У вас немає доступу до інших звірених пристроїв або ключа відновлення, тому вам доведеться скинути свою цифрову ідентичність, щоб продовжити користуватися застосунком."</string>
   <string name="screen_encryption_reset_no_options_title">"Вам потрібно скинути налаштування вашої цифрової ідентичності"</string>
   <string name="screen_encryption_reset_subtitle">"Якщо у вас немає доступу до інших звірених пристроїв і ви не маєте ключа відновлення, вам доведеться скинути свою цифрову ідентичність, щоб продовжити користуватися застосунком."</string>
@@ -66,6 +66,10 @@
   <string name="screen_recovery_key_change_generate_key_description">"Не діліться цим ні з ким!"</string>
   <string name="screen_recovery_key_change_success">"Ключ відновлення змінено"</string>
   <string name="screen_recovery_key_change_title">"Змінити ключ відновлення?"</string>
+  <string name="screen_recovery_key_check_key_title">"Введіть ключ відновлення"</string>
+  <string name="screen_recovery_key_check_subtitle">"Введіть збережений ключ відновлення, щоб переконатися, що він правильний і активний."</string>
+  <string name="screen_recovery_key_check_success_title">"Ваш ключ відновлення активний"</string>
+  <string name="screen_recovery_key_check_title">"Перевірте свій ключ відновлення"</string>
   <string name="screen_recovery_key_confirm_description">"Впевніться, що ніхто не дивиться!"</string>
   <string name="screen_recovery_key_confirm_error_content">"Будь ласка, спробуйте ще раз, щоб підтвердити доступ до сховища ключів."</string>
   <string name="screen_recovery_key_confirm_error_title">"Неправильний ключ відновлення"</string>
@@ -86,7 +90,8 @@
   <string name="screen_recovery_key_setup_generate_key">"Згенеруйте ключ відновлення"</string>
   <string name="screen_recovery_key_setup_generate_key_description">"Не діліться цим ні з ким!"</string>
   <string name="screen_recovery_key_setup_success">"Налаштування відновлення виконано успішно"</string>
-  <string name="screen_recovery_key_setup_title">"Отримати ключ відновлення"</string>
+  <string name="screen_recovery_key_setup_title">"Створити ключ відновлення"</string>
+  <string name="screen_recovery_key_success_title">"Ваш новий ключ відновлення тепер активний"</string>
   <string name="screen_reset_encryption_confirmation_alert_action">"Так, скинути зараз"</string>
   <string name="screen_reset_encryption_confirmation_alert_subtitle">"Цей процес незворотний."</string>
   <string name="screen_reset_encryption_confirmation_alert_title">"Ви впевнені, що хочете скинути свою цифрову ідентичність?"</string>

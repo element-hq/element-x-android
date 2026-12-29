@@ -43,7 +43,6 @@ Bạn có chắc muốn tiếp tục không?"</string>
   <string name="screen_room_attachment_source_files">"Tệp đính kèm"</string>
   <string name="screen_room_attachment_source_gallery">"Thư viện ảnh và video"</string>
   <string name="screen_room_attachment_source_location">"Chia sẻ vị trí"</string>
-  <string name="screen_room_attachment_source_poll">"Bỏ phiếu"</string>
   <string name="screen_room_attachment_text_formatting">"Định dạng văn bản"</string>
   <string name="screen_room_encrypted_history_banner">"Lịch sử tin nhắn hiện không khả dụng."</string>
   <string name="screen_room_encrypted_history_banner_unverified">"Lịch sử tin nhắn không khả dụng trong phòng này. Vui lòng xác minh thiết bị này để xem lịch sử tin nhắn của bạn."</string>

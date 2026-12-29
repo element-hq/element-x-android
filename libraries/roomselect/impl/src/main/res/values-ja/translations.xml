@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="screen_room_select_error_cannot_load_rooms">"このアカウントに関連付けられているルーム一覧を読み込むことができません。"</string>
+  <string name="screen_room_select_search_placeholder">"チャットを検索…"</string>
+  <plurals name="screen_room_select_sent_toast">
+    <item quantity="other">"%1$dのチャットに送信"</item>
+  </plurals>
 </resources>

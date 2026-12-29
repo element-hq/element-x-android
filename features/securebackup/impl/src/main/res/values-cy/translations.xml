@@ -25,7 +25,6 @@
   <string name="screen_encryption_reset_bullet_3">"Bydd angen i chi wirio\'ch holl ddyfeisiau a chysylltiadau presennol eto"</string>
   <string name="screen_encryption_reset_footer">"Ailosodwch eich hunaniaeth dim ond os nad oes gennych fynediad i ddyfais arall sydd wedi\'i mewngofnodi a\'ch bod wedi colli\'ch allwedd adfer."</string>
   <string name="screen_encryption_reset_title">"Methu cadarnhau? Bydd angen i chi ailosod eich hunaniaeth."</string>
-  <string name="screen_key_backup_disable_confirmation_action_turn_off">"Diffodd"</string>
   <string name="screen_key_backup_disable_confirmation_description">"Byddwch yn colli eich negeseuon wedi\'u hamgryptio os ydych wedi\'ch allgofnodi o bob dyfais."</string>
   <string name="screen_key_backup_disable_confirmation_title">"Ydych chi\'n siŵr eich bod am ddiffodd copi wrth gefn?"</string>
   <string name="screen_key_backup_disable_description">"Bydd dileu storfa allweddi\'n tynnu eich hunaniaeth cryptograffig a\'ch allweddi neges o\'r gweinydd ac yn diffodd y nodweddion diogelwch canlynol:"</string>

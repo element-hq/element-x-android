@@ -8,6 +8,7 @@
 
 package io.element.android.features.rageshake.impl.bugreport
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.libraries.architecture.AsyncAction
 
@@ -16,8 +17,8 @@ open class BugReportStatePreviewParam : PreviewParameterProvider<BugReportState>
         get() = sequenceOf(
             aBugReportState(),
             aBugReportState(
+                description = "A long enough description",
                 formState = BugReportFormState.Default.copy(
-                    description = "A long enough description",
                     sendScreenshot = true,
                 ),
                 hasCrashLogs = true,
@@ -31,6 +32,8 @@ open class BugReportStatePreviewParam : PreviewParameterProvider<BugReportState>
 }
 
 private fun aBugReportState(
+    description: String = "",
+    ghIssueNumber: String = "",
     formState: BugReportFormState = BugReportFormState.Default,
     hasCrashLogs: Boolean = false,
     canIncludeLogs: Boolean = true,
@@ -39,6 +42,8 @@ private fun aBugReportState(
     sending: AsyncAction<Unit> = AsyncAction.Uninitialized,
     eventSink: (BugReportEvent) -> Unit = {},
 ) = BugReportState(
+    description = TextFieldState(description),
+    ghIssueNumber = TextFieldState(ghIssueNumber),
     formState = formState,
     hasCrashLogs = hasCrashLogs,
     canIncludeLogs = canIncludeLogs,

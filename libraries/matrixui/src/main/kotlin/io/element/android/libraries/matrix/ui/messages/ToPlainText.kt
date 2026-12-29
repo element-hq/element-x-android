@@ -10,6 +10,7 @@ package io.element.android.libraries.matrix.ui.messages
 
 import io.element.android.libraries.matrix.api.permalink.PermalinkParser
 import io.element.android.libraries.matrix.api.timeline.item.event.FormattedBody
+import io.element.android.libraries.matrix.api.timeline.item.event.GalleryMessageType
 import io.element.android.libraries.matrix.api.timeline.item.event.MessageFormat
 import io.element.android.libraries.matrix.api.timeline.item.event.MessageTypeWithAttachment
 import io.element.android.libraries.matrix.api.timeline.item.event.TextMessageType
@@ -24,6 +25,14 @@ import org.jsoup.select.NodeVisitor
  * If the message is not formatted or the format is not [MessageFormat.HTML], the [TextMessageType.body] is returned instead.
  */
 fun TextMessageType.toPlainText(
+    permalinkParser: PermalinkParser,
+) = formatted?.toPlainText(permalinkParser) ?: body
+
+/**
+ * Converts the HTML string in [GalleryMessageType.formatted] to a plain text representation by parsing it and removing all formatting.
+ * If the caption is not formatted or the format is not [MessageFormat.HTML], the [GalleryMessageType.body] is returned instead.
+ */
+fun GalleryMessageType.toPlainText(
     permalinkParser: PermalinkParser,
 ) = formatted?.toPlainText(permalinkParser) ?: body
 

@@ -3,7 +3,6 @@
   <string name="banner_set_up_recovery_submit">"აღდგენის დაყენება"</string>
   <string name="confirm_recovery_key_banner_message">"დაადასტურეთ თქვენი აღდგენის გასაღები რათა გქონდეთ წვდომა გასაღებების დამგროვებელთან და შეტყობინებების ისტორიასთან."</string>
   <string name="confirm_recovery_key_banner_title">"თქვენი გასაღების დამგროვებელი არაა სინქრონიზებული"</string>
-  <string name="screen_home_tab_chats">"ჩატები"</string>
   <string name="screen_invites_decline_chat_message">"დარწმუნებული ხართ, რომ გსურთ, უარი თქვათ მოწვევაზე %1$s-ში?"</string>
   <string name="screen_invites_decline_chat_title">"მოწვევაზე უარის თქმა"</string>
   <string name="screen_invites_decline_direct_chat_message">"დარწმუნებული ხართ, რომ გსურთ, უარი თქვათ ჩატზე %1$s-თან?"</string>
@@ -28,7 +27,5 @@
   <string name="screen_roomlist_filter_unreads">"წაუკითხავი"</string>
   <string name="screen_roomlist_filter_unreads_empty_state_title">"გილოცავთ!
 თქვენ არ გაქვთ წაუკითხავი შეტყობინებები!"</string>
-  <string name="screen_roomlist_main_space_title">"ჩატები"</string>
-  <string name="screen_roomlist_mark_as_read">"წაკითხულად მონიშვნა"</string>
   <string name="screen_roomlist_mark_as_unread">"წაუკითხავად მონიშვნა"</string>
 </resources>

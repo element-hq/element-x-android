@@ -15,5 +15,4 @@ class FakeFfiSqliteStoreBuilder : SqliteStoreBuilder(NoHandle) {
     override fun journalSizeLimit(limit: UInt?): SqliteStoreBuilder = this
     override fun passphrase(passphrase: String?): SqliteStoreBuilder = this
     override fun poolMaxSize(poolMaxSize: UInt?): SqliteStoreBuilder = this
-    override fun systemIsMemoryConstrained(): SqliteStoreBuilder = this
 }

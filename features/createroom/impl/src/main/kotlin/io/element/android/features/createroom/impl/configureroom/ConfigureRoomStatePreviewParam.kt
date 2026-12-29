@@ -8,6 +8,7 @@
 
 package io.element.android.features.createroom.impl.configureroom
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.matrix.api.core.RoomAlias
@@ -20,6 +21,7 @@ import io.element.android.libraries.permissions.api.PermissionsState
 import io.element.android.libraries.permissions.api.aPermissionsState
 import io.element.android.libraries.previewutils.room.aSpaceRoom
 import kotlinx.collections.immutable.toImmutableList
+import kotlin.jvm.optionals.getOrDefault
 
 open class ConfigureRoomStatePreviewParam : PreviewParameterProvider<ConfigureRoomState> {
     override val values: Sequence<ConfigureRoomState>
@@ -146,6 +148,9 @@ fun aConfigureRoomState(
     eventSink: (ConfigureRoomEvent) -> Unit = { },
 ) = ConfigureRoomState(
     config = config,
+    roomName = TextFieldState(config.roomName.orEmpty()),
+    topic = TextFieldState(config.topic.orEmpty()),
+    roomAddress = TextFieldState(config.visibilityState.roomAddress().getOrDefault("")),
     isSpace = isSpace,
     avatarActions = avatarActions.toImmutableList(),
     createRoomAction = createRoomAction,

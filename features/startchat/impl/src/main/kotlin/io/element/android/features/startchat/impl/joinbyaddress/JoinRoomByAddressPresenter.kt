@@ -8,6 +8,7 @@
 
 package io.element.android.features.startchat.impl.joinbyaddress
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -45,7 +46,8 @@ class JoinRoomByAddressPresenter(
 
     @Composable
     override fun present(): JoinRoomByAddressState {
-        var address by remember { mutableStateOf("") }
+        val addressTextFieldState = rememberTextFieldState()
+        val address = addressTextFieldState.text.toString().trim()
         var internalAddressState by remember { mutableStateOf<RoomAddressState>(RoomAddressState.Unknown) }
         var validateAddress: Boolean by remember { mutableStateOf(false) }
 
@@ -54,15 +56,19 @@ class JoinRoomByAddressPresenter(
                 JoinRoomByAddressEvent.Continue -> {
                     when (val currentState = internalAddressState) {
                         is RoomAddressState.RoomFound -> onRoomFound(currentState)
-                        else -> validateAddress = true
+                        RoomAddressState.Unknown,
+                        RoomAddressState.Invalid,
+                        RoomAddressState.Resolving,
+                        RoomAddressState.RoomNotFound -> validateAddress = true
                     }
                 }
                 JoinRoomByAddressEvent.Dismiss -> navigator.onDismissJoinRoomByAddress()
-                is JoinRoomByAddressEvent.UpdateAddress -> {
-                    validateAddress = false
-                    address = event.address.trim()
-                }
             }
+        }
+
+        LaunchedEffect(address) {
+            // Whenever the address changes, the user has to validate it again
+            validateAddress = false
         }
 
         RoomAddressStateEffect(
@@ -87,7 +93,7 @@ class JoinRoomByAddressPresenter(
         }
 
         return JoinRoomByAddressState(
-            address = address,
+            address = addressTextFieldState,
             addressState = addressState,
             eventSink = ::handleEvent,
         )

@@ -45,6 +45,13 @@
     <item quantity="many">"%1$d градусов"</item>
   </plurals>
   <string name="screen_image_edition_title">"Редактировать фото"</string>
+  <string name="screen_media_upload_preview_a11y_draw">"Нарисовать"</string>
+  <string name="screen_media_upload_preview_a11y_markup_blur">"Размытие"</string>
+  <string name="screen_media_upload_preview_a11y_markup_color">"Выбрать цвет"</string>
+  <string name="screen_media_upload_preview_a11y_markup_open">"Нарисовать на изображении"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_regular">"Обычная ручка"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thick">"Толстая ручка"</string>
+  <string name="screen_media_upload_preview_a11y_markup_pen_thin">"Тонкая ручка"</string>
   <string name="screen_media_upload_preview_caption_warning">"Подпись может быть не видна пользователям старых приложений."</string>
   <string name="screen_media_upload_preview_change_video_quality_prompt">"Нажмите, чтобы изменить качество загружаемого видео."</string>
   <string name="screen_media_upload_preview_error_could_not_be_uploaded">"Файл не может быть загружен."</string>
@@ -95,6 +102,11 @@
   <string name="screen_room_maximum_messages_selected">"Выбрано максимальное количество сообщений"</string>
   <string name="screen_room_mentions_at_room_subtitle">"Уведомить всю комнату"</string>
   <string name="screen_room_mentions_at_room_title">"Все"</string>
+  <plurals name="screen_room_messages_forwarded">
+    <item quantity="one">"%1$d сообщение переслано"</item>
+    <item quantity="few">"%1$d сообщения пересланы"</item>
+    <item quantity="many">"%1$d сообщений пересланы"</item>
+  </plurals>
   <string name="screen_room_permalink_same_room_android">"Эта комната уже просматривается!"</string>
   <string name="screen_room_pinned_banner_indicator">"%1$s из %2$s"</string>
   <string name="screen_room_pinned_banner_indicator_description">"%1$s Закреплённые сообщения"</string>
@@ -162,6 +174,10 @@
   <string name="screen_timeline_item_menu_send_failure_changed_identity">"Сообщение не отправлено, так как подтвержденная цифровая идентичность %1$s была сброшена."</string>
   <string name="screen_timeline_item_menu_send_failure_unsigned_device">"Сообщение не отправлено, потому что %1$s не подтвердил(а) все свои устройства."</string>
   <string name="screen_timeline_item_menu_send_failure_you_unsigned_device">"Сообщение не отправлено, поскольку вы не подтвердили одно или несколько своих устройств."</string>
+  <string name="screen_timeline_sample_answer">"Это потому, что я съел одно 🍪"</string>
+  <string name="screen_timeline_sample_question">"Я испекла дюжину печенья, но здесь их всего 11ть 👀"</string>
+  <string name="screen_timeline_sample_recipient">"Юлия"</string>
+  <string name="screen_timeline_sample_sender">"Стас"</string>
   <string name="timeline_decryption_failure_historical_event_no_key_backup">"На этом устройстве недоступна история сообщений"</string>
   <string name="timeline_decryption_failure_historical_event_unverified_device">"Вам необходимо подтвердить это устройство чтобы получить доступ к истории сообщений"</string>
   <string name="timeline_decryption_failure_historical_event_user_not_joined">"Вы не имеете доступа к этому сообщению"</string>

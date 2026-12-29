@@ -24,7 +24,7 @@
   <string name="notification_live_location_started_body">"已開始分享他們的即時位置"</string>
   <string name="notification_mentioned_you_body">"提及您：%1$s"</string>
   <string name="notification_reaction_body">"回應 %1$s"</string>
-  <string name="notification_room_action_mark_as_read">"標為已讀"</string>
+  <string name="notification_room_action_mark_as_read">"標記為已讀"</string>
   <string name="notification_room_action_quick_reply">"快速回覆"</string>
   <string name="notification_room_invite_body">"邀請您加入聊天室"</string>
   <string name="notification_room_invite_body_with_sender">"%1$s 邀請您加入聊天室"</string>

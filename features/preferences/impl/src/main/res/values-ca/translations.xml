@@ -28,6 +28,7 @@
   <string name="screen_edit_profile_error_title">"No s\'ha pogut actualitzar el perfil"</string>
   <string name="screen_edit_profile_title">"Edita perfil"</string>
   <string name="screen_edit_profile_updating_details">"Actualitzant perfil…"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Invitacions"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Configuració addicional"</string>
   <string name="screen_notification_settings_calls_label">"Trucades d\'àudio i vídeo"</string>
   <string name="screen_notification_settings_configuration_mismatch">"Configuració no coincident"</string>

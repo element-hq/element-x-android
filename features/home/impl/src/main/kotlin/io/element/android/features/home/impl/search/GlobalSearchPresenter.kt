@@ -348,6 +348,8 @@ class GlobalSearchPresenter(
         roomInfo: RoomInfo,
         formattedTimestamp: String,
     ): MessageSearchListItem.Media? {
+        // The branch uses a guard, and only MessageContent with an attachment is relevant among the many EventContent subtypes
+        @Suppress("ElseCaseInsteadOfExhaustiveWhen")
         val messageType = when (val content = result.content) {
             is MessageContent if content.type is MessageTypeWithAttachment -> content.type as MessageTypeWithAttachment
             else -> return null

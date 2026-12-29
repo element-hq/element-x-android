@@ -70,6 +70,5 @@
   <string name="screen_room_notification_settings_mode_all_messages">"Pob neges"</string>
   <string name="screen_room_notification_settings_mode_mentions_and_keywords">"Dim ond Crybwylliadau ac Allweddeiriau"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"Yn yr ystafell hon, rhowch wybod i mi am"</string>
-  <string name="screen_roomlist_mark_as_read">"Marcio fel wedi\'i ddarllen"</string>
   <string name="screen_roomlist_mark_as_unread">"Marcio fel heb ei ddarllen"</string>
 </resources>

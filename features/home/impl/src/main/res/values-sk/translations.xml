@@ -14,7 +14,6 @@
   <string name="confirm_recovery_key_banner_title">"Vaše úložisko kľúčov nie je synchronizované"</string>
   <string name="full_screen_intent_banner_message_android">"Aby ste už nikdy nezmeškali dôležitý hovor, zmeňte svoje nastavenia a povoľte upozornenia na celú obrazovku, keď je váš telefón uzamknutý."</string>
   <string name="full_screen_intent_banner_title_android">"Vylepšite svoj zážitok z hovoru"</string>
-  <string name="screen_home_tab_chats">"Všetky konverzácie"</string>
   <string name="screen_home_tab_spaces">"Priestory"</string>
   <string name="screen_invites_decline_chat_message">"Naozaj chcete odmietnuť pozvánku na pripojenie do %1$s?"</string>
   <string name="screen_invites_decline_chat_title">"Odmietnuť pozvanie"</string>
@@ -44,8 +43,6 @@ Zatiaľ môžete zrušiť výber filtrov, aby ste videli ostatné konverzácie"<
   <string name="screen_roomlist_filter_unreads_empty_state_title">"Gratulujeme!
 Nemáte žiadne neprečítané správy!"</string>
   <string name="screen_roomlist_knock_event_sent_description">"Žiadosť o pripojenie bola odoslaná"</string>
-  <string name="screen_roomlist_main_space_title">"Všetky konverzácie"</string>
-  <string name="screen_roomlist_mark_as_read">"Označiť ako prečítané"</string>
   <string name="screen_roomlist_mark_as_unread">"Označiť ako neprečítané"</string>
   <string name="screen_roomlist_tombstoned_room_description">"Táto miestnosť bola aktualizovaná"</string>
   <string name="screen_roomlist_your_spaces">"Vaše priestory"</string>

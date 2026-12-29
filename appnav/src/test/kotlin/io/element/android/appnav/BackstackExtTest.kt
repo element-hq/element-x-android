@@ -45,6 +45,35 @@ class BackstackExtTest {
         assertThat(backStack.activeTarget()).isEqualTo("B")
     }
 
+    @Test
+    fun `safeRoot with a new element replaces the root`() {
+        val backStack = BackStack(initialElement = "A", savedStateMap = null)
+        backStack.push("B")
+        backStack.safeRoot("C")
+        assertThat(backStack.navTargets()).containsExactly("C")
+        assertThat(backStack.activeTarget()).isEqualTo("C")
+    }
+
+    @Test
+    fun `safeRoot with an element already in the backstack does nothing`() {
+        val backStack = BackStack(initialElement = "A", savedStateMap = null)
+        backStack.push("B")
+        backStack.safeRoot("A")
+        assertThat(backStack.navTargets()).containsExactly("A", "B").inOrder()
+        assertThat(backStack.activeTarget()).isEqualTo("B")
+    }
+
+    @Test
+    fun `safeRoot with an element being destroyed replaces the root`() {
+        val backStack = BackStack(initialElement = "A", savedStateMap = null)
+        backStack.safeRoot("B")
+        // The transition of "A" is not finished, so it is still in the backstack, as DESTROYED
+        assertThat(backStack.elements.value.map { it.key.navTarget }).contains("A")
+        backStack.safeRoot("A")
+        assertThat(backStack.navTargets()).containsExactly("A")
+        assertThat(backStack.activeTarget()).isEqualTo("A")
+    }
+
     private fun BackStack<String>.navTargets() = elements.value
         .filter { it.targetState != BackStack.State.DESTROYED }
         .map { it.key.navTarget }

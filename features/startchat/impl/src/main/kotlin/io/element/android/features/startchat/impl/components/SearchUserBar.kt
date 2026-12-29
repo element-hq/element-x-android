@@ -103,7 +103,7 @@ fun SearchUserBar(
                         SearchMultipleUsersResultItem(
                             modifier = Modifier.fillMaxWidth(),
                             searchResult = searchResult,
-                            isUserSelected = selectedUsers.contains(searchResult.matrixUser),
+                            isUserSelected = selectedUsers.any { it.userId == searchResult.matrixUser.userId },
                             onCheckedChange = { checked ->
                                 if (checked) {
                                     onUserSelect(searchResult.matrixUser)

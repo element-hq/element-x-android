@@ -25,6 +25,7 @@
   <string name="screen_labs_enable_threads">"Включване на отговори в нишка"</string>
   <string name="screen_labs_header_title">"Искате ли да експериментирате?"</string>
   <string name="screen_labs_title">"Експерименти"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Покани"</string>
   <string name="screen_notification_settings_activity_section_title">"Дейност"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Допълнителни настройки"</string>
   <string name="screen_notification_settings_calls_label">"Аудио и видео разговори"</string>

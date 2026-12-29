@@ -8,6 +8,7 @@
 
 package io.element.android.features.messages.impl.report
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -50,15 +51,14 @@ class ReportMessagePresenter(
     @Composable
     override fun present(): ReportMessageState {
         val coroutineScope = rememberCoroutineScope()
-        var reason by rememberSaveable { mutableStateOf("") }
+        val reason = rememberTextFieldState()
         var blockUser by rememberSaveable { mutableStateOf(false) }
         val result: MutableState<AsyncAction<Unit>> = remember { mutableStateOf(AsyncAction.Uninitialized) }
 
         fun handleEvent(event: ReportMessageEvent) {
             when (event) {
-                is ReportMessageEvent.UpdateReason -> reason = event.reason
                 ReportMessageEvent.ToggleBlockUser -> blockUser = !blockUser
-                ReportMessageEvent.Report -> coroutineScope.report(inputs.eventId, inputs.senderId, reason, blockUser, result)
+                ReportMessageEvent.Report -> coroutineScope.report(inputs.eventId, inputs.senderId, reason.text.toString(), blockUser, result)
                 ReportMessageEvent.ClearError -> result.value = AsyncAction.Uninitialized
             }
         }

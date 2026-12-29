@@ -11,11 +11,14 @@ package io.element.android.features.login.impl.accesscontrol
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.enterprise.test.FakeEnterpriseService
 import io.element.android.features.login.impl.changeserver.AccountProviderAccessException
+import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.matrix.api.accountprovider.AccountProvider
 import io.element.android.libraries.matrix.test.AN_ACCOUNT_PROVIDER
 import io.element.android.libraries.matrix.test.AN_ACCOUNT_PROVIDER_2
 import io.element.android.libraries.matrix.test.AN_ACCOUNT_PROVIDER_URL
 import io.element.android.libraries.matrix.test.accountprovider.anAccountProviderManaged
+import io.element.android.tests.testutils.lambda.lambdaRecorder
+import io.element.android.tests.testutils.lambda.value
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -31,9 +34,8 @@ class DefaultAccountProviderAccessControlTest {
     )
 
     @Test
-    fun `foss build should not allow using account provider that enforce enterprise build`() {
+    fun `should not allow using account provider that enforce enterprise build`() {
         val accessControl = createDefaultAccountProviderAccessControl(
-            isEnterpriseBuild = false,
             isAllowedToConnectToAccountProvider = true,
             enterpriseService = FakeEnterpriseService(isElementProEnforcedResult = { true }),
         )
@@ -41,9 +43,8 @@ class DefaultAccountProviderAccessControlTest {
     }
 
     @Test
-    fun `foss build should not allow using account provider that enforce enterprise build taking precedence over authorization`() {
+    fun `should not allow using account provider that enforce enterprise build taking precedence over authorization`() {
         val accessControl = createDefaultAccountProviderAccessControl(
-            isEnterpriseBuild = false,
             // false here.
             isAllowedToConnectToAccountProvider = false,
             enterpriseService = FakeEnterpriseService(isElementProEnforcedResult = { true }),
@@ -52,9 +53,8 @@ class DefaultAccountProviderAccessControlTest {
     }
 
     @Test
-    fun `foss build should allow using account provider that does not enforce enterprise build`() = runTest {
+    fun `should allow using account provider that does not enforce enterprise build`() = runTest {
         val accessControl = createDefaultAccountProviderAccessControl(
-            isEnterpriseBuild = false,
             isAllowedToConnectToAccountProvider = true,
             enterpriseService = FakeEnterpriseService(
                 isAllowedToConnectToAccountProviderResult = { true },
@@ -65,27 +65,24 @@ class DefaultAccountProviderAccessControlTest {
     }
 
     @Test
-    fun `foss build should allow using account provider twith missing key in wellknown`() = runTest {
+    fun `should allow using account provider twith missing key in wellknown`() = runTest {
         val accessControl = createDefaultAccountProviderAccessControl(
-            isEnterpriseBuild = false,
             isAllowedToConnectToAccountProvider = true,
         )
         accessControl.expectAllowed()
     }
 
     @Test
-    fun `foss build should allow using account provider with missing wellknown`() = runTest {
+    fun `should allow using account provider with missing wellknown`() = runTest {
         val accessControl = createDefaultAccountProviderAccessControl(
-            isEnterpriseBuild = false,
             isAllowedToConnectToAccountProvider = true,
         )
         accessControl.expectAllowed()
     }
 
     @Test
-    fun `foss build should not allow using account provider that do not enforce enterprise build but is not allowed`() {
+    fun `should not allow using account provider that do not enforce enterprise build but is not allowed`() {
         val accessControl = createDefaultAccountProviderAccessControl(
-            isEnterpriseBuild = false,
             isAllowedToConnectToAccountProvider = false,
             allowedAccountProviders = listOf(anAccountProviderManaged(serverName = AN_ACCOUNT_PROVIDER_2)),
             enterpriseService = FakeEnterpriseService(
@@ -98,63 +95,30 @@ class DefaultAccountProviderAccessControlTest {
     }
 
     @Test
-    fun `enterprise build should allow using account provider that enforce enterprise build`() = runTest {
+    fun `assertElementProIsNotRequired - should throw if the account provider enforces Element Pro`() = runTest {
+        val isElementProEnforcedResult = lambdaRecorder<String, Boolean> { true }
         val accessControl = createDefaultAccountProviderAccessControl(
-            isEnterpriseBuild = true,
-            isAllowedToConnectToAccountProvider = true,
-            enterpriseService = FakeEnterpriseService(
-                isAllowedToConnectToAccountProviderResult = { true },
-                isElementProEnforcedResult = { true },
-            ),
+            enterpriseService = FakeEnterpriseService(isElementProEnforcedResult = isElementProEnforcedResult),
         )
-        accessControl.expectAllowed()
+        val exception = runCatchingExceptions {
+            accessControl.assertElementProIsNotRequired(anAccountProviderUnderTest())
+        }.exceptionOrNull() as AccountProviderAccessException.NeedElementProException
+        assertThat(exception.unauthorisedAccountProviderTitle).isEqualTo(AN_ACCOUNT_PROVIDER)
+        assertThat(exception.applicationId).isEqualTo("io.element.enterprise")
+        isElementProEnforcedResult.assertions().isCalledOnce().with(value(AN_ACCOUNT_PROVIDER))
     }
 
     @Test
-    fun `enterprise build should allow using account provider that do not enforce enterprise build`() = runTest {
+    fun `assertElementProIsNotRequired - should not check the account provider allow list`() = runTest {
         val accessControl = createDefaultAccountProviderAccessControl(
-            isEnterpriseBuild = true,
-            isAllowedToConnectToAccountProvider = true,
-            enterpriseService = FakeEnterpriseService(
-                isAllowedToConnectToAccountProviderResult = { true },
-                isElementProEnforcedResult = { false },
-            ),
+            // isAllowedToConnectToAccountProviderResult is not provided, so the test would fail if it was invoked
+            enterpriseService = FakeEnterpriseService(isElementProEnforcedResult = { false }),
         )
-        accessControl.expectAllowed()
-    }
-
-    @Test
-    fun `enterprise build should not allow using account provider that enforce enterprise build but is not allowed`() = runTest {
-        val accessControl = createDefaultAccountProviderAccessControl(
-            isEnterpriseBuild = true,
-            isAllowedToConnectToAccountProvider = false,
-            allowedAccountProviders = listOf(anAccountProviderManaged(serverName = AN_ACCOUNT_PROVIDER_2)),
-            enterpriseService = FakeEnterpriseService(
-                isAllowedToConnectToAccountProviderResult = { false },
-                isElementProEnforcedResult = { true },
-                accountProviderAllowListResult = { listOf(anAccountProviderManaged(serverName = AN_ACCOUNT_PROVIDER_2)) },
-            ),
-        )
-        accessControl.expectUnauthorizedAccountProviderException()
-    }
-
-    @Test
-    fun `enterprise build should not allow using account provider that do not enforce enterprise build but is not allowed`() = runTest {
-        val accessControl = createDefaultAccountProviderAccessControl(
-            isEnterpriseBuild = true,
-            isAllowedToConnectToAccountProvider = false,
-            allowedAccountProviders = listOf(anAccountProviderManaged(serverName = AN_ACCOUNT_PROVIDER_2)),
-            enterpriseService = FakeEnterpriseService(
-                isAllowedToConnectToAccountProviderResult = { false },
-                isElementProEnforcedResult = { false },
-                accountProviderAllowListResult = { listOf(anAccountProviderManaged(serverName = AN_ACCOUNT_PROVIDER_2)) },
-            ),
-        )
-        accessControl.expectUnauthorizedAccountProviderException()
+        // If no exception is thrown, the test passes
+        accessControl.assertElementProIsNotRequired(anAccountProviderUnderTest())
     }
 
     private fun createDefaultAccountProviderAccessControl(
-        isEnterpriseBuild: Boolean = false,
         isAllowedToConnectToAccountProvider: Boolean = false,
         allowedAccountProviders: List<AccountProvider> = emptyList(),
         enterpriseService: FakeEnterpriseService = FakeEnterpriseService(
@@ -163,7 +127,6 @@ class DefaultAccountProviderAccessControlTest {
             isElementProEnforcedResult = { false },
         )
     ) = DefaultAccountProviderAccessControl(
-        isEnterpriseBuild = { isEnterpriseBuild },
         enterpriseService = enterpriseService,
     )
 

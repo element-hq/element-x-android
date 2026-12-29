@@ -9,7 +9,6 @@
 package io.element.android.features.securebackup.impl.enter
 
 sealed interface SecureBackupEnterRecoveryKeyEvent {
-    data class OnRecoveryKeyChange(val recoveryKey: String) : SecureBackupEnterRecoveryKeyEvent
     data class ChangeRecoveryKeyFieldContentsVisibility(val visible: Boolean) : SecureBackupEnterRecoveryKeyEvent
     data object Submit : SecureBackupEnterRecoveryKeyEvent
     data object ClearDialog : SecureBackupEnterRecoveryKeyEvent

@@ -3,5 +3,5 @@
   <string name="screen_room_details_edit_room_title">"Chat bearbeiten"</string>
   <string name="screen_room_details_edition_error">"Es ist ein unbekannter Fehler aufgetreten und die Informationen konnten nicht geändert werden."</string>
   <string name="screen_room_details_edition_error_title">"Chat kann nicht aktualisiert werden"</string>
-  <string name="screen_room_details_updating_room">"Chat wird aktualisiert…"</string>
+  <string name="screen_room_details_updating_room">"Details werden aktualisiert …"</string>
 </resources>

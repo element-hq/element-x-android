@@ -25,6 +25,7 @@
   <string name="screen_room_details_leave_conversation_title">"Tinggalkan percakapan"</string>
   <string name="screen_room_details_leave_room_title">"Tinggalkan ruangan"</string>
   <string name="screen_room_details_media_gallery_title">"Media dan berkas"</string>
+  <string name="screen_room_details_message_retention_title">"Penyimpanan pesan"</string>
   <string name="screen_room_details_notification_mode_custom">"Khusus"</string>
   <string name="screen_room_details_notification_mode_default">"Bawaan"</string>
   <string name="screen_room_details_notification_title">"Notifikasi"</string>
@@ -79,6 +80,6 @@
   <string name="screen_room_notification_settings_mode_mentions_and_keywords">"Disebut dan balasan saja"</string>
   <string name="screen_room_notification_settings_mode_mute">"Bisukan"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"Di ruangan ini, beri tahu saya tentang"</string>
-  <string name="screen_roomlist_mark_as_read">"Tandai sebagai dibaca"</string>
+  <string name="screen_roomlist_mark_as_read">"Tandai sudah dibaca"</string>
   <string name="screen_roomlist_mark_as_unread">"Tandai sebagai belum dibaca"</string>
 </resources>

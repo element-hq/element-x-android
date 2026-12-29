@@ -47,7 +47,7 @@
   <string name="screen_encryption_reset_bullet_3">"لازم است دوباره همهٔ آشنایان و افزاره‌های موجودتان را تأیید کنید"</string>
   <string name="screen_encryption_reset_footer">"فقط در صورتی که به دستگاه تأیید شده دیگری دسترسی ندارید و کلید بازیابی خود را ندارید، هویت دیجیتال خود را بازنشانی کنید."</string>
   <string name="screen_encryption_reset_title">"نمی‌توانید تأیید کنید؟ باید هویت دیجیتال خود را مجدداً تنظیم کنید."</string>
-  <string name="screen_key_backup_disable_confirmation_action_turn_off">"حذف"</string>
+  <string name="screen_key_backup_disable_confirmation_action_turn_off">"پاک‌کردن"</string>
   <string name="screen_key_backup_disable_confirmation_description">"اگر از تمام دستگاه‌هایتان خارج شوید، تاریخچه چت رمزگذاری‌شده خود را از دست خواهید داد و باید هویت دیجیتال خود را مجدداً تنظیم کنید."</string>
   <string name="screen_key_backup_disable_confirmation_title">"آیا مطمئن هستید که می‌خواهید کلید ذخیره‌سازی را حذف کنید؟"</string>
   <string name="screen_key_backup_disable_description">"حذف محل ذخیره‌سازی کلید، کلیدهای هویت دیجیتال و پیام شما را از سرور حذف کرده و ویژگی‌های امنیتی زیر را غیرفعال می‌کند:"</string>

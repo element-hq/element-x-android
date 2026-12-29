@@ -7,7 +7,6 @@
   <string name="confirm_recovery_key_banner_title">"آپ کا کلید کا ذخیرہ غیر ہم وقت ساز ہے۔"</string>
   <string name="full_screen_intent_banner_message_android">"اس بات کو یقینی بنانے کے لیے کہ آپ کبھی بھی اہم مکالمہ سے محروم نہ ہوں، براہ کرم اپنی ترتیبات تبدیل کریں تاکہ آپ کا ہاتف مقفل ہونے پر مکمل پردۂ نمائش اطلاعات کی اجازت دی جا سکے۔"</string>
   <string name="full_screen_intent_banner_title_android">"اپنے مکالمتی تجربے کو احسن کریں"</string>
-  <string name="screen_home_tab_chats">"گفتگوئیں"</string>
   <string name="screen_invites_decline_chat_message">"کیا آپکو یقین ہے کہ آپ %1$s میں شامل ہونے کی درخواست مسترد کرنا چاہتے ہیں؟"</string>
   <string name="screen_invites_decline_chat_title">"دعوت مسترد کریں"</string>
   <string name="screen_invites_decline_direct_chat_message">"کیا آپکو یقین ہے کہ آپ %1$s کیساتھ نجی گفتگو مسترد کرنا چاہتے ہیں؟"</string>
@@ -33,7 +32,5 @@
   <string name="screen_roomlist_filter_unreads">"غیر مقروءہ"</string>
   <string name="screen_roomlist_filter_unreads_empty_state_title">"مبارک ہو!
 آپ کے پاس کوئی غیر مقروءہ پیغامات نہیں!"</string>
-  <string name="screen_roomlist_main_space_title">"گفتگوئیں"</string>
-  <string name="screen_roomlist_mark_as_read">"بطور مقروءہ نشانزد کریں"</string>
   <string name="screen_roomlist_mark_as_unread">"بطور غیر مقروءہ نشانزد کریں"</string>
 </resources>

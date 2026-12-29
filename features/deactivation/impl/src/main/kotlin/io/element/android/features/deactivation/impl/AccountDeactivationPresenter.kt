@@ -8,6 +8,7 @@
 
 package io.element.android.features.deactivation.impl
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -32,18 +33,15 @@ class AccountDeactivationPresenter(
             mutableStateOf(AsyncAction.Uninitialized)
         }
 
-        val formState = remember { mutableStateOf(DeactivateFormState.Default) }
+        // Note: not using rememberTextFieldState() to avoid saving the password in the saved instance state
+        val password = remember { TextFieldState() }
+        val formState = remember { mutableStateOf(DeactivateFormState(eraseData = false, password = password)) }
 
         fun handleEvent(event: AccountDeactivationEvent) {
             when (event) {
                 is AccountDeactivationEvent.SetEraseData -> {
                     updateFormState(formState) {
                         copy(eraseData = event.eraseData)
-                    }
-                }
-                is AccountDeactivationEvent.SetPassword -> {
-                    updateFormState(formState) {
-                        copy(password = event.password)
                     }
                 }
                 is AccountDeactivationEvent.DeactivateAccount ->
@@ -78,7 +76,7 @@ class AccountDeactivationPresenter(
     ) = launch {
         suspend {
             matrixClient.deactivateAccount(
-                password = formState.password,
+                password = formState.password.text.toString(),
                 eraseData = formState.eraseData,
             ).getOrThrow()
         }.runCatchingUpdatingState(action)

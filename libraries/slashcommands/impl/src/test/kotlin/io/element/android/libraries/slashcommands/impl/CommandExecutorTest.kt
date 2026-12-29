@@ -117,7 +117,7 @@ class CommandExecutorTest {
         val sut = createCommandExecutor()
         val res = sut.proceedSendMessage(SlashCommand.SendWithPrefix(MessagePrefix.Shrug, "wow"), timeline)
         assertThat(res.isSuccess).isTrue()
-        assertThat(capturedBody).isEqualTo("¯\\\\_(ツ)\\_/¯ wow")
+        assertThat(capturedBody).isEqualTo("""¯\\_(ツ)\_/¯ wow""")
     }
 
     @Test

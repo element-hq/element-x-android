@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.matrix.ui.media.AvatarAction
 import io.element.android.libraries.testtags.TestTags
@@ -87,16 +88,15 @@ class RoomDetailsEditViewTest : RobolectricTest() {
     }
 
     @Test
-    fun `when name is changed, the expected Event is emitted`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<RoomDetailsEditEvent>()
-        setRoomDetailsEditView(
-            aRoomDetailsEditState(
-                eventSink = eventsRecorder,
-                roomRawName = "Marketing",
-            ),
+    fun `when name is changed, the state is updated`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<RoomDetailsEditEvent>(expectEvents = false)
+        val state = aRoomDetailsEditState(
+            eventSink = eventsRecorder,
+            roomRawName = "Marketing",
         )
+        setRoomDetailsEditView(state)
         onNodeWithText("Marketing").performTextInput("A")
-        eventsRecorder.assertSingle(RoomDetailsEditEvent.UpdateRoomName("AMarketing"))
+        assertThat(state.roomRawName.text.toString()).isEqualTo("MarketingA")
     }
 
     @Test
@@ -113,16 +113,15 @@ class RoomDetailsEditViewTest : RobolectricTest() {
     }
 
     @Test
-    fun `when topic is changed, the expected Event is emitted`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<RoomDetailsEditEvent>()
-        setRoomDetailsEditView(
-            aRoomDetailsEditState(
-                eventSink = eventsRecorder,
-                roomTopic = "My Topic",
-            ),
+    fun `when topic is changed, the state is updated`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<RoomDetailsEditEvent>(expectEvents = false)
+        val state = aRoomDetailsEditState(
+            eventSink = eventsRecorder,
+            roomTopic = "My Topic",
         )
+        setRoomDetailsEditView(state)
         onNodeWithText("My Topic").performTextInput("A")
-        eventsRecorder.assertSingle(RoomDetailsEditEvent.UpdateRoomTopic("AMy Topic"))
+        assertThat(state.roomTopic.text.toString()).isEqualTo("My TopicA")
     }
 
     @Test

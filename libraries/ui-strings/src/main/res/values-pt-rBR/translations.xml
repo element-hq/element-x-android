@@ -261,6 +261,7 @@ Motivo:​ %1$s."</string>
   <string name="common_please_wait">"Por favor, aguarde…"</string>
   <string name="common_poll_end_confirmation">"Tem certeza de que deseja encerrar esta enquete?"</string>
   <string name="common_poll_summary">"Enquete: %1$s"</string>
+  <string name="common_poll_summary_prefix">"Enquete"</string>
   <string name="common_poll_total_votes">"Total de votos: %1$s"</string>
   <string name="common_poll_undisclosed_text">"Os resultados serão exibidos após o término da enquete"</string>
   <plurals name="common_poll_votes_count">

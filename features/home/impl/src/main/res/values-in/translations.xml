@@ -42,6 +42,8 @@ Untuk sementara, Anda dapat membatalkan pilihan saringan untuk melihat percakapa
   <string name="screen_roomlist_filter_low_priority_empty_state_title">"Anda belum memiliki chat prioritas rendah."</string>
   <string name="screen_roomlist_filter_mention">"Sebut"</string>
   <string name="screen_roomlist_filter_mention_empty_state_title">"Anda tidak memiliki mentions yang belum dibaca"</string>
+  <string name="screen_roomlist_filter_mentions">"Disebut"</string>
+  <string name="screen_roomlist_filter_mentions_empty_state_title">"Tidak memiliki pesan yang belum dibaca dengan menyebut anda"</string>
   <string name="screen_roomlist_filter_mixed_empty_state_subtitle">"Anda dapat membatalkan pilihan saringan untuk melihat percakapan Anda yang lain"</string>
   <string name="screen_roomlist_filter_mixed_empty_state_title">"Anda tidak memiliki percakapan untuk pemilihan ini"</string>
   <string name="screen_roomlist_filter_people">"Orang"</string>
@@ -53,7 +55,7 @@ Untuk sementara, Anda dapat membatalkan pilihan saringan untuk melihat percakapa
 Anda tidak memiliki pesan yang belum dibaca!"</string>
   <string name="screen_roomlist_knock_event_sent_description">"Permintaan untuk bergabung dikirim"</string>
   <string name="screen_roomlist_main_space_title">"Obrolan"</string>
-  <string name="screen_roomlist_mark_as_read">"Tandai sebagai dibaca"</string>
+  <string name="screen_roomlist_mark_as_read">"Tandai sudah dibaca"</string>
   <string name="screen_roomlist_mark_as_unread">"Tandai sebagai belum dibaca"</string>
   <string name="screen_roomlist_tombstoned_room_description">"Ruangan ini telah ditingkatkan"</string>
   <string name="screen_roomlist_your_spaces">"Ruang Anda"</string>

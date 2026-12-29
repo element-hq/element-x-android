@@ -24,7 +24,7 @@ import kotlinx.coroutines.async
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
 class DefaultEmojibaseProvider(
-    @ApplicationContext private val context: Context,
+    @ApplicationContext context: Context,
     dispatchers: CoroutineDispatchers,
     @AppCoroutineScope appScope: CoroutineScope,
 ) : EmojibaseProvider {

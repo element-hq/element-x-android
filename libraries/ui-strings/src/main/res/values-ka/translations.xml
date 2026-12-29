@@ -162,6 +162,7 @@
   <string name="common_permission">"ნებართვა"</string>
   <string name="common_poll_end_confirmation">"დარწმუნებული ხართ, რომ გსურთ ამ გამოკითხვის დასრულება?"</string>
   <string name="common_poll_summary">"გამოკითხვა: %1$s"</string>
+  <string name="common_poll_summary_prefix">"გამოკითხვა"</string>
   <string name="common_poll_total_votes">"სულ ხმები: %1$s"</string>
   <string name="common_poll_undisclosed_text">"შედეგები გამოკითხვის დასრულების შემდეგ გამოჩნდება"</string>
   <plurals name="common_poll_votes_count">

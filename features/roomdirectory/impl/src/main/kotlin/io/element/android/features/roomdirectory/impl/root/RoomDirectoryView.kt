@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -105,7 +107,6 @@ private fun RoomDirectoryContent(
     Column(modifier = modifier) {
         SearchTextField(
             query = state.query,
-            onQueryChange = { state.eventSink(RoomDirectoryEvent.Search(it)) },
             placeholder = stringResource(id = CommonStrings.action_search),
             modifier = Modifier.fillMaxWidth(),
         )
@@ -178,8 +179,7 @@ private fun LoadMoreIndicator(modifier: Modifier = Modifier) {
 
 @Composable
 private fun SearchTextField(
-    query: String,
-    onQueryChange: (String) -> Unit,
+    query: TextFieldState,
     placeholder: String,
     modifier: Modifier = Modifier,
     colors: TextFieldColors = TextFieldDefaults.colors(
@@ -197,21 +197,18 @@ private fun SearchTextField(
     FilledTextField(
         modifier = modifier.testTag(TestTags.searchTextField.value),
         textStyle = ElementTheme.typography.fontBodyLgRegular,
-        singleLine = true,
-        value = query,
-        onValueChange = onQueryChange,
-        keyboardActions = KeyboardActions(
-            onSearch = {
-                focusManager.clearFocus()
-            }
-        ),
+        lineLimits = TextFieldLineLimits.SingleLine,
+        state = query,
+        keyboardActions = {
+            focusManager.clearFocus()
+        },
         colors = colors,
         placeholder = { Text(placeholder) },
         trailingIcon = {
-            if (query.isNotEmpty()) {
+            if (query.text.isNotEmpty()) {
                 IconButton(
                     onClick = {
-                        onQueryChange("")
+                        query.clearText()
                     }
                 ) {
                     Icon(

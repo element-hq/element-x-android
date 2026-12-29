@@ -52,6 +52,8 @@
   <string name="screen_labs_enable_gallery_description">"Trimiteți mai multe imagini sau videoclipuri simultan. Funcționează stabil pe dispozitivele mobile, dar nu este încă acceptat pe web."</string>
   <string name="screen_labs_enable_knocking">"Solicitați să vă alăturați"</string>
   <string name="screen_labs_enable_knocking_description">"Utilizatorii pot solicita accesul la o cameră care nu este deschisă tuturor. Funcționează stabil pe dispozitive mobile; versiunea web există, dar este încă în stadiu experimental."</string>
+  <string name="screen_labs_enable_native_calls">"Activați Element Call nativ"</string>
+  <string name="screen_labs_enable_native_calls_description_android">"Obțineți cele mai recente funcții de apelare și o interfață actualizată, dezvoltată special pentru Android."</string>
   <string name="screen_labs_enable_threads">"Activați răspunsurile în fir"</string>
   <string name="screen_labs_enable_threads_description">"Aplicația va reporni pentru a aplica această modificare."</string>
   <string name="screen_labs_header_description">"Încercați cele mai noi idei în curs de dezvoltare. Aceste funcții nu sunt finalizate; pot fi instabile și pot suferi modificări."</string>
@@ -108,10 +110,13 @@
   <string name="screen_notification_settings_system_notifications_turned_off">"Notificările de sistem sunt dezactivate"</string>
   <string name="screen_notification_settings_title">"Notificări"</string>
   <string name="screen_settings_add_account">"Adăugați un cont"</string>
+  <string name="screen_settings_message_text_size_adjust_size">"Ajustați dimensiunea"</string>
+  <string name="screen_settings_message_text_size_default_description">"Dimensiunea implicită a textului este %1$d."</string>
+  <string name="screen_settings_message_text_size_title">"Dimensiunea textului mesajelor"</string>
   <string name="screen_settings_user_status_away">"Plecat(ă)"</string>
   <string name="screen_settings_user_status_be_right_back">"Revin imediat"</string>
   <string name="screen_settings_user_status_custom">"Personalizat…"</string>
-  <string name="screen_settings_user_status_custom_hint">"Status personalizat…"</string>
+  <string name="screen_settings_user_status_custom_hint">"Status (obligatoriu)"</string>
   <string name="screen_settings_user_status_focus_time">"Timp de concentrare"</string>
   <string name="screen_settings_user_status_in_a_meeting">"Într-o ședință"</string>
   <string name="screen_settings_user_status_on_the_road">"Pe drum"</string>

@@ -9,18 +9,20 @@
 package io.element.android.features.lockscreen.impl.unlock
 
 import androidx.biometric.BiometricPrompt
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.features.lockscreen.impl.biometric.BiometricAuthenticator
 import io.element.android.features.lockscreen.impl.biometric.BiometricUnlockError
 import io.element.android.features.lockscreen.impl.pin.model.PinEntry
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.architecture.AsyncData
+import io.element.android.libraries.architecture.map
 
 open class PinUnlockStatePreviewParam : PreviewParameterProvider<PinUnlockState> {
     override val values: Sequence<PinUnlockState>
         get() = sequenceOf(
             aPinUnlockState(),
-            aPinUnlockState(pinEntry = AsyncData.Success(PinEntry.createEmpty(4).fillWith("12"))),
+            aPinUnlockState(pinEntry = "12"),
             aPinUnlockState(showWrongPinTitle = true),
             aPinUnlockState(showSignOutPrompt = true),
             aPinUnlockState(showBiometricUnlock = false),
@@ -31,7 +33,7 @@ open class PinUnlockStatePreviewParam : PreviewParameterProvider<PinUnlockState>
                     BiometricUnlockError(BiometricPrompt.ERROR_LOCKOUT, "Biometric auth disabled")
                 )
             ),
-            aPinUnlockState(showSignOutPrompt = true, pinEntry = AsyncData.Failure(Exception("An error occurred"))),
+            aPinUnlockState(showSignOutPrompt = true, pinSize = AsyncData.Failure(Exception("An error occurred"))),
             // User enter wrong pin once, and then correct PIN. In this case, the error (with counter reset to 3) should not be displayed.
             aPinUnlockState(
                 remainingAttempts = AsyncData.Success(2),
@@ -52,7 +54,8 @@ open class PinUnlockStateCompactPreviewParam : PreviewParameterProvider<PinUnloc
 
 fun aPinUnlockState(
     canNavigateBack: Boolean = false,
-    pinEntry: AsyncData<PinEntry> = AsyncData.Success(PinEntry.createEmpty(4)),
+    pinEntry: String = "",
+    pinSize: AsyncData<Int> = AsyncData.Success(4),
     remainingAttempts: AsyncData<Int> = AsyncData.Success(3),
     showWrongPinTitle: Boolean = false,
     showSignOutPrompt: Boolean = false,
@@ -62,7 +65,8 @@ fun aPinUnlockState(
     signOutAction: AsyncAction<Unit> = AsyncAction.Uninitialized,
 ) = PinUnlockState(
     canNavigateBack = canNavigateBack,
-    pinEntry = pinEntry,
+    pinTextFieldState = TextFieldState(pinEntry),
+    pinEntry = pinSize.map { PinEntry.createEmpty(it).fillWith(pinEntry) },
     showWrongPinTitle = showWrongPinTitle,
     remainingAttempts = remainingAttempts,
     showSignOutPrompt = showSignOutPrompt,

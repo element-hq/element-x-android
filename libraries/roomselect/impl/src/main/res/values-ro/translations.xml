@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
   <string name="screen_room_select_error_cannot_load_rooms">"Lista de camere asociată acestui cont nu poate fi încărcată."</string>
+  <string name="screen_room_select_search_placeholder">"Căutați conversații…"</string>
+  <plurals name="screen_room_select_sent_toast">
+    <item quantity="one">"Trimis către chatul %1$d"</item>
+    <item quantity="few">"Trimis către chat-urile %1$d"</item>
+    <item quantity="other">"Trimis către chat-urile %1$d"</item>
+  </plurals>
 </resources>

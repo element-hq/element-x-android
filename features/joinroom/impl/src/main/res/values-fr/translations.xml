@@ -27,7 +27,7 @@
   <string name="screen_join_room_loading_alert_title">"Impossible d’afficher l’aperçu de ce salon"</string>
   <string name="screen_join_room_space_not_supported_description">"Les Espaces ne sont pas encore pris en charge par %1$s. Vous pouvez voir les Espaces sur le Web."</string>
   <string name="screen_join_room_space_not_supported_title">"Les Espaces ne sont pas encore pris en charge"</string>
-  <string name="screen_join_room_subtitle_knock">"Cliquez ci-dessous et un administrateur sera prévenu. Une fois votre demande approuvée, pour pourrez rejoindre la discussion."</string>
+  <string name="screen_join_room_subtitle_knock">"Cliquez ci-dessous et un administrateur sera prévenu. Une fois votre demande approuvée, vous pourrez rejoindre la discussion."</string>
   <string name="screen_join_room_subtitle_no_preview">"Vous devez être un membre du salon pour pouvoir lire l’historique des messages."</string>
   <string name="screen_join_room_title_knock">"Vous souhaitez rejoindre ce salon ?"</string>
   <string name="screen_join_room_title_no_preview">"La prévisualisation n’est pas disponible"</string>

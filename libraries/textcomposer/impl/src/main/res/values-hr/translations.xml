@@ -28,7 +28,6 @@
   <string name="rich_text_editor_quote">"Uključi/isključi citat"</string>
   <string name="rich_text_editor_remove_link">"Ukloni poveznicu"</string>
   <string name="rich_text_editor_unindent">"Poništi uvlaku"</string>
-  <string name="rich_text_editor_url_placeholder">"Poveznica"</string>
   <string name="screen_media_upload_preview_caption_warning">"Opisi možda neće biti vidljivi osobama koji se služe starijim aplikacijama."</string>
   <string name="screen_room_voice_message_tooltip">"Držite za snimanje"</string>
 </resources>

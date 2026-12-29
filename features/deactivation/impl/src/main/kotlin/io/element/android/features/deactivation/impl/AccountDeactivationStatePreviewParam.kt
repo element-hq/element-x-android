@@ -8,6 +8,7 @@
 
 package io.element.android.features.deactivation.impl
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.libraries.architecture.AsyncAction
 
@@ -39,7 +40,7 @@ internal fun aDeactivateFormState(
     password: String = "",
 ) = DeactivateFormState(
     eraseData = eraseData,
-    password = password,
+    password = TextFieldState(password),
 )
 
 internal fun anAccountDeactivationState(

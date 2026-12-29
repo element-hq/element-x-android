@@ -123,7 +123,7 @@
   <string name="action_not_now">"Teraz nie"</string>
   <string name="action_ok">"OK"</string>
   <string name="action_open_context_menu">"Otvoriť kontextovú ponuku"</string>
-  <string name="action_open_settings">"Otvoriť nastavenia"</string>
+  <string name="action_open_settings">"Nastavenia"</string>
   <string name="action_open_with">"Otvoriť pomocou"</string>
   <string name="action_pin">"Pripnúť"</string>
   <string name="action_quick_reply">"Rýchla odpoveď"</string>
@@ -278,6 +278,7 @@ Dôvod: %1$s."</string>
   <string name="common_please_wait">"Prosím, počkajte…"</string>
   <string name="common_poll_end_confirmation">"Ste si istí, že chcete ukončiť túto anketu?"</string>
   <string name="common_poll_summary">"Anketa: %1$s"</string>
+  <string name="common_poll_summary_prefix">"Anketa"</string>
   <string name="common_poll_total_votes">"Celkový počet hlasov: %1$s"</string>
   <string name="common_poll_undisclosed_text">"Výsledky sa zobrazia po ukončení ankety"</string>
   <plurals name="common_poll_votes_count">

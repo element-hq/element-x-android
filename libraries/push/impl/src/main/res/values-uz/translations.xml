@@ -21,7 +21,6 @@
   <string name="notification_invite_body_with_sender">"%1$s sizni suhbatga taklif qildi"</string>
   <string name="notification_mentioned_you_body">"%1$s sizni eslatib oʻtdi"</string>
   <string name="notification_reaction_body">"%1$sbilan munosabat bildiring"</string>
-  <string name="notification_room_action_mark_as_read">"Oʻqilgan deb belgilash"</string>
   <string name="notification_room_action_quick_reply">"Tez javob"</string>
   <string name="notification_room_invite_body">"Sizni xonaga kirishga taklif qildi"</string>
   <string name="notification_room_invite_body_with_sender">"%1$s sizni xonaga kirishga taklif qildi"</string>

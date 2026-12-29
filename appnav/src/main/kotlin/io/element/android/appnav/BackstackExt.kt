@@ -20,10 +20,12 @@ import kotlinx.parcelize.RawValue
 
 /**
  * Don't process NewRoot if the nav target already exists in the stack.
+ * Elements being destroyed are ignored: they stay in the stack until the end of their transition, and they must not prevent
+ * the nav target from being displayed again, for instance when the user quickly switches back to the previous account.
  */
 fun <T : Any> BackStack<T>.safeRoot(element: T) {
     val containsRoot = elements.value.any {
-        it.key.navTarget == element
+        it.key.navTarget == element && it.targetState != BackStack.State.DESTROYED
     }
     if (containsRoot) return
     accept(NewRoot(element))

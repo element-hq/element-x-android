@@ -9,6 +9,7 @@
 package io.element.android.libraries.push.impl.troubleshoot
 
 import dev.zacsweers.metro.ContributesIntoSet
+import io.element.android.libraries.core.log.logger.LoggerTag
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.push.impl.R
@@ -19,6 +20,9 @@ import io.element.android.libraries.troubleshoot.api.test.NotificationTroublesho
 import io.element.android.services.toolbox.api.strings.StringProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import timber.log.Timber
+
+private val loggerTag = LoggerTag("IgnoredUsersTest", LoggerTag.PushLoggerTag)
 
 @ContributesIntoSet(SessionScope::class)
 class IgnoredUsersTest(
@@ -36,6 +40,7 @@ class IgnoredUsersTest(
     override suspend fun run(coroutineScope: CoroutineScope) {
         delegate.start()
         val ignorerUsers = matrixClient.ignoredUsersFlow.value
+        Timber.tag(loggerTag.value).i("Number of blocked users: ${ignorerUsers.size}")
         if (ignorerUsers.isEmpty()) {
             delegate.updateState(
                 description = stringProvider.getString(R.string.troubleshoot_notifications_test_blocked_users_result_none),

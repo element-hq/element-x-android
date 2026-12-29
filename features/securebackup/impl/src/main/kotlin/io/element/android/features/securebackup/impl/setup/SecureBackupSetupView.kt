@@ -137,7 +137,7 @@ private fun Content(
         modifier = Modifier.padding(top = 52.dp),
         state = state.recoveryKeyViewState,
         onClick = clickLambda,
-        onChange = null,
+        recoveryKey = null,
         onSubmit = null,
         toggleRecoveryKeyVisibility = {},
     )

@@ -19,6 +19,5 @@
   <string name="rich_text_editor_quote">"Превключване на цитат"</string>
   <string name="rich_text_editor_remove_link">"Премахване на връзката"</string>
   <string name="rich_text_editor_unindent">"Отстъп навън"</string>
-  <string name="rich_text_editor_url_placeholder">"Връзка"</string>
   <string name="screen_room_voice_message_tooltip">"Задръжте, за записване"</string>
 </resources>

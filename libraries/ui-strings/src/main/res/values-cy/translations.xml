@@ -30,7 +30,7 @@
   <string name="a11y_paused_voice_message">"Neges llais, hyd: %1$s, safle presennol: %2$s"</string>
   <string name="a11y_pin_field">"Maes PIN"</string>
   <string name="a11y_play">"Chwarae"</string>
-  <string name="a11y_poll">"Pôl"</string>
+  <string name="a11y_poll">"Pleidlais"</string>
   <string name="a11y_poll_end">"Mae\'r bleidlais wedi gorffen"</string>
   <string name="a11y_react_with">"Ymateb gyda %1$s"</string>
   <string name="a11y_react_with_other_emojis">"Ymateb gydag emojis eraill"</string>
@@ -263,6 +263,7 @@ Rheswm: %1$s."</string>
   <string name="common_please_wait">"Arhoswch…"</string>
   <string name="common_poll_end_confirmation">"Ydych chi\'n siŵr eich bod am ddod â\'r pôl hwn i ben?"</string>
   <string name="common_poll_summary">"Pleidlais: %1$s"</string>
+  <string name="common_poll_summary_prefix">"Pleidlais"</string>
   <string name="common_poll_total_votes">"Cyfanswm y pleidleisiau: %1$s"</string>
   <string name="common_poll_undisclosed_text">"Bydd y canlyniadau\'n dangos ar ôl i\'r bleidlais ddod i ben"</string>
   <plurals name="common_poll_votes_count">

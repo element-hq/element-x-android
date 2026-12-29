@@ -8,6 +8,8 @@
 
 package io.element.android.features.login.impl.screens.confirmaccountprovider
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -74,12 +76,23 @@ class ConfirmAccountProviderPresenter(
 
         // Editable input, seeded from the current (history-defaulted) account provider until the user edits it.
         // Displayed without the scheme, so the field shows e.g. "matrix.org" rather than "https://matrix.org".
-        var userInput by rememberSaveable { mutableStateOf<String?>(null) }
-        val accountProviderInput = userInput ?: accountProvider.friendlyServerName()
+        val defaultAccountProviderInput = accountProvider.friendlyServerName()
+        val accountProviderInput = rememberTextFieldState(defaultAccountProviderInput)
+        var lastDefaultAccountProviderInput by rememberSaveable { mutableStateOf(defaultAccountProviderInput) }
+        LaunchedEffect(defaultAccountProviderInput) {
+            if (defaultAccountProviderInput != lastDefaultAccountProviderInput) {
+                // Follow the current account provider, unless the user has edited the field.
+                if (accountProviderInput.text.toString() == lastDefaultAccountProviderInput) {
+                    accountProviderInput.setTextAndPlaceCursorAtEnd(defaultAccountProviderInput)
+                }
+                lastDefaultAccountProviderInput = defaultAccountProviderInput
+            }
+        }
+        val accountProviderInputText = accountProviderInput.text.toString()
 
         // Offer the first candidate that the current input is a (case-insensitive) prefix of.
-        val accountProviderSuggestion = remember(accountProviderInput, autocompleteCandidates) {
-            val input = accountProviderInput.trim()
+        val accountProviderSuggestion = remember(accountProviderInputText, autocompleteCandidates) {
+            val input = accountProviderInputText.trim()
             input.takeIf { it.isNotEmpty() }
                 ?.let { prefix ->
                     autocompleteCandidates.firstOrNull { it.length > prefix.length && it.startsWith(prefix, ignoreCase = true) }
@@ -115,16 +128,15 @@ class ConfirmAccountProviderPresenter(
 
         fun handleEvent(event: ConfirmAccountProviderEvent) {
             when (event) {
-                is ConfirmAccountProviderEvent.UserInputChanged -> {
-                    userInput = event.accountProvider
-                }
                 // Validate (and persist) the chosen account provider before proceeding. This also enforces the
                 // account-provider access control, which the login submit does not run on its own.
                 is ConfirmAccountProviderEvent.Continue -> {
                     // Apply the accepted account provider (any accepted completion) back into the field so it
                     // renders the full server rather than the typed prefix, and survives the OAuth round-trip.
                     val accountProvider = event.accountProvider.trim()
-                    userInput = accountProvider
+                    if (accountProviderInput.text.toString() != accountProvider) {
+                        accountProviderInput.setTextAndPlaceCursorAtEnd(accountProvider)
+                    }
                     // If the user entered a full Matrix user ID (e.g. "@alice:example.org"), sign in to its
                     // homeserver and pass the ID as a login hint so the authentication server can pre-fill it.
                     // Otherwise treat the input as the account provider host. Only the homeserver is ever

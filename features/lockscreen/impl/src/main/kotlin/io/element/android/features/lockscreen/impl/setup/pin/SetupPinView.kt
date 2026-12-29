@@ -101,11 +101,9 @@ private fun SetupPinContent(
         focusRequester.requestFocus()
     }
     PinEntryTextField(
-        pinEntry = state.activePinEntry,
+        state = state.activePinTextFieldState,
+        pinSize = state.activePinEntry.size,
         isSecured = true,
-        onValueChange = { entry ->
-            state.eventSink(SetupPinEvent.OnPinEntryChanged(entry, state.isConfirmationStep))
-        },
         modifier = Modifier
             .focusRequester(focusRequester)
             .padding(top = 36.dp)

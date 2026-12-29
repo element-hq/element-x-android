@@ -14,7 +14,6 @@
   <string name="confirm_recovery_key_banner_title">"Seu armazenamento de chaves está fora de sincronia"</string>
   <string name="full_screen_intent_banner_message_android">"Para garantir que você nunca perca uma chamada importante, por favor altere as suas configurações para permitir notificações em tela cheia enquanto o seu celular estiver bloqueado."</string>
   <string name="full_screen_intent_banner_title_android">"Melhore a sua experiência de chamadas"</string>
-  <string name="screen_home_tab_chats">"Conversas"</string>
   <string name="screen_home_tab_spaces">"Espaços"</string>
   <string name="screen_invites_decline_chat_message">"Tem certeza de que deseja recusar o convite para entrar em %1$s?"</string>
   <string name="screen_invites_decline_chat_title">"Recusar convite"</string>
@@ -44,8 +43,6 @@ Por enquanto, você pode desmarcar os filtros para ver suas outras conversas"</s
   <string name="screen_roomlist_filter_unreads_empty_state_title">"Parabéns!
 Você não tem nenhuma mensagem não lida!"</string>
   <string name="screen_roomlist_knock_event_sent_description">"Pedido de entrada enviado"</string>
-  <string name="screen_roomlist_main_space_title">"Conversas"</string>
-  <string name="screen_roomlist_mark_as_read">"Marcar como lida"</string>
   <string name="screen_roomlist_mark_as_unread">"Marcar como não lida"</string>
   <string name="screen_roomlist_tombstoned_room_description">"Esta sala foi atualizada"</string>
   <string name="screen_roomlist_your_spaces">"Seus espaços"</string>

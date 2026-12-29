@@ -8,6 +8,7 @@
 
 package io.element.android.features.login.impl.screens.loginpassword
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.features.login.impl.accountprovider.anAccountProviderManaged
 import io.element.android.libraries.architecture.AsyncData
@@ -27,20 +28,14 @@ open class LoginPasswordStatePreviewParam : PreviewParameterProvider<LoginPasswo
 
 fun aLoginPasswordState(
     accountProvider: AccountProvider = anAccountProviderManaged(),
-    formState: LoginFormState = LoginFormState.Default,
+    login: String = "",
+    password: String = "",
     loginAction: AsyncData<SessionId> = AsyncData.Uninitialized,
     eventSink: (LoginPasswordEvent) -> Unit = {},
 ) = LoginPasswordState(
     accountProvider = accountProvider,
-    formState = formState,
+    login = TextFieldState(login),
+    password = TextFieldState(password),
     loginAction = loginAction,
     eventSink = eventSink,
-)
-
-fun aLoginFormState(
-    login: String = "",
-    password: String = "",
-) = LoginFormState(
-    login = login,
-    password = password,
 )

@@ -167,7 +167,7 @@
   <string name="action_not_now">"Most nem"</string>
   <string name="action_ok">"Rendben"</string>
   <string name="action_open_context_menu">"Helyi menü megnyitása"</string>
-  <string name="action_open_settings">"Beállítások megnyitása"</string>
+  <string name="action_open_settings">"Beállítások"</string>
   <string name="action_open_with">"Megnyitás a következővel"</string>
   <string name="action_pin">"Kitűzés"</string>
   <string name="action_quick_reply">"Gyors válasz"</string>

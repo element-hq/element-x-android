@@ -8,6 +8,7 @@
 
 package io.element.android.features.roomdetailsedit.impl
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.matrix.api.core.RoomId
@@ -48,9 +49,9 @@ fun aRoomDetailsEditState(
     eventSink: (RoomDetailsEditEvent) -> Unit = {},
 ) = RoomDetailsEditState(
     roomId = roomId,
-    roomRawName = roomRawName,
+    roomRawName = TextFieldState(roomRawName),
     canChangeName = canChangeName,
-    roomTopic = roomTopic,
+    roomTopic = TextFieldState(roomTopic),
     canChangeTopic = canChangeTopic,
     roomAvatarUrl = roomAvatarUrl,
     canChangeAvatar = canChangeAvatar,

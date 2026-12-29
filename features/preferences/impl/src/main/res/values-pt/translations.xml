@@ -44,6 +44,7 @@
   <string name="screen_labs_header_description">"Experimenta as nossas mais recentes ideias ainda em desenvolvimento. Estas funcionalidades não estão finalizadas e por isso podem ser instáveis ou acabarem alteradas."</string>
   <string name="screen_labs_header_title">"E que tal umas experiências?"</string>
   <string name="screen_labs_title">"Experiências"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Convites"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Configurações adicionais"</string>
   <string name="screen_notification_settings_calls_label">"Chamadas de áudio e vídeo"</string>
   <string name="screen_notification_settings_configuration_mismatch">"Incompatibilidade de configuração"</string>

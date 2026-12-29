@@ -12,7 +12,6 @@
   <string name="confirm_recovery_key_banner_title">"Dyw eich allwedd storfa heb ei gydweddu"</string>
   <string name="full_screen_intent_banner_message_android">"Er mwyn sicrhau fyddwch chi ddim yn colli galwad bwysig, newidiwch eich gosodiadau i ganiatáu hysbysiadau sgrin lawn pan fydd eich ffôn wedi\'i gloi."</string>
   <string name="full_screen_intent_banner_title_android">"Gwella profiad eich galwadau"</string>
-  <string name="screen_home_tab_chats">"Sgyrsiau"</string>
   <string name="screen_home_tab_spaces">"Gofodau"</string>
   <string name="screen_invites_decline_chat_message">"Ydych chi\'n siŵr eich bod am wrthod y gwahoddiad i ymuno â %1$s?"</string>
   <string name="screen_invites_decline_chat_title">"Gwrthod y gwahoddiad"</string>
@@ -42,8 +41,6 @@ Am y tro, gallwch ddad-ddewis hidlwyr er mwyn gweld eich sgyrsiau eraill"</strin
   <string name="screen_roomlist_filter_unreads_empty_state_title">"Llongyfarchiadau!
 Does gennych chi ddim negeseuon heb eu darllen!"</string>
   <string name="screen_roomlist_knock_event_sent_description">"Anfonwyd y cais i ymuno"</string>
-  <string name="screen_roomlist_main_space_title">"Sgyrsiau"</string>
-  <string name="screen_roomlist_mark_as_read">"Marcio fel wedi\'i ddarllen"</string>
   <string name="screen_roomlist_mark_as_unread">"Marcio fel heb ei ddarllen"</string>
   <string name="screen_roomlist_tombstoned_room_description">"Mae\'r ystafell hon wedi\'i huwchraddio"</string>
 </resources>

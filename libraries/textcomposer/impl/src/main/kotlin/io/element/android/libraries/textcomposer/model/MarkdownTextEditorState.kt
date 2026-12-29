@@ -24,7 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.element.android.libraries.matrix.api.core.RoomIdOrAlias
 import io.element.android.libraries.matrix.api.core.toRoomIdOrAlias
-import io.element.android.libraries.matrix.api.permalink.PermalinkBuilder
+import io.element.android.libraries.matrix.api.permalink.MentionLinkBuilder
 import io.element.android.libraries.matrix.api.room.IntentionalMention
 import io.element.android.libraries.textcomposer.components.markdown.StableCharSequence
 import io.element.android.libraries.textcomposer.mentions.MentionSpanProvider
@@ -138,7 +138,7 @@ class MarkdownTextEditorState(
         }
     }
 
-    fun getMessageMarkdown(permalinkBuilder: PermalinkBuilder): String {
+    fun getMessageMarkdown(mentionLinkBuilder: MentionLinkBuilder): String {
         val charSequence = text.value()
         return if (charSequence is Spanned) {
             val mentions = charSequence.getMentionSpans()
@@ -150,7 +150,7 @@ class MarkdownTextEditorState(
                         val end = charSequence.getSpanEnd(mention)
                         when (mention.type) {
                             is MentionType.User -> {
-                                permalinkBuilder.permalinkForUser(mention.type.userId).getOrNull()?.let { link ->
+                                mentionLinkBuilder.forUser(mention.type.userId).getOrNull()?.let { link ->
                                     replace(start, end, "[${mention.type.userId}]($link)")
                                 }
                             }
@@ -160,7 +160,7 @@ class MarkdownTextEditorState(
                             is MentionType.Room -> {
                                 val roomIdOrAlias = mention.type.roomIdOrAlias
                                 if (roomIdOrAlias is RoomIdOrAlias.Alias) {
-                                    permalinkBuilder.permalinkForRoomAlias(roomIdOrAlias.roomAlias).getOrNull()?.let { link ->
+                                    mentionLinkBuilder.forRoomAlias(roomIdOrAlias.roomAlias).getOrNull()?.let { link ->
                                         replace(start, end, "[${roomIdOrAlias.roomAlias}]($link)")
                                     }
                                 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import com.google.common.truth.Truth.assertThat
 import io.element.android.features.invite.impl.R
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.ui.strings.CommonStrings
@@ -110,17 +111,16 @@ class DeclineAndBlockViewTest : RobolectricTest() {
     }
 
     @Test
-    fun `typing text in the reason field emits the expected Event`() = runAndroidComposeUiTest {
-        val eventsRecorder = EventsRecorder<DeclineAndBlockEvent>()
-        setDeclineAndBlockView(
-            aDeclineAndBlockState(
-                reportRoom = true,
-                reportReason = "",
-                eventSink = eventsRecorder,
-            ),
+    fun `typing text in the reason field updates the reason`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<DeclineAndBlockEvent>(expectEvents = false)
+        val state = aDeclineAndBlockState(
+            reportRoom = true,
+            reportReason = "",
+            eventSink = eventsRecorder,
         )
+        setDeclineAndBlockView(state)
         onNodeWithText("").performTextInput("Spam!")
-        eventsRecorder.assertSingle(DeclineAndBlockEvent.UpdateReportReason("Spam!"))
+        assertThat(state.reportReason.text.toString()).isEqualTo("Spam!")
     }
 }
 

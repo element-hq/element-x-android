@@ -8,6 +8,7 @@
 
 package io.element.android.features.joinroom.impl
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
 import im.vector.app.features.analytics.plan.JoinedRoom
 import io.element.android.features.invite.api.InviteData
@@ -682,9 +683,7 @@ class JoinRoomPresenterTest {
         presenter.test {
             skipItems(1)
             awaitItem().also { state ->
-                state.eventSink(JoinRoomEvent.UpdateKnockMessage(knockMessage))
-            }
-            awaitItem().also { state ->
+                state.knockMessage.setTextAndPlaceCursorAtEnd(knockMessage)
                 state.eventSink(JoinRoomEvent.KnockRoom)
             }
 
@@ -706,6 +705,35 @@ class JoinRoomPresenterTest {
         assert(knockRoomFailure)
             .isCalledOnce()
             .with(value(A_ROOM_ID.toRoomIdOrAlias()), value(knockMessage), any())
+    }
+
+    @Test
+    fun `present - knock room message is limited`() = runTest {
+        val knockRoomSuccess = lambdaRecorder { _: RoomIdOrAlias, _: String, _: List<String> ->
+            Result.success(Unit)
+        }
+        val matrixClient = FakeMatrixClient(
+            getNotJoinedRoomResult = { _, _ -> Result.failure(AN_EXCEPTION) },
+            spaceService = FakeSpaceService(
+                spaceRoomListResult = { FakeSpaceRoomList() },
+            ),
+        )
+        val presenter = createJoinRoomPresenter(
+            matrixClient = matrixClient,
+            knockRoom = FakeKnockRoom(knockRoomSuccess),
+        )
+        presenter.test {
+            skipItems(1)
+            awaitItem().also { state ->
+                state.knockMessage.setTextAndPlaceCursorAtEnd("a".repeat(MAX_KNOCK_MESSAGE_LENGTH + 1))
+                state.eventSink(JoinRoomEvent.KnockRoom)
+            }
+            assertThat(awaitItem().knockAction).isEqualTo(AsyncAction.Loading)
+            assertThat(awaitItem().knockAction).isEqualTo(AsyncAction.Success(Unit))
+        }
+        assert(knockRoomSuccess)
+            .isCalledOnce()
+            .with(value(A_ROOM_ID.toRoomIdOrAlias()), value("a".repeat(MAX_KNOCK_MESSAGE_LENGTH)), any())
     }
 
     @Test
@@ -845,6 +873,75 @@ class JoinRoomPresenterTest {
                         joinAuthorisationStatus = JoinAuthorisationStatus.CanJoin,
                         joinRule = JoinRule.Public,
                         details = aLoadedDetailsRoom(isDm = false),
+                    )
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `present - when room is not known RoomPreview of a DM is loaded`() = runTest {
+        val client = FakeMatrixClient(
+            getNotJoinedRoomResult = { _, _ ->
+                Result.success(
+                    aRoomPreview(
+                        info = aRoomPreviewInfo(
+                            numberOfJoinedMembers = 1,
+                            numberOfActiveMembers = 2,
+                            isDirect = true,
+                        ),
+                        roomMembershipDetails = {
+                            Result.success(aRoomMembershipDetails())
+                        },
+                    )
+                )
+            },
+            spaceService = FakeSpaceService(
+                spaceRoomListResult = { FakeSpaceRoomList() },
+            ),
+        )
+        val presenter = createJoinRoomPresenter(
+            matrixClient = client
+        )
+        presenter.test {
+            skipItems(1)
+            awaitItem().also { state ->
+                assertThat((state.contentState as ContentState.Loaded).details).isEqualTo(aLoadedDetailsRoom(isDm = true))
+            }
+        }
+    }
+
+    @Test
+    fun `present - when space is not known RoomPreview is loaded with heroes`() = runTest {
+        val spaceHero = aMatrixUser()
+        val client = FakeMatrixClient(
+            getNotJoinedRoomResult = { _, _ ->
+                Result.success(
+                    aRoomPreview(
+                        info = aRoomPreviewInfo(
+                            isSpace = true,
+                            heroes = listOf(spaceHero),
+                        ),
+                        roomMembershipDetails = {
+                            Result.success(aRoomMembershipDetails())
+                        },
+                    )
+                )
+            },
+            spaceService = FakeSpaceService(
+                spaceRoomListResult = { FakeSpaceRoomList() },
+            ),
+        )
+        val presenter = createJoinRoomPresenter(
+            matrixClient = client
+        )
+        presenter.test {
+            skipItems(1)
+            awaitItem().also { state ->
+                assertThat((state.contentState as ContentState.Loaded).details).isEqualTo(
+                    LoadedDetails.Space(
+                        childrenCount = 0,
+                        heroes = persistentListOf(spaceHero),
                     )
                 )
             }

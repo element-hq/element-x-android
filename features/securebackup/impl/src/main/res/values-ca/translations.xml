@@ -25,7 +25,6 @@
   <string name="screen_encryption_reset_bullet_3">"Hauràs de tornar a verificar tots els teus dispositius i contactes existents."</string>
   <string name="screen_encryption_reset_footer">"Només restableix la teva identitat si no tens accés a cap altre dispositiu on tinguis la sessió iniciada i has perdut la clau de recuperació."</string>
   <string name="screen_encryption_reset_title">"Si no pots confirmar la teva identitat, hauràs de restablir-la."</string>
-  <string name="screen_key_backup_disable_confirmation_action_turn_off">"Suprimeix"</string>
   <string name="screen_key_backup_disable_confirmation_description">"Perdràs l\'historial de xat xifrat i hauràs de restablir la teva identitat digital si elimines tots els dispositius."</string>
   <string name="screen_key_backup_disable_confirmation_title">"Segur que vols suprimir l\'emmagatzematge de les claus?"</string>
   <string name="screen_key_backup_disable_description">"Si suprimeixes l\'emmagatzematge de claus s\'eliminarà la teva identitat digital i les claus de missatges del servidor i es desactivaran les funcions de seguretat següents:"</string>

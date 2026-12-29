@@ -18,6 +18,7 @@ import io.element.android.libraries.troubleshoot.api.test.NotificationTroublesho
 import io.element.android.services.analytics.test.FakeAnalyticsService
 import io.element.android.tests.testutils.lambda.lambdaError
 import io.element.android.tests.testutils.test
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -179,7 +180,7 @@ private fun createTroubleshootTestSuite(
     )
 }
 
-internal fun createTroubleshootNotificationsPresenter(
+internal fun TestScope.createTroubleshootNotificationsPresenter(
     navigator: NotificationTroubleshootNavigator = object : NotificationTroubleshootNavigator {
         override fun navigateToBlockedUsers() = lambdaError()
     },
@@ -187,6 +188,7 @@ internal fun createTroubleshootNotificationsPresenter(
 ): TroubleshootNotificationsPresenter {
     return TroubleshootNotificationsPresenter(
         navigator = navigator,
+        coroutineScope = backgroundScope,
         troubleshootTestSuite = troubleshootTestSuite,
     )
 }

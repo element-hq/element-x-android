@@ -11,6 +11,7 @@ package io.element.android.features.roomdetails.impl.members.details
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.lifecycleScope
 import com.bumble.appyx.core.lifecycle.subscribe
 import com.bumble.appyx.core.modality.BuildContext
 import com.bumble.appyx.core.node.Node
@@ -27,8 +28,9 @@ import io.element.android.libraries.di.RoomScope
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.notification.CallIntent
-import io.element.android.libraries.matrix.api.permalink.PermalinkBuilder
+import io.element.android.libraries.matrix.api.permalink.ShareableLinkBuilder
 import io.element.android.services.analytics.api.AnalyticsService
+import kotlinx.coroutines.launch
 
 @ContributesNode(RoomScope::class)
 @AssistedInject
@@ -36,7 +38,7 @@ class RoomMemberDetailsNode(
     @Assisted buildContext: BuildContext,
     @Assisted plugins: List<Plugin>,
     private val analyticsService: AnalyticsService,
-    private val permalinkBuilder: PermalinkBuilder,
+    private val shareableLinkBuilder: ShareableLinkBuilder,
     presenterFactory: RoomMemberDetailsPresenter.Factory,
 ) : Node(buildContext, plugins = plugins) {
     data class RoomMemberDetailsInput(
@@ -61,7 +63,9 @@ class RoomMemberDetailsNode(
         val context = LocalContext.current
 
         fun onShareUser() {
-            userProfileNodeHelper.onShareUser(context, permalinkBuilder)
+            lifecycleScope.launch {
+                userProfileNodeHelper.onShareUser(context, shareableLinkBuilder)
+            }
         }
 
         fun navigateToRoom(roomId: RoomId) {

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -104,11 +105,12 @@ fun RoomDetailsEditView(
                 .verticalScroll(rememberScrollState())
         ) {
             Spacer(modifier = Modifier.height(24.dp))
-            val avatarPickerState = remember(state.roomAvatarUrl, state.roomRawName) {
+            val roomRawName = state.roomRawName.text.toString()
+            val avatarPickerState = remember(state.roomAvatarUrl, roomRawName) {
                 val size = if (state.isSpace) AvatarSize.EditSpaceDetails else AvatarSize.EditRoomDetails
                 val type = if (state.isSpace) AvatarType.Space() else AvatarType.Room()
                 AvatarPickerState.Selected(
-                    avatarData = AvatarData(id = state.roomId.value, name = state.roomRawName, size = size, url = state.roomAvatarUrl),
+                    avatarData = AvatarData(id = state.roomId.value, name = roomRawName, size = size, url = state.roomAvatarUrl),
                     type = type,
                 )
             }
@@ -122,26 +124,24 @@ fun RoomDetailsEditView(
 
             TextField(
                 label = stringResource(id = CommonStrings.common_name),
-                value = state.roomRawName,
+                state = state.roomRawName,
                 placeholder = stringResource(CommonStrings.common_room_name_placeholder),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 readOnly = !state.canChangeName,
-                onValueChange = { state.eventSink(RoomDetailsEditEvent.UpdateRoomName(it)) },
             )
 
             Spacer(modifier = Modifier.height(32.dp))
 
             TextField(
                 label = stringResource(CommonStrings.common_topic),
-                value = state.roomTopic,
+                state = state.roomTopic,
                 placeholder = if (state.isSpace) {
                     stringResource(CommonStrings.common_space_topic_placeholder)
                 } else {
                     stringResource(CommonStrings.common_topic_placeholder)
                 },
-                maxLines = 10,
+                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 10),
                 readOnly = !state.canChangeTopic,
-                onValueChange = { state.eventSink(RoomDetailsEditEvent.UpdateRoomTopic(it)) },
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Sentences,
                 ),

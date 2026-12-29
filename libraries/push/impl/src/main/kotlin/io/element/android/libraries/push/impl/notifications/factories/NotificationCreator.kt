@@ -244,8 +244,8 @@ class DefaultNotificationCreator(
                 } else {
                     priority = NotificationCompat.PRIORITY_LOW
                 }
-                // Quick reply
-                if (!roomInfo.hasSmartReplyError) {
+                // Quick reply, only if the user is allowed to send messages in the room
+                if (roomInfo.canSendMessage && !roomInfo.hasSmartReplyError) {
                     val latestEventId = events.lastOrNull()?.eventId
                     addAction(quickReplyActionFactory.create(roomInfo, latestEventId, threadId))
                 }
@@ -268,8 +268,12 @@ class DefaultNotificationCreator(
             .setContentText(inviteNotifiableEvent.description.annotateForDebug(6))
             .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_ALL)
             .configureWith(notificationAccountParams)
-            .addAction(rejectInvitationActionFactory.create(inviteNotifiableEvent))
-            .addAction(acceptInvitationActionFactory.create(inviteNotifiableEvent))
+            .apply {
+                if (inviteNotifiableEvent.showActions) {
+                    addAction(rejectInvitationActionFactory.create(inviteNotifiableEvent))
+                    addAction(acceptInvitationActionFactory.create(inviteNotifiableEvent))
+                }
+            }
             // Build the pending intent for when the notification is clicked
             .setContentIntent(
                 pendingIntentFactory.createOpenRoomPendingIntent(

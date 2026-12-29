@@ -8,6 +8,7 @@
 
 package io.element.android.features.roomdirectory.impl.root
 
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,21 +42,27 @@ class RoomDirectoryPresenter(
         var loadingMore by remember {
             mutableStateOf(false)
         }
-        var searchQuery by rememberSaveable {
-            mutableStateOf<String?>(null)
+        val searchQuery = rememberTextFieldState()
+        // false until the user has entered a search query, to avoid filtering the list with the initial empty query
+        var hasSearched by rememberSaveable {
+            mutableStateOf(false)
         }
         val coroutineScope = rememberCoroutineScope()
         val roomDirectoryList = remember {
             roomDirectoryService.createRoomDirectoryList(coroutineScope)
         }
         val listState by roomDirectoryList.collectState()
-        LaunchedEffect(searchQuery) {
-            if (searchQuery == null) return@LaunchedEffect
+        LaunchedEffect(searchQuery.text) {
+            val filter = searchQuery.text.toString()
+            if (!hasSearched) {
+                if (filter.isEmpty()) return@LaunchedEffect
+                hasSearched = true
+            }
             // cancel load more right away
             loadingMore = false
             // debounce search query
             delay(300)
-            roomDirectoryList.filter(filter = searchQuery, batchSize = SEARCH_BATCH_SIZE, viaServerName = null)
+            roomDirectoryList.filter(filter = filter, batchSize = SEARCH_BATCH_SIZE, viaServerName = null)
         }
         LaunchedEffect(loadingMore) {
             if (loadingMore) {
@@ -68,14 +75,11 @@ class RoomDirectoryPresenter(
                 RoomDirectoryEvent.LoadMore -> {
                     loadingMore = true
                 }
-                is RoomDirectoryEvent.Search -> {
-                    searchQuery = event.query
-                }
             }
         }
 
         return RoomDirectoryState(
-            query = searchQuery.orEmpty(),
+            query = searchQuery,
             roomDescriptions = listState.items,
             displayLoadMoreIndicator = listState.hasMoreToLoad,
             eventSink = ::handleEvent,

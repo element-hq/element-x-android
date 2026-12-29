@@ -25,7 +25,7 @@ Anda dapat mengubah ini kapan pun dalam pengaturan ruangan."</string>
   <string name="screen_create_room_room_access_section_restricted_option_title">"Standar"</string>
   <string name="screen_create_room_room_access_section_title">"Yang memiliki akses"</string>
   <string name="screen_create_room_room_address_section_footer">"Supaya ruangan ini terlihat di direktori ruangan publik, Anda memerlukan alamat ruangan."</string>
-  <string name="screen_create_room_room_address_section_title">"Alamat ruangan"</string>
+  <string name="screen_create_room_room_address_section_title">"Alamat"</string>
   <string name="screen_create_room_room_visibility_section_title">"Keterlihatan ruangan"</string>
   <string name="screen_create_room_space_selection_no_space_description">"(ruang sudah penuh)"</string>
   <string name="screen_create_room_space_selection_no_space_option">"Jangan menambahkan sesuatu ke ruang yang sudah ada."</string>

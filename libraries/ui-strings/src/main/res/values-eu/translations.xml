@@ -17,7 +17,6 @@
   <string name="a11y_paused_voice_message">"Ahots-mezua, iraupena: %1$s, uneko posizioa: %2$s"</string>
   <string name="a11y_pin_field">"PINaren eremua"</string>
   <string name="a11y_play">"Erreproduzitu"</string>
-  <string name="a11y_poll">"Inkesta"</string>
   <string name="a11y_poll_end">"Amaitutako inkesta"</string>
   <string name="a11y_react_with">"Erreakzionatu %1$s(e)kin"</string>
   <string name="a11y_react_with_other_emojis">"Erreakzionatu beste emoji batzuekin"</string>

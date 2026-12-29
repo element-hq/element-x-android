@@ -13,8 +13,6 @@ import io.element.android.libraries.matrix.api.poll.PollKind
 sealed interface CreatePollEvent {
     data object Save : CreatePollEvent
     data class Delete(val confirmed: Boolean) : CreatePollEvent
-    data class SetQuestion(val question: String) : CreatePollEvent
-    data class SetAnswer(val index: Int, val text: String) : CreatePollEvent
     data object AddAnswer : CreatePollEvent
     data class RemoveAnswer(val index: Int) : CreatePollEvent
     data class SetPollKind(val pollKind: PollKind) : CreatePollEvent

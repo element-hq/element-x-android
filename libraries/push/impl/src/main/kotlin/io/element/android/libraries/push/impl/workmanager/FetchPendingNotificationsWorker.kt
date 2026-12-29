@@ -136,17 +136,18 @@ class FetchPendingNotificationsWorker(
         val updatedRequests = mutableListOf<PushRequest>()
         for (request in requests) {
             val result = results[request] ?: continue
-            result.fold(
-                onSuccess = { updatedRequests.add(request.copy(status = PushRequestStatus.SUCCESS.value)) },
+            val status = result.fold(
+                onSuccess = { PushRequestStatus.SUCCESS },
                 onFailure = { exception ->
                     if (exception is ClientException && exception.isNetworkError()) {
                         // Reset to pending so we can retry it later
-                        updatedRequests.add(request.copy(status = PushRequestStatus.PENDING.value))
+                        PushRequestStatus.PENDING
                     } else {
-                        updatedRequests.add(request.copy(status = PushRequestStatus.FAILED.value))
+                        PushRequestStatus.FAILED
                     }
                 }
             )
+            updatedRequests.add(request.copy(status = status.value))
         }
 
         Timber.d("Notifications processed successfully")

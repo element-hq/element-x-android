@@ -7,9 +7,14 @@
 
 package io.element.android.features.securebackup.impl.check
 
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldState
 import io.element.android.features.securebackup.impl.setup.views.RecoveryKeyViewState
 
 data class SecureBackupCheckKeyState(
+    val recoveryKey: TextFieldState,
+    /** Applied to [recoveryKey] by the text field. */
+    val recoveryKeyInputTransformation: InputTransformation,
     val recoveryKeyViewState: RecoveryKeyViewState,
     val isSubmitEnabled: Boolean,
     /** Whether the key that was entered turned out not to be the right one. */

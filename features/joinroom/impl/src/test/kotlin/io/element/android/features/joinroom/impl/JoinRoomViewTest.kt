@@ -13,7 +13,10 @@ package io.element.android.features.joinroom.impl
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import com.google.common.truth.Truth.assertThat
 import io.element.android.features.invite.api.InviteData
 import io.element.android.features.invite.test.anInviteData
 import io.element.android.libraries.architecture.AsyncAction
@@ -71,6 +74,19 @@ class JoinRoomViewTest : RobolectricTest() {
         )
         clickOn(R.string.screen_join_room_knock_action)
         eventsRecorder.assertSingle(JoinRoomEvent.KnockRoom)
+    }
+
+    @Test
+    fun `typing a knock message is limited to the max length`() = runAndroidComposeUiTest {
+        val eventsRecorder = EventsRecorder<JoinRoomEvent>(expectEvents = false)
+        val state = aJoinRoomState(
+            contentState = aLoadedContentState(joinAuthorisationStatus = JoinAuthorisationStatus.CanKnock),
+            knockMessage = "",
+            eventSink = eventsRecorder,
+        )
+        setJoinRoomView(state)
+        onNode(hasSetTextAction()).performTextInput("a".repeat(MAX_KNOCK_MESSAGE_LENGTH + 10))
+        assertThat(state.knockMessage.text.toString()).isEqualTo("a".repeat(MAX_KNOCK_MESSAGE_LENGTH))
     }
 
     @Test

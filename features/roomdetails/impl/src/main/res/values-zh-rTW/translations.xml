@@ -79,6 +79,6 @@
   <string name="screen_room_notification_settings_mode_mentions_and_keywords">"僅提及與回覆"</string>
   <string name="screen_room_notification_settings_mode_mute">"靜音"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"在此聊天適中，通知我"</string>
-  <string name="screen_roomlist_mark_as_read">"標為已讀"</string>
+  <string name="screen_roomlist_mark_as_read">"標記為已讀"</string>
   <string name="screen_roomlist_mark_as_unread">"標為未讀"</string>
 </resources>

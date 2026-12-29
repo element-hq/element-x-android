@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-  <string name="a11y_add_avatar">"Avatar hinzufügen"</string>
+  <string name="a11y_active">"Aktiv"</string>
+  <string name="a11y_add_avatar">"Bild hinzufügen"</string>
   <string name="a11y_add_reaction">"Reaktion hinzufügen: %1$s"</string>
   <string name="a11y_address">"Adresse"</string>
-  <string name="a11y_avatar">"Avatar"</string>
+  <string name="a11y_avatar">"Bild"</string>
   <string name="a11y_clear_search_field">"Suchfeld leeren"</string>
-  <string name="a11y_collapse_message_text_field">"Nachrichtentextfeld minimieren"</string>
+  <string name="a11y_collapse_message_text_field">"Nachrichtentextfeld verkleinern"</string>
   <string name="a11y_create_poll_votes_allowed_decrease">"Stimmen pro Person verringern"</string>
   <string name="a11y_create_poll_votes_allowed_increase">"Stimmen pro Person erhöhen"</string>
   <string name="a11y_custom_emoji">"Benutzerdefiniertes Emoji"</string>
@@ -15,7 +16,7 @@
     <item quantity="other">"%1$d eingegebene Ziffern"</item>
   </plurals>
   <string name="a11y_duration">"Dauer: %1$s"</string>
-  <string name="a11y_edit_avatar">"Avatar bearbeiten"</string>
+  <string name="a11y_edit_avatar">"Bild bearbeiten"</string>
   <string name="a11y_edit_room_address_hint">"Die vollständige Adresse lautet %1$s"</string>
   <string name="a11y_encryption_details">"Details zur Verschlüsselung"</string>
   <string name="a11y_expand_message_text_field">"Nachrichtentextfeld vergrößern"</string>
@@ -28,9 +29,11 @@
   </plurals>
   <string name="a11y_gallery_scanning">"Galerie, scanne %1$d"</string>
   <string name="a11y_gallery_video">"Galerie, Video %1$d"</string>
+  <string name="a11y_go_to_original_message">"Zur ursprünglichen Nachricht springen"</string>
   <string name="a11y_hide_password">"Passwort ausblenden"</string>
+  <string name="a11y_inactive">"Inaktiv"</string>
   <string name="a11y_info">"Info"</string>
-  <string name="a11y_join_call">"Anruf beitreten"</string>
+  <string name="a11y_join_call">"Am Anruf teilnehmen"</string>
   <string name="a11y_jump_to_bottom">"Nach unten springen"</string>
   <string name="a11y_jump_to_unread">"Zu den ungelesenen springen"</string>
   <string name="a11y_jump_to_unread_messages">"Zur ersten ungelesenen Nachricht springen"</string>
@@ -42,12 +45,14 @@
   <string name="a11y_notifications_ongoing_call">"Laufender Anruf"</string>
   <string name="a11y_page_n">"Seite %1$d"</string>
   <string name="a11y_pause">"Pausieren"</string>
+  <string name="a11y_paused">"Pausiert"</string>
   <string name="a11y_paused_voice_message">"Sprachnachricht, Dauer:%1$s, aktuelle Position: %2$s"</string>
   <string name="a11y_photo_preview">"Fotovorschau"</string>
   <string name="a11y_pin_field">"PIN-Feld"</string>
   <string name="a11y_pinned_location">"Fixierter Standort"</string>
   <string name="a11y_play">"Abspielen"</string>
   <string name="a11y_playback_speed">"Wiedergabegeschwindigkeit"</string>
+  <string name="a11y_playing">"Wird abgespielt"</string>
   <string name="a11y_poll">"Umfrage"</string>
   <string name="a11y_poll_end">"Umfrage beendet"</string>
   <string name="a11y_position">"Position: %1$s"</string>
@@ -61,10 +66,15 @@
   </plurals>
   <string name="a11y_read_receipts_single">"Vorherige Nachricht gelesen von %1$s"</string>
   <string name="a11y_read_receipts_tap_to_show_all_android">"Alle Lesebestätigungen anzeigen"</string>
-  <string name="a11y_remove_reaction">"Reaktion mit %1$s entfernen"</string>
+  <string name="a11y_remove_reaction">"Reaktion entfernen: %1$s"</string>
   <string name="a11y_remove_reaction_with">"Entferne Reaktionen mit %1$s"</string>
-  <string name="a11y_room_avatar">"Avatar"</string>
+  <string name="a11y_room_avatar">"Gruppenbild"</string>
+  <plurals name="a11y_search_results_count">
+    <item quantity="one">"%1$d Ergebnis"</item>
+    <item quantity="other">"%1$d Ergebnisse"</item>
+  </plurals>
   <string name="a11y_send_files">"Dateien senden"</string>
+  <string name="a11y_send_sticker">"Sticker senden: %1$s"</string>
   <string name="a11y_sender_location">"Standort des Absenders"</string>
   <string name="a11y_sent_by_sender_at_date">"Gesendet von %1$s um %2$s"</string>
   <string name="a11y_session_verification_time_limited_action_required">"Zeitlich begrenzte Handlung erforderlich, du hast eine Minute Zeit zur Verifizierung"</string>
@@ -73,14 +83,17 @@
   <string name="a11y_start_call">"Anruf starten"</string>
   <string name="a11y_start_video_call">"Starte einen Videoanruf"</string>
   <string name="a11y_start_voice_call">"Sprachanruf starten"</string>
+  <string name="a11y_state_collapsed">"Eingeklappt"</string>
+  <string name="a11y_state_expanded">"Ausgeklappt"</string>
   <string name="a11y_status">"Status"</string>
   <string name="a11y_thread_in_room">"Thread in %1$s"</string>
   <string name="a11y_threads_in_room">"Threads in %1$s"</string>
+  <string name="a11y_timeline_jumped_to_bottom">"Zur neuesten Nachricht gesprungen"</string>
   <string name="a11y_tombstoned_room">"Stillgelegter Chat"</string>
-  <string name="a11y_user_avatar">"Nutzer-Avatar"</string>
+  <string name="a11y_user_avatar">"Profilbild"</string>
   <string name="a11y_user_menu">"Nutzer-Menü"</string>
   <string name="a11y_video_preview">"Videovorschau"</string>
-  <string name="a11y_view_avatar">"Avatar ansehen"</string>
+  <string name="a11y_view_avatar">"Bild ansehen"</string>
   <string name="a11y_view_details">"Details anzeigen"</string>
   <string name="a11y_voice_message">"Sprachnachricht, Dauer: %1$s"</string>
   <string name="a11y_voice_message_record">"Sprachnachricht aufnehmen."</string>
@@ -139,6 +152,7 @@
   <string name="action_go_back">"Zurück"</string>
   <string name="action_go_to_roles_and_permissions">"Gehe zu Rollen &amp; Berechtigungen"</string>
   <string name="action_go_to_settings">"Zu den Einstellungen"</string>
+  <string name="action_got_it">"Verstanden"</string>
   <string name="action_ignore">"Ignorieren"</string>
   <string name="action_invite">"Einladen"</string>
   <string name="action_invite_friends">"Personen einladen"</string>
@@ -162,7 +176,7 @@
   <string name="action_not_now">"Später"</string>
   <string name="action_ok">"Ok"</string>
   <string name="action_open_context_menu">"Kontextmenü öffnen"</string>
-  <string name="action_open_settings">"Einstellungen öffnen"</string>
+  <string name="action_open_settings">"Einstellungen"</string>
   <string name="action_open_with">"Öffnen mit"</string>
   <string name="action_pin">"Fixieren"</string>
   <string name="action_quick_reply">"Schnelle Antwort"</string>
@@ -206,6 +220,7 @@
   <string name="action_tap_for_options">"Für Optionen tippen"</string>
   <string name="action_translate">"Übersetzen"</string>
   <string name="action_try_again">"Erneut versuchen"</string>
+  <string name="action_undo">"Rückgängig"</string>
   <string name="action_unpin">"Lösen"</string>
   <string name="action_video_call">"Videoanruf"</string>
   <string name="action_view">"Ansicht"</string>
@@ -235,6 +250,7 @@
   <string name="common_call_you_declined">"Du hast einen Anruf abgelehnt"</string>
   <string name="common_chat_backup">"Chat-Backup"</string>
   <string name="common_chats">"Chats"</string>
+  <string name="common_choose_account">"Konto auswählen"</string>
   <string name="common_code_block">"Codeblock"</string>
   <string name="common_copied_to_clipboard">"In die Zwischenablage kopiert"</string>
   <string name="common_copyright">"Copyright"</string>
@@ -274,17 +290,18 @@ Grund: %1$s."</string>
   <string name="common_file_deleted">"Datei wurde gelöscht"</string>
   <string name="common_file_saved">"Datei gespeichert"</string>
   <string name="common_file_saved_on_disk_android">"Datei wurde unter Downloads gespeichert"</string>
+  <string name="common_forever">"Für immer"</string>
   <string name="common_forward_message">"Nachricht weiterleiten"</string>
   <string name="common_forward_to">"Weiterleiten an"</string>
   <string name="common_frequently_used">"Häufig verwendet"</string>
   <string name="common_gallery">"Galerie"</string>
   <plurals name="common_gallery_reply_attachments">
-    <item quantity="one">"%1$d Anhang…"</item>
-    <item quantity="other">"%1$d Anhänge…"</item>
+    <item quantity="one">"%1$d Anhang …"</item>
+    <item quantity="other">"%1$d Anhänge …"</item>
   </plurals>
   <plurals name="common_gallery_reply_media_items">
-    <item quantity="one">"%1$d Mediendatei…"</item>
-    <item quantity="other">"%1$d Mediendateien…"</item>
+    <item quantity="one">"%1$d Mediendatei …"</item>
+    <item quantity="other">"%1$d Mediendateien …"</item>
   </plurals>
   <string name="common_gif">"GIF"</string>
   <string name="common_group_call_in_progress">"Gruppenanruf läuft"</string>
@@ -299,7 +316,7 @@ Grund: %1$s."</string>
   <string name="common_link_copied_to_clipboard">"Link in die Zwischenablage kopiert"</string>
   <string name="common_link_new_device">"Neues Gerät verknüpfen"</string>
   <string name="common_live_location">"Live-Standort"</string>
-  <string name="common_live_location_ended">"Live-Standort teilen beendet"</string>
+  <string name="common_live_location_ended">"Live-Standort beendet"</string>
   <string name="common_loading">"Wird geladen …"</string>
   <string name="common_loading_more">"Weitere werden geladen …"</string>
   <string name="common_location_sharing">"Standortfreigabe"</string>
@@ -321,11 +338,11 @@ Grund: %1$s."</string>
   <string name="common_modern">"Modern"</string>
   <string name="common_mute">"Stumm"</string>
   <string name="common_name">"Name"</string>
-  <string name="common_name_and_id">"%1$s(%2$s)"</string>
+  <string name="common_name_and_id">"%1$s (%2$s)"</string>
   <string name="common_no_results">"Keine Ergebnisse"</string>
   <string name="common_no_results_for">"Es gibt keine Ergebnisse für „%1$s“. Versuche es mit einem anderen Suchbegriff."</string>
   <string name="common_no_room_name">"Kein Chat-Name"</string>
-  <string name="common_no_space_name">"Kein Space Name"</string>
+  <string name="common_no_space_name">"Kein Space-Name"</string>
   <string name="common_not_encrypted">"Nicht verschlüsselt"</string>
   <string name="common_offline">"Offline"</string>
   <string name="common_on_a_call">"In einem Anruf"</string>
@@ -361,7 +378,7 @@ Grund: %1$s."</string>
   <string name="common_reason">"Grund"</string>
   <string name="common_recovery_key">"Wiederherstellungsschlüssel"</string>
   <string name="common_refreshing">"Wird aktualisiert …"</string>
-  <string name="common_removing">"Entferne…"</string>
+  <string name="common_removing">"Wird entfernt …"</string>
   <plurals name="common_replies">
     <item quantity="one">"%1$d Antwort"</item>
     <item quantity="other">"%1$d Antworten"</item>
@@ -407,17 +424,19 @@ Grund: %1$s."</string>
   <string name="common_shared_space">"Gemeinsamer Space"</string>
   <string name="common_signed_in">"Angemeldet"</string>
   <string name="common_signing_out">"Gerät wird entfernt"</string>
-  <string name="common_something_went_wrong">"Etwas ist schief gelaufen"</string>
+  <string name="common_something_went_wrong">"Etwas ist schiefgelaufen"</string>
   <string name="common_something_went_wrong_message">"Wir haben ein Problem festgestellt. Bitte versuch es erneut."</string>
   <string name="common_space">"Space"</string>
-  <string name="common_space_members">"Space Mitglieder"</string>
+  <string name="common_space_members">"Space-Mitglieder"</string>
   <string name="common_space_topic_placeholder">"Worum geht es hier?"</string>
   <plurals name="common_spaces">
     <item quantity="one">"%1$d Space"</item>
     <item quantity="other">"%1$d Spaces"</item>
   </plurals>
+  <string name="common_spoiler">"Spoiler"</string>
   <string name="common_starting_chat">"Chat wird gestartet …"</string>
   <string name="common_sticker">"Sticker"</string>
+  <string name="common_stickers">"Sticker"</string>
   <string name="common_success">"Erfolg"</string>
   <string name="common_suggested">"Empfohlen"</string>
   <string name="common_suggestions">"Vorschläge"</string>
@@ -434,7 +453,7 @@ Grund: %1$s."</string>
   <string name="common_unlock">"Entsperren"</string>
   <string name="common_unmute">"Stummschaltung aufheben"</string>
   <string name="common_unsupported_call">"Anruf nicht unterstützt"</string>
-  <string name="common_unsupported_event">"Nicht unterstütztes Ereignis"</string>
+  <string name="common_unsupported_event">"Nicht unterstütztes Event"</string>
   <string name="common_user_started_a_call">"%1$s hat einen Anruf gestartet"</string>
   <string name="common_username">"Nutzername"</string>
   <string name="common_verification_cancelled">"Verifizierung abgebrochen"</string>
@@ -452,15 +471,15 @@ Grund: %1$s."</string>
   <string name="common_video_quality_standard">"Standardqualität"</string>
   <string name="common_video_quality_standard_description">"Balance zwischen Qualität und Upload-Geschwindigkeit"</string>
   <string name="common_voice_message">"Sprachnachricht"</string>
-  <string name="common_waiting">"Warten…"</string>
+  <string name="common_waiting">"Warten …"</string>
   <string name="common_waiting_for_decryption_key">"Warte auf diese Nachricht"</string>
-  <string name="common_waiting_live_location">"Warten auf Live-Standort…"</string>
-  <string name="common_world_readable_history">"Jeder kann den Nachrichtenverlauf sehen"</string>
+  <string name="common_waiting_live_location">"Warten auf Live-Standort …"</string>
+  <string name="common_world_readable_history">"Alle können den Nachrichtenverlauf sehen"</string>
   <string name="common_you">"Du"</string>
   <string name="common_your_account">"Dein Konto"</string>
   <string name="content_scanner_unsafe_message">"Vorschau und Download wurden deaktiviert."</string>
   <string name="content_scanner_unsafe_title">"Die Datei ist nicht sicher"</string>
-  <string name="crypto_history_visible">"Diese Gruppe wurde so konfiguriert, dass neue Mitglieder den vergangenen Nachrichtenverlauf lesen können. %1$s"</string>
+  <string name="crypto_history_visible">"Dieser Chat wurde so konfiguriert, dass neue Mitglieder den vergangenen Nachrichtenverlauf lesen können. %1$s"</string>
   <string name="crypto_identity_change_pin_violation">"Die digitale Identität von %1$s wurde zurückgesetzt. %2$s"</string>
   <string name="crypto_identity_change_profile_pin_violation">"Die digitale Identität von %1$s wurde zurückgesetzt."</string>
   <string name="crypto_identity_change_withdraw_verification_action">"Verifizierung zurückziehen"</string>
@@ -471,14 +490,22 @@ Grund: %1$s."</string>
   <string name="dialog_title_success">"Erfolg"</string>
   <string name="dialog_title_warning">"Warnung"</string>
   <string name="dialog_video_quality_selector_title">"Wähle die Video-Upload-Qualität"</string>
+  <string name="error_camera_unavailable">"Die Kamera ist nicht verfügbar"</string>
   <string name="error_failed_creating_the_permalink">"Fehler beim Erstellen des Permalinks"</string>
   <string name="error_message_not_found">"Nachricht nicht gefunden"</string>
   <string name="error_network_or_server_issue">"Dies kann auf Netzwerk- oder Serverprobleme zurückzuführen sein."</string>
   <string name="error_some_messages_have_not_been_sent">"Einige Nachrichten wurden nicht gesendet"</string>
   <string name="error_unknown">"Entschuldigung, es ist ein Fehler aufgetreten"</string>
   <string name="login_initial_device_name_android">"%1$s Android"</string>
+  <string name="screen_bug_report_a11y_remove_screenshot">"Bildschirmfoto entfernen"</string>
   <string name="screen_bug_report_a11y_screenshot">"Bildschirmfoto"</string>
   <string name="screen_media_picker_error_failed_selection">"Medienauswahl fehlgeschlagen, bitte versuche es erneut."</string>
+  <string name="screen_multi_account_limit_subtitle">"Um ein weiteres Konto hinzuzufügen, musst du zuerst mindestens ein vorhandenes Konto entfernen."</string>
+  <string name="screen_multi_account_limit_subtitle_disabled">"Um ein anderes Konto hinzuzufügen, musst du zuerst dein aktuelles Konto entfernen."</string>
+  <plurals name="screen_multi_account_limit_title">
+    <item quantity="one">"Auf diesem Gerät kann nur %1$d Konto aktiv sein"</item>
+    <item quantity="other">"Auf diesem Gerät können maximal %1$d Konten aktiv sein"</item>
+  </plurals>
   <string name="screen_reset_identity_confirmation_subtitle">"Du wirst gleich zu deinem Konto bei %1$s weitergeleitet, um deine digitale Identität zurückzusetzen. Danach kehrst du zur App zurück."</string>
   <string name="screen_reset_identity_confirmation_title">"Bestätigung nicht möglich? Rufe dein Konto auf, um deine digitale Identität zurückzusetzen."</string>
   <string name="screen_room_change_role_administrators_or_owners_title">"Admins oder Eigentümer bearbeiten"</string>
@@ -486,6 +513,9 @@ Grund: %1$s."</string>
   <string name="screen_room_error_failed_retrieving_user_details">"Nutzerdetails konnten nicht abgerufen werden"</string>
   <string name="screen_room_grouped_state_events_expand">"Erweitern"</string>
   <string name="screen_room_grouped_state_events_reduce">"Verkleinern"</string>
+  <string name="screen_room_image_packs_title">"Emojis und Sticker"</string>
+  <string name="screen_room_image_packs_usage_emoji">"Emojis"</string>
+  <string name="screen_room_image_packs_usage_stickers">"Sticker"</string>
   <string name="screen_room_live_location_banner">"Live-Standort wird geteilt"</string>
   <string name="screen_room_title">"Chat"</string>
   <string name="screen_space_list_parent_space">"%1$s Space"</string>

@@ -33,7 +33,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Check membership
-        if: github.event.pull_request.user.login != 'renovate[bot]'
+        if: github.event.pull_request.user.login != 'renovate[bot]' && github.event.pull_request.user.login != 'ElementBot'
         uses: tspascoal/get-user-teams-membership@239f45b779d25e70c2e669134c6ed90826f008a1 # v4.0.3
         id: teams
         with:

@@ -217,6 +217,7 @@
   <string name="common_please_wait">"Моля, изчакайте…"</string>
   <string name="common_poll_end_confirmation">"Сигурни ли сте, че искате да приключите тази анкета?"</string>
   <string name="common_poll_summary">"Анкета: %1$s"</string>
+  <string name="common_poll_summary_prefix">"Анкета"</string>
   <string name="common_poll_total_votes">"Общо гласове: %1$s"</string>
   <string name="common_poll_undisclosed_text">"Резултатите ще се покажат след приключване на анкетата"</string>
   <plurals name="common_poll_votes_count">

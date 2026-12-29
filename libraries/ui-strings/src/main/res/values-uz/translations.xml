@@ -269,7 +269,7 @@ Sababi:%1$s."</string>
   <string name="common_message_actions">"Xabar harakatlari"</string>
   <string name="common_message_failed_to_send">"Xabar yuborilmadi"</string>
   <string name="common_message_layout">"Xabar tartibi"</string>
-  <string name="common_message_removed">"Xabar ochirib tashlandi"</string>
+  <string name="common_message_removed">"Xabar o\'chirib tashlandi"</string>
   <string name="common_modern">"Zamonaviy"</string>
   <string name="common_mute">"Ovozsiz qilish"</string>
   <string name="common_name">"Ism"</string>
@@ -291,7 +291,7 @@ Sababi:%1$s."</string>
   <string name="common_please_wait">"Iltimos kuting…"</string>
   <string name="common_poll_end_confirmation">"Haqiqatan ham bu soʻrovnomani tugatmoqchimisiz?"</string>
   <string name="common_poll_summary">"So‘rov:%1$s"</string>
-  <string name="common_poll_summary_prefix">"Soʻroʻvnoma"</string>
+  <string name="common_poll_summary_prefix">"So\'ro\'vnoma"</string>
   <string name="common_poll_total_votes">"Jami ovozlar:%1$s"</string>
   <string name="common_poll_undisclosed_text">"Natijalar soʻrovnoma tugagandan soʻng koʻrsatiladi"</string>
   <plurals name="common_poll_votes_count">

@@ -12,19 +12,36 @@ import dev.zacsweers.metro.Inject
 import io.element.android.libraries.matrix.api.user.MatrixUser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 @Inject
 class UserListDataStore {
     private val _selectedUsers: MutableStateFlow<List<MatrixUser>> = MutableStateFlow(emptyList())
 
     fun selectUser(user: MatrixUser) {
-        if (!_selectedUsers.value.contains(user)) {
-            _selectedUsers.tryEmit(_selectedUsers.value.plus(user))
+        _selectedUsers.update { selectedUsers ->
+            if (selectedUsers.any { it.userId == user.userId }) {
+                selectedUsers
+            } else {
+                selectedUsers + user
+            }
         }
     }
 
     fun removeUserFromSelection(user: MatrixUser) {
-        _selectedUsers.tryEmit(_selectedUsers.value.minus(user))
+        _selectedUsers.update { selectedUsers ->
+            selectedUsers.filterNot { it.userId == user.userId }
+        }
+    }
+
+    /**
+     * Replace the selected users with the more recent data (display name, avatar) found in [users], if any.
+     */
+    fun refreshSelectedUsers(users: List<MatrixUser>) {
+        val usersById = users.associateBy { it.userId }
+        _selectedUsers.update { selectedUsers ->
+            selectedUsers.map { selectedUser -> usersById[selectedUser.userId] ?: selectedUser }
+        }
     }
 
     val selectedUsers = _selectedUsers.asStateFlow()

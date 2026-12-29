@@ -163,7 +163,7 @@
   <string name="action_not_now">"以後再說"</string>
   <string name="action_ok">"OK"</string>
   <string name="action_open_context_menu">"開啟情境選單"</string>
-  <string name="action_open_settings">"開啟設定"</string>
+  <string name="action_open_settings">"設定"</string>
   <string name="action_open_with">"用其他方式開啟"</string>
   <string name="action_pin">"釘選"</string>
   <string name="action_quick_reply">"快速回覆"</string>

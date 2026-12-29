@@ -12,9 +12,14 @@ package io.element.android.features.linknewdevice.impl.screens.number
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import com.google.common.truth.Truth.assertThat
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.tests.testutils.EnsureNeverCalled
 import io.element.android.tests.testutils.EventsRecorder
@@ -72,6 +77,44 @@ class EnterNumberViewTest : RobolectricTest() {
         )
         val continueStr = activity!!.getString(CommonStrings.action_continue)
         onNodeWithText(continueStr).assertIsNotEnabled()
+    }
+
+    @Test
+    fun `typing a number keeps only the digits, caps the length and enables the continue button`() = runAndroidComposeUiTest {
+        val eventRecorder = EventsRecorder<EnterNumberEvent>(expectEvents = false)
+        val state = aEnterNumberState(
+            eventSink = eventRecorder,
+        )
+        setView(state = state)
+        onNode(hasSetTextAction()).performTextInput("1a234")
+        assertThat(state.number.text.toString()).isEqualTo("12")
+        val continueStr = activity!!.getString(CommonStrings.action_continue)
+        onNodeWithText(continueStr).assertIsEnabled()
+    }
+
+    @Test
+    fun `ime action done when the number is complete - emits the Continue event`() = runAndroidComposeUiTest {
+        val eventRecorder = EventsRecorder<EnterNumberEvent>()
+        setView(
+            state = aEnterNumberState(
+                number = "12",
+                eventSink = eventRecorder,
+            ),
+        )
+        onNode(hasSetTextAction()).performImeAction()
+        eventRecorder.assertSingle(EnterNumberEvent.Continue)
+    }
+
+    @Test
+    fun `ime action done when the number is not complete - does not emit any event`() = runAndroidComposeUiTest {
+        val eventRecorder = EventsRecorder<EnterNumberEvent>(expectEvents = false)
+        setView(
+            state = aEnterNumberState(
+                number = "1",
+                eventSink = eventRecorder,
+            ),
+        )
+        onNode(hasSetTextAction()).performImeAction()
     }
 
     private fun AndroidComposeUiTest<ComponentActivity>.setView(

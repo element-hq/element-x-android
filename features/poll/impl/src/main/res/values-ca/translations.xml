@@ -7,6 +7,7 @@
   <string name="screen_create_poll_cancel_confirmation_content_android">"Els canvis no s\'han desat. Segur que vols tornar enrere?"</string>
   <string name="screen_create_poll_question_desc">"Pregunta o tema"</string>
   <string name="screen_create_poll_question_hint">"De què tracta la votació?"</string>
+  <string name="screen_create_poll_settings_section_title">"Configuració"</string>
   <string name="screen_create_poll_title">"Crea votació"</string>
   <string name="screen_edit_poll_delete_confirmation">"Segur que vols eliminar la votació?"</string>
   <string name="screen_edit_poll_delete_confirmation_title">"Elimina votació"</string>

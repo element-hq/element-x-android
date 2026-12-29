@@ -49,7 +49,6 @@ Devam etmek istediğinizden emin misiniz?"</string>
   <string name="screen_room_attachment_source_files">"Ek"</string>
   <string name="screen_room_attachment_source_gallery">"Fotoğraf ve Video Kütüphanesi"</string>
   <string name="screen_room_attachment_source_location">"Konum"</string>
-  <string name="screen_room_attachment_source_poll">"Anket"</string>
   <string name="screen_room_attachment_text_formatting">"Metin Biçimlendirme"</string>
   <string name="screen_room_encrypted_history_banner">"Mesaj geçmişi şu anda kullanılamıyor."</string>
   <string name="screen_room_encrypted_history_banner_unverified">"Mesaj geçmişi bu odada kullanılamıyor. Mesaj geçmişinizi görmek için bu cihazı doğrulayın."</string>

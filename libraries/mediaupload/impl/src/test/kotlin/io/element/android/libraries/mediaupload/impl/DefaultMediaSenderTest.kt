@@ -10,10 +10,12 @@ package io.element.android.libraries.mediaupload.impl
 
 import android.net.Uri
 import com.google.common.truth.Truth.assertThat
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.core.mimetype.MimeTypes
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.media.FileInfo
 import io.element.android.libraries.matrix.api.media.ImageInfo
+import io.element.android.libraries.matrix.api.media.MediaUploadHandler
 import io.element.android.libraries.matrix.api.room.JoinedRoom
 import io.element.android.libraries.matrix.api.timeline.Timeline
 import io.element.android.libraries.matrix.test.A_THREAD_ID
@@ -23,6 +25,7 @@ import io.element.android.libraries.matrix.test.timeline.FakeTimeline
 import io.element.android.libraries.mediaupload.api.MediaOptimizationConfig
 import io.element.android.libraries.mediaupload.api.MediaOptimizationConfigProvider
 import io.element.android.libraries.mediaupload.api.MediaPreProcessor
+import io.element.android.libraries.mediaupload.api.MediaUploadInfo
 import io.element.android.libraries.mediaupload.test.FakeMediaPreProcessor
 import io.element.android.libraries.preferences.api.store.VideoCompressionPreset
 import io.element.android.tests.testutils.lambda.lambdaRecorder
@@ -32,10 +35,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 
 class DefaultMediaSenderTest : RobolectricTest() {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     private val mediaOptimizationConfig = MediaOptimizationConfig(
         compressImages = true,
         videoCompressionPreset = VideoCompressionPreset.STANDARD,
@@ -194,15 +203,96 @@ class DefaultMediaSenderTest : RobolectricTest() {
         assertThat(liveTimeline.closeCounter).isEqualTo(0)
     }
 
+    @Test
+    fun `a failure reported by the upload itself is not swallowed`() = runTest {
+        var preparedFile: File? = null
+        val sender = createDefaultMediaSender(
+            preProcessor = aFilePreProcessor { preparedFile = it },
+            room = FakeJoinedRoom(
+                liveTimeline = FakeTimeline().apply {
+                    sendFileLambda = { _, _, _, _, _ ->
+                        Result.success(FakeMediaUploadHandler(Result.failure(RuntimeException("upload failed"))))
+                    }
+                },
+            ),
+        )
+
+        val result = sender.sendMedia(uri = Uri.parse("content://image.jpg"), mimeType = MimeTypes.Jpeg, mediaOptimizationConfig = mediaOptimizationConfig)
+
+        assertThat(result.isFailure).isTrue()
+        assertThat(result.exceptionOrNull()).hasMessageThat().isEqualTo("upload failed")
+        // It resolved, so the files go even though it did not succeed.
+        assertThat(preparedFile?.exists()).isFalse()
+    }
+
+    @Test
+    fun `a cancelled one-shot send keeps its files for the upload still reading them`() = runTest {
+        var preparedFile: File? = null
+        val sender = createDefaultMediaSender(
+            preProcessor = aFilePreProcessor { preparedFile = it },
+            room = FakeJoinedRoom(
+                liveTimeline = FakeTimeline().apply {
+                    sendFileLambda = { _, _, _, _, _ ->
+                        // uniffi resumes the continuation with the exception, it does not return a failure.
+                        Result.success(
+                            object : MediaUploadHandler {
+                                override suspend fun await(): Result<Unit> = throw CancellationException()
+                                override fun cancel() = Unit
+                            }
+                        )
+                    }
+                },
+            ),
+        )
+
+        sender.sendMedia(uri = Uri.parse("content://image.jpg"), mimeType = MimeTypes.Jpeg, mediaOptimizationConfig = mediaOptimizationConfig)
+
+        // The Rust upload is not cancelled with the coroutine, so it may still be reading this.
+        assertThat(preparedFile?.exists()).isTrue()
+    }
+
+    @Test
+    fun `a finished one-shot send releases its files`() = runTest {
+        var preparedFile: File? = null
+        val sender = createDefaultMediaSender(
+            preProcessor = aFilePreProcessor { preparedFile = it },
+            room = FakeJoinedRoom(
+                liveTimeline = FakeTimeline().apply {
+                    sendFileLambda = { _, _, _, _, _ -> Result.success(FakeMediaUploadHandler()) }
+                },
+            ),
+        )
+
+        sender.sendMedia(uri = Uri.parse("content://image.jpg"), mimeType = MimeTypes.Jpeg, mediaOptimizationConfig = mediaOptimizationConfig)
+
+        assertThat(preparedFile?.exists()).isFalse()
+    }
+
+    /** A pre-processor that writes a real file into the directory it is given. */
+    private fun aFilePreProcessor(onFileCreated: (File) -> Unit) = FakeMediaPreProcessor(
+        processLambda = { into ->
+            val file = into.newFileNamed("image.jpg").apply { writeText("bytes") }
+            onFileCreated(file)
+            Result.success(
+                MediaUploadInfo.AnyFile(
+                    file = file,
+                    fileInfo = FileInfo(mimetype = MimeTypes.Jpeg, size = file.length(), thumbnailInfo = null, thumbnailSource = null),
+                )
+            )
+        },
+    )
+
     private fun createDefaultMediaSender(
         preProcessor: MediaPreProcessor = FakeMediaPreProcessor(),
         room: JoinedRoom = FakeJoinedRoom(),
         timelineMode: Timeline.Mode = Timeline.Mode.Live,
+        outgoingFiles: OutgoingFiles = OutgoingFiles(temporaryFolder.root),
         mediaOptimizationConfigProvider: MediaOptimizationConfigProvider = MediaOptimizationConfigProvider { mediaOptimizationConfig },
     ) = DefaultMediaSender(
         preProcessor = preProcessor,
         room = room,
         timelineMode = timelineMode,
+        outgoingFiles = outgoingFiles,
         mediaOptimizationConfigProvider = mediaOptimizationConfigProvider,
     )
 }

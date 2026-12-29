@@ -52,6 +52,7 @@
   <string name="screen_labs_header_description">"Prueba nuestras últimas ideas en desarrollo. Estas funciones aún no están terminadas; pueden ser inestables y están sujetas a cambios."</string>
   <string name="screen_labs_header_title">"¿Ganas de experimentar?"</string>
   <string name="screen_labs_title">"Experimental"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Invitaciones"</string>
   <string name="screen_notification_settings_additional_settings_section_title">"Ajustes adicionales"</string>
   <string name="screen_notification_settings_call_ringtone_label">"Tono de llamada"</string>
   <string name="screen_notification_settings_calls_label">"Llamadas de audio y vídeo"</string>

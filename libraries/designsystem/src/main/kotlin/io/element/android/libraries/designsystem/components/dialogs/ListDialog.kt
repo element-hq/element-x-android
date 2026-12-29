@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -113,10 +114,10 @@ internal fun ListDialogContentPreview() {
             ListDialogContent(
                 listItems = {
                     item {
-                        TextFieldListItem(placeholder = "Text input", text = "", onTextChange = {})
+                        TextFieldListItem(placeholder = "Text input", state = rememberTextFieldState())
                     }
                     item {
-                        TextFieldListItem(placeholder = "Another text input", text = "", onTextChange = {})
+                        TextFieldListItem(placeholder = "Another text input", state = rememberTextFieldState())
                     }
                 },
                 title = "Dialog title",
@@ -139,10 +140,10 @@ internal fun ListDialogPreview() = ElementPreview {
     ListDialog(
         listItems = {
             item {
-                TextFieldListItem(placeholder = "Text input", text = "", onTextChange = {})
+                TextFieldListItem(placeholder = "Text input", state = rememberTextFieldState())
             }
             item {
-                TextFieldListItem(placeholder = "Another text input", text = "", onTextChange = {})
+                TextFieldListItem(placeholder = "Another text input", state = rememberTextFieldState())
             }
         },
         title = "Dialog title",

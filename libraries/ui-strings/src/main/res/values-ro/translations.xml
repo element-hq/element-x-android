@@ -38,6 +38,7 @@
   <string name="a11y_jump_to_bottom">"Mergeți în jos"</string>
   <string name="a11y_jump_to_unread">"Mergeți la necitite"</string>
   <string name="a11y_jump_to_unread_messages">"Mergeți la primul mesaj necitit"</string>
+  <string name="a11y_link">"Link"</string>
   <string name="a11y_move_the_map_to_my_location">"Mutați harta la locația mea"</string>
   <string name="a11y_notifications_mentions_only">"Doar mențiuni"</string>
   <string name="a11y_notifications_muted">"Notificări dezactivate"</string>
@@ -70,6 +71,7 @@
   <string name="a11y_remove_reaction_with">"Îndepărtați reacția: %1$s"</string>
   <string name="a11y_room_avatar">"Avatarul camerei"</string>
   <string name="a11y_send_files">"Trimiteți fișiere"</string>
+  <string name="a11y_send_sticker">"Trimiteți un sticker: %1$s"</string>
   <string name="a11y_sender_location">"Locația expeditorului"</string>
   <string name="a11y_sent_by_sender_at_date">"Trimis de %1$s la %2$s"</string>
   <string name="a11y_session_verification_time_limited_action_required">"Acțiune limitată în timp necesară, aveți un minut pentru a verifica"</string>
@@ -83,6 +85,7 @@
   <string name="a11y_status">"Status"</string>
   <string name="a11y_thread_in_room">"Fir în %1$s"</string>
   <string name="a11y_threads_in_room">"Fire în %1$s"</string>
+  <string name="a11y_timeline_jumped_to_bottom">"Săriți la cel mai recent mesaj"</string>
   <string name="a11y_tombstoned_room">"Cameră arhivată"</string>
   <string name="a11y_user_avatar">"Avatar utilizator"</string>
   <string name="a11y_user_menu">"Meniu utilizator"</string>
@@ -215,6 +218,7 @@
   <string name="action_tap_for_options">"Atingeți pentru opțiuni"</string>
   <string name="action_translate">"Traduceți"</string>
   <string name="action_try_again">"Încercați din nou"</string>
+  <string name="action_undo">"Anulați"</string>
   <string name="action_unpin">"Anulați fixarea"</string>
   <string name="action_video_call">"Apel video"</string>
   <string name="action_view">"Vizualizați"</string>
@@ -307,6 +311,7 @@ Motiv: %1$s."</string>
   <string name="common_leaving_room">"Se părăsește camera"</string>
   <string name="common_leaving_space">"Se părăsește spațiul"</string>
   <string name="common_line_copied_to_clipboard">"Rând copiat în clipboard"</string>
+  <string name="common_link">"Link"</string>
   <string name="common_link_copied_to_clipboard">"Linkul a fost copiat în clipboard"</string>
   <string name="common_link_new_device">"Conectați un dispozitiv nou"</string>
   <string name="common_live_location">"Locație în timp real"</string>
@@ -437,6 +442,7 @@ Motiv: %1$s."</string>
   <string name="common_spoiler">"Spoiler"</string>
   <string name="common_starting_chat">"Se începe conversația…"</string>
   <string name="common_sticker">"Sticker"</string>
+  <string name="common_stickers">"Stickere"</string>
   <string name="common_success">"Succes"</string>
   <string name="common_suggested">"Sugerat"</string>
   <string name="common_suggestions">"Sugestii"</string>
@@ -506,6 +512,9 @@ Motiv: %1$s."</string>
   <string name="screen_room_error_failed_retrieving_user_details">"Nu am putut găsi detaliile utilizatorului"</string>
   <string name="screen_room_grouped_state_events_expand">"Extindeți"</string>
   <string name="screen_room_grouped_state_events_reduce">"Reduceți"</string>
+  <string name="screen_room_image_packs_title">"Emoji și stickere"</string>
+  <string name="screen_room_image_packs_usage_emoji">"Emoji"</string>
+  <string name="screen_room_image_packs_usage_stickers">"Stickere"</string>
   <string name="screen_room_live_location_banner">"Se partajează locația în timp real"</string>
   <string name="screen_room_title">"Conversație"</string>
   <string name="screen_space_list_parent_space">"Spațiu %1$s"</string>

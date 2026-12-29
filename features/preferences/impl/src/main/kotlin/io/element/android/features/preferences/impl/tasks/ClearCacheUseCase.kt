@@ -54,7 +54,7 @@ class DefaultClearCacheUseCase(
         context.cacheDir?.listFiles {
             // But keep the logs
             it.name != LOG_DIRECTORY_NAME
-        }?.onEach {
+        }?.forEach {
             it.deleteRecursively()
         }
         // Clear some settings

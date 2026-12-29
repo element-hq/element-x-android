@@ -8,7 +8,6 @@
   <string name="confirm_recovery_key_banner_secondary_button_title">"Berreskuratze-gakoa ahaztu al duzu?"</string>
   <string name="full_screen_intent_banner_message_android">"Dei garrantzitsurik galduko ez duzula ziurtatzeko, aldatu ezarpenak telefonoa blokeatuta dagoenean pantaila osoko jakinarazpenak baimentzeko."</string>
   <string name="full_screen_intent_banner_title_android">"Hobetu deien esperientzia"</string>
-  <string name="screen_home_tab_chats">"Txatak"</string>
   <string name="screen_invites_decline_chat_message">"Ziur %1$s(e)ra batzeko gonbidapena baztertu nahi duzula?"</string>
   <string name="screen_invites_decline_chat_title">"Baztertu gonbidapena"</string>
   <string name="screen_invites_decline_direct_chat_message">"Ziur %1$s(r)en txat pribatua baztertu nahi duzula?"</string>
@@ -36,7 +35,5 @@ Oraingoz, iragazkiak desautatu ditzakezu zure gainerako txatak ikusteko"</string
   <string name="screen_roomlist_filter_unreads_empty_state_title">"Bejondeizula!
 Ez duzu irakurri gabeko mezurik!"</string>
   <string name="screen_roomlist_knock_event_sent_description">"Sartzeko eskaera bidali da"</string>
-  <string name="screen_roomlist_main_space_title">"Txatak"</string>
-  <string name="screen_roomlist_mark_as_read">"Markatu irakurritzat"</string>
   <string name="screen_roomlist_mark_as_unread">"Markatu irakurri gabetzat"</string>
 </resources>

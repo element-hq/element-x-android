@@ -8,8 +8,10 @@
 package io.element.android.features.roomdetailsedit.impl
 
 import android.net.Uri
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import app.cash.turbine.ReceiveTurbine
 import com.google.common.truth.Truth.assertThat
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.core.mimetype.MimeTypes
@@ -48,10 +50,14 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 
 @ExperimentalCoroutinesApi
 class RoomDetailsEditPresenterTest {
+    @get:Rule
+    val temporaryFolder = TemporaryFolder()
+
     @get:Rule
     val warmUpRule = WarmUpRule()
 
@@ -83,7 +89,8 @@ class RoomDetailsEditPresenterTest {
     private fun createRoomDetailsEditPresenter(
         room: JoinedRoom,
         permissionsPresenter: PermissionsPresenter = FakePermissionsPresenter(),
-        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter(),
+        temporaryUriDeleter: TemporaryUriDeleter = FakeTemporaryUriDeleter {},
+        outgoingFiles: OutgoingFiles = OutgoingFiles(temporaryFolder.root),
         mediaOptimizationConfigProvider: FakeMediaOptimizationConfigProvider = FakeMediaOptimizationConfigProvider(),
     ): RoomDetailsEditPresenter {
         return RoomDetailsEditPresenter(
@@ -92,6 +99,7 @@ class RoomDetailsEditPresenterTest {
             mediaPreProcessor = fakeMediaPreProcessor,
             permissionsPresenterFactory = FakePermissionsPresenterFactory(permissionsPresenter),
             temporaryUriDeleter = temporaryUriDeleter,
+            outgoingFiles = outgoingFiles,
             mediaOptimizationConfigProvider = mediaOptimizationConfigProvider,
         )
     }
@@ -111,9 +119,9 @@ class RoomDetailsEditPresenterTest {
         presenter.test {
             val initialState = awaitFirstItem()
             assertThat(initialState.roomId).isEqualTo(room.roomId)
-            assertThat(initialState.roomRawName).isEqualTo(A_ROOM_RAW_NAME)
+            assertThat(initialState.roomRawName.text.toString()).isEqualTo(A_ROOM_RAW_NAME)
             assertThat(initialState.roomAvatarUrl).isEqualTo(AN_AVATAR_URL)
-            assertThat(initialState.roomTopic).isEqualTo(room.info().topic.orEmpty())
+            assertThat(initialState.roomTopic.text.toString()).isEqualTo(room.info().topic.orEmpty())
             assertThat(initialState.avatarActions).containsExactly(
                 AvatarAction.ChoosePhoto,
                 AvatarAction.TakePhoto,
@@ -240,31 +248,26 @@ class RoomDetailsEditPresenterTest {
         )
         presenter.test {
             val initialState = awaitFirstItem()
-            assertThat(initialState.roomTopic).isEqualTo("My topic")
-            assertThat(initialState.roomRawName).isEqualTo("Name")
+            assertThat(initialState.roomTopic.text.toString()).isEqualTo("My topic")
+            assertThat(initialState.roomRawName.text.toString()).isEqualTo("Name")
             assertThat(initialState.roomAvatarUrl).isEqualTo(AN_AVATAR_URL)
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomName("Name II"))
+            initialState.roomRawName.setTextAndPlaceCursorAtEnd("Name II")
+            // The save button gets enabled
             awaitItem().apply {
-                assertThat(roomTopic).isEqualTo("My topic")
-                assertThat(roomRawName).isEqualTo("Name II")
+                assertThat(saveButtonEnabled).isTrue()
+                assertThat(roomTopic.text.toString()).isEqualTo("My topic")
+                assertThat(roomRawName.text.toString()).isEqualTo("Name II")
                 assertThat(roomAvatarUrl).isEqualTo(AN_AVATAR_URL)
             }
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomName("Name III"))
-            awaitItem().apply {
-                assertThat(roomTopic).isEqualTo("My topic")
-                assertThat(roomRawName).isEqualTo("Name III")
-                assertThat(roomAvatarUrl).isEqualTo(AN_AVATAR_URL)
-            }
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomTopic("Another topic"))
-            awaitItem().apply {
-                assertThat(roomTopic).isEqualTo("Another topic")
-                assertThat(roomRawName).isEqualTo("Name III")
-                assertThat(roomAvatarUrl).isEqualTo(AN_AVATAR_URL)
-            }
+            // Further text changes do not change the state, the TextFieldStates are updated
+            initialState.roomRawName.setTextAndPlaceCursorAtEnd("Name III")
+            initialState.roomTopic.setTextAndPlaceCursorAtEnd("Another topic")
+            assertThat(initialState.roomTopic.text.toString()).isEqualTo("Another topic")
+            assertThat(initialState.roomRawName.text.toString()).isEqualTo("Name III")
             initialState.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.Remove))
             awaitItem().apply {
-                assertThat(roomTopic).isEqualTo("Another topic")
-                assertThat(roomRawName).isEqualTo("Name III")
+                assertThat(roomTopic.text.toString()).isEqualTo("Another topic")
+                assertThat(roomRawName.text.toString()).isEqualTo("Name III")
                 assertThat(roomAvatarUrl).isNull()
             }
         }
@@ -348,16 +351,16 @@ class RoomDetailsEditPresenterTest {
             val initialState = awaitFirstItem()
             assertThat(initialState.saveButtonEnabled).isFalse()
             // Once a change is made, the save button is enabled
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomName("Name II"))
+            initialState.roomRawName.setTextAndPlaceCursorAtEnd("Name II")
             assertThat(awaitItem().saveButtonEnabled).isTrue()
             // If it's reverted then the save disables again
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomName("Name"))
+            initialState.roomRawName.setTextAndPlaceCursorAtEnd("Name")
             assertThat(awaitItem().saveButtonEnabled).isFalse()
             // Make a change...
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomTopic("Another topic"))
+            initialState.roomTopic.setTextAndPlaceCursorAtEnd("Another topic")
             assertThat(awaitItem().saveButtonEnabled).isTrue()
             // Revert it...
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomTopic("My topic"))
+            initialState.roomTopic.setTextAndPlaceCursorAtEnd("My topic")
             assertThat(awaitItem().saveButtonEnabled).isFalse()
             // Make a change...
             initialState.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.Remove))
@@ -385,16 +388,16 @@ class RoomDetailsEditPresenterTest {
             val initialState = awaitFirstItem()
             assertThat(initialState.saveButtonEnabled).isFalse()
             // Once a change is made, the save button is enabled
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomName("Name II"))
+            initialState.roomRawName.setTextAndPlaceCursorAtEnd("Name II")
             assertThat(awaitItem().saveButtonEnabled).isTrue()
             // If it's reverted then the save disables again
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomName("fallback"))
+            initialState.roomRawName.setTextAndPlaceCursorAtEnd("fallback")
             assertThat(awaitItem().saveButtonEnabled).isFalse()
             // Make a change...
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomTopic("Another topic"))
+            initialState.roomTopic.setTextAndPlaceCursorAtEnd("Another topic")
             assertThat(awaitItem().saveButtonEnabled).isTrue()
             // Revert it...
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomTopic(""))
+            initialState.roomTopic.setTextAndPlaceCursorAtEnd("")
             assertThat(awaitItem().saveButtonEnabled).isFalse()
             // Make a change...
             initialState.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
@@ -425,11 +428,11 @@ class RoomDetailsEditPresenterTest {
         )
         presenter.test {
             val initialState = awaitFirstItem()
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomName("New name"))
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomTopic("New topic"))
+            initialState.roomRawName.setTextAndPlaceCursorAtEnd("New name")
+            initialState.roomTopic.setTextAndPlaceCursorAtEnd("New topic")
             initialState.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.Remove))
             initialState.eventSink(RoomDetailsEditEvent.Save)
-            skipItems(5)
+            skipItems(4)
             setNameResult.assertions().isCalledOnce().with(value("New name"))
             setTopicResult.assertions().isCalledOnce().with(value("New topic"))
             removeAvatarResult.assertions().isCalledOnce()
@@ -450,8 +453,8 @@ class RoomDetailsEditPresenterTest {
         )
         presenter.test {
             val initialState = awaitItem()
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomName("   Name   "))
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomTopic("  My topic  "))
+            initialState.roomRawName.setTextAndPlaceCursorAtEnd("   Name   ")
+            initialState.roomTopic.setTextAndPlaceCursorAtEnd("  My topic  ")
             initialState.eventSink(RoomDetailsEditEvent.Save)
             cancelAndIgnoreRemainingEvents()
         }
@@ -471,7 +474,7 @@ class RoomDetailsEditPresenterTest {
         )
         presenter.test {
             val initialState = awaitItem()
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomTopic(""))
+            initialState.roomTopic.setTextAndPlaceCursorAtEnd("")
             initialState.eventSink(RoomDetailsEditEvent.Save)
             cancelAndIgnoreRemainingEvents()
             deleteCallback.assertions().isCalledOnce().with(value(null))
@@ -492,7 +495,7 @@ class RoomDetailsEditPresenterTest {
         )
         presenter.test {
             val initialState = awaitItem()
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomName(""))
+            initialState.roomRawName.setTextAndPlaceCursorAtEnd("")
             initialState.eventSink(RoomDetailsEditEvent.Save)
             cancelAndIgnoreRemainingEvents()
             deleteCallback.assertions().isCalledOnce().with(value(null))
@@ -524,9 +527,11 @@ class RoomDetailsEditPresenterTest {
                     value(MimeTypes.Jpeg),
                     matching<ByteArray> { it.contentEquals(fakeFileContents) }
                 )
-                deleteCallback.assertions().isCalledExactly(2).withSequence(
+                // The last one is the picked file, released once it has been uploaded.
+                deleteCallback.assertions().isCalledExactly(3).withSequence(
                     listOf(value(null)),
                     listOf(value(roomAvatarUri)),
+                    listOf(value(anotherAvatarUri)),
                 )
             }
         } finally {
@@ -565,7 +570,7 @@ class RoomDetailsEditPresenterTest {
             avatarUrl = AN_AVATAR_URL,
             setNameResult = { Result.failure(RuntimeException("!")) },
         )
-        saveAndAssertFailure(room, RoomDetailsEditEvent.UpdateRoomName("New name"), deleteCallbackNumberOfInvocation = 1)
+        saveAndAssertFailure(room, deleteCallbackNumberOfInvocation = 1) { it.roomRawName.setTextAndPlaceCursorAtEnd("New name") }
     }
 
     @Test
@@ -576,7 +581,7 @@ class RoomDetailsEditPresenterTest {
             avatarUrl = AN_AVATAR_URL,
             setTopicResult = { Result.failure(RuntimeException("!")) },
         )
-        saveAndAssertFailure(room, RoomDetailsEditEvent.UpdateRoomTopic("New topic"), deleteCallbackNumberOfInvocation = 1)
+        saveAndAssertFailure(room, deleteCallbackNumberOfInvocation = 1) { it.roomTopic.setTextAndPlaceCursorAtEnd("New topic") }
     }
 
     @Test
@@ -587,7 +592,7 @@ class RoomDetailsEditPresenterTest {
             avatarUrl = AN_AVATAR_URL,
             removeAvatarResult = { Result.failure(RuntimeException("!")) },
         )
-        saveAndAssertFailure(room, RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.Remove), deleteCallbackNumberOfInvocation = 2)
+        saveAndAssertFailure(room, deleteCallbackNumberOfInvocation = 2) { it.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.Remove)) }
     }
 
     @Test
@@ -600,7 +605,9 @@ class RoomDetailsEditPresenterTest {
             updateAvatarResult = { _, _ -> Result.failure(RuntimeException("!")) },
         )
         try {
-            saveAndAssertFailure(room, RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.ChoosePhoto), deleteCallbackNumberOfInvocation = 2)
+            saveAndAssertFailure(room, deleteCallbackNumberOfInvocation = 2) {
+                it.eventSink(RoomDetailsEditEvent.HandleAvatarAction(AvatarAction.ChoosePhoto))
+            }
         } finally {
             tmpFile.delete()
         }
@@ -623,7 +630,7 @@ class RoomDetailsEditPresenterTest {
         try {
             presenter.test {
                 val initialState = awaitItem()
-                initialState.eventSink(RoomDetailsEditEvent.UpdateRoomTopic("foo"))
+                initialState.roomTopic.setTextAndPlaceCursorAtEnd("foo")
                 initialState.eventSink(RoomDetailsEditEvent.Save)
                 skipItems(3)
                 assertThat(awaitItem().saveAction).isInstanceOf(AsyncAction.Failure::class.java)
@@ -649,7 +656,7 @@ class RoomDetailsEditPresenterTest {
             val initialState = awaitFirstItem()
             assertThat(initialState.saveButtonEnabled).isFalse()
             // Once a change is made, the save button is enabled
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomName("Name edited"))
+            initialState.roomRawName.setTextAndPlaceCursorAtEnd("Name edited")
             awaitItem().apply {
                 assertThat(saveButtonEnabled).isTrue()
                 eventSink(RoomDetailsEditEvent.OnBackPress)
@@ -693,7 +700,7 @@ class RoomDetailsEditPresenterTest {
             val initialState = awaitFirstItem()
             assertThat(initialState.saveButtonEnabled).isFalse()
             // Once a change is made, the save button is enabled
-            initialState.eventSink(RoomDetailsEditEvent.UpdateRoomName("Name edited"))
+            initialState.roomRawName.setTextAndPlaceCursorAtEnd("Name edited")
             awaitItem().apply {
                 assertThat(saveButtonEnabled).isTrue()
                 eventSink(RoomDetailsEditEvent.OnBackPress)
@@ -708,8 +715,8 @@ class RoomDetailsEditPresenterTest {
 
     private suspend fun saveAndAssertFailure(
         room: JoinedRoom,
-        event: RoomDetailsEditEvent,
         deleteCallbackNumberOfInvocation: Int = 2,
+        action: (RoomDetailsEditState) -> Unit,
     ) {
         val deleteCallback = lambdaRecorder<Uri?, Unit> {}
         val presenter = createRoomDetailsEditPresenter(
@@ -718,7 +725,7 @@ class RoomDetailsEditPresenterTest {
         )
         presenter.test {
             val initialState = awaitFirstItem()
-            initialState.eventSink(event)
+            action(initialState)
             initialState.eventSink(RoomDetailsEditEvent.Save)
             skipItems(1)
             assertThat(awaitItem().saveAction).isInstanceOf(AsyncAction.Loading::class.java)

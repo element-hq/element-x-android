@@ -22,7 +22,7 @@ class KonsistFlowTest {
         // and
         // ```)
         //     .collectAsState```
-        val regex = "(.*)\\)(\n\\s*)*\\.collectAsState".toRegex()
+        val regex = """(.*)\)(\n\s*)*\.collectAsState""".toRegex()
 
         Konsist
             .scopeFromProject()

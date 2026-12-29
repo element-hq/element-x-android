@@ -25,6 +25,7 @@
   <string name="screen_room_details_leave_conversation_title">"离开聊天"</string>
   <string name="screen_room_details_leave_room_title">"离开房间"</string>
   <string name="screen_room_details_media_gallery_title">"媒体与文件"</string>
+  <string name="screen_room_details_message_retention_title">"信息保留期"</string>
   <string name="screen_room_details_notification_mode_custom">"自定义"</string>
   <string name="screen_room_details_notification_mode_default">"默认"</string>
   <string name="screen_room_details_notification_title">"通知"</string>
@@ -56,7 +57,7 @@
   <string name="screen_room_member_list_mode_banned">"已封禁用户"</string>
   <string name="screen_room_member_list_mode_members">"成员"</string>
   <plurals name="screen_room_member_list_pending_header_title">
-    <item quantity="other">"%1$d 受邀"</item>
+    <item quantity="other">"%1$d 个人受邀"</item>
   </plurals>
   <string name="screen_room_member_list_pending_status">"待处理"</string>
   <string name="screen_room_member_list_role_administrator">"管理员"</string>

@@ -219,7 +219,8 @@ class DefaultHtmlMessageParser(
                     // A link to a specific event is a regular link, not a mention pill.
                     null
                 }
-                else -> null
+                is PermalinkData.FallbackLink,
+                is PermalinkData.RoomEmailInviteLink -> null
             }
         }
 

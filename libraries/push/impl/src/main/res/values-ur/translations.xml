@@ -15,7 +15,6 @@
   <string name="notification_invite_body_with_sender">"%1$s نے آپ کو چیٹ کے لیے مدعو کیا"</string>
   <string name="notification_mentioned_you_body">"آپ کا تذکرہ کیا: %1$s"</string>
   <string name="notification_reaction_body">"%1$s کے ساتھ ردعمل کیا"</string>
-  <string name="notification_room_action_mark_as_read">"بطور مقروءہ نشانزد کریں"</string>
   <string name="notification_room_action_quick_reply">"فوری جواب"</string>
   <string name="notification_room_invite_body">"آپ کو کمرے میں شامل ہونے کی دعوت دی"</string>
   <string name="notification_room_invite_body_with_sender">"%1$s نے آپ کو روم میں شامل ہونے کی دعوت دی"</string>

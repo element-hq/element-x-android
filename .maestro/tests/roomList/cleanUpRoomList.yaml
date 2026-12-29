@@ -1,21 +1,31 @@
 appId: ${MAESTRO_APP_ID}
 ---
-# Clean up the room list if it was left in a bad state by previous tests
-- runFlow:
-    when:
+# Clean up the room list if it was left in a bad state by previous tests.
+# Wait for the room list to be synced first, otherwise the leftovers are not displayed yet and the cleanup is skipped.
+- runFlow: ../assertions/assertRoomListSynced.yaml
+# Several leftovers can exist if several previous runs failed, so loop while some are visible.
+- repeat:
+    times: 5
+    while:
       visible: 'aRoomName'
     commands:
       - longPressOn: 'aRoomName'
       - tapOn:
           text: "Leave room"
           index: 0
-      - tapOn: "Leave"
-- runFlow:
-    when:
-      visible: ${MAESTRO_INVITEE1_MXID}
+      - tapOn:
+          id: "dialog-positive"
+      - waitForAnimationToEnd
+# The DM is displayed with the display name of the invitee, which is the localpart of its Matrix ID for the test accounts.
+- repeat:
+    times: 5
+    while:
+      visible: ${MAESTRO_INVITEE1_MXID.substring(1, MAESTRO_INVITEE1_MXID.indexOf(':'))}
     commands:
-      - longPressOn: ${MAESTRO_INVITEE1_MXID}
+      - longPressOn: ${MAESTRO_INVITEE1_MXID.substring(1, MAESTRO_INVITEE1_MXID.indexOf(':'))}
       - tapOn:
           text: "Leave room"
           index: 0
-      - tapOn: "Leave"
+      - tapOn:
+          id: "dialog-positive"
+      - waitForAnimationToEnd

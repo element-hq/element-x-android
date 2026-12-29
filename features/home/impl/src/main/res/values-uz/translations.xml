@@ -14,7 +14,6 @@
   <string name="confirm_recovery_key_banner_title">"Kalit saqlash joyi sinxronlashmagan"</string>
   <string name="full_screen_intent_banner_message_android">"Muhim qoʻngʻiroqlarni oʻtkazib yubormasligingiz uchun telefoningiz qulflangan holatida toʻliq ekranli bildirishnomalarni ko‘rsatishga ruxsat beradigan qilib sozlamalaringizni oʻzgartiring."</string>
   <string name="full_screen_intent_banner_title_android">"Qoʻngʻiroq tajribangizni yaxshilang"</string>
-  <string name="screen_home_tab_chats">"Suhbatlar"</string>
   <string name="screen_home_tab_spaces">"Maydonlar"</string>
   <string name="screen_invites_decline_chat_message">"Haqiqatan ham qo\'shilish taklifini rad qilmoqchimisiz%1$s ?"</string>
   <string name="screen_invites_decline_chat_title">"Taklifni rad etish"</string>
@@ -44,8 +43,6 @@ Hozircha, boshqa suhbatlaringizni ko‘rish uchun filtrlarni bekor qilishingiz m
   <string name="screen_roomlist_filter_unreads_empty_state_title">"Tabriklaymiz! 
 Sizda oʻqilmagan xabarlar yoʻq!"</string>
   <string name="screen_roomlist_knock_event_sent_description">"Qo‘shilish so‘rovi yuborildi"</string>
-  <string name="screen_roomlist_main_space_title">"Suhbatlar"</string>
-  <string name="screen_roomlist_mark_as_read">"Oʻqilgan deb belgilash"</string>
   <string name="screen_roomlist_mark_as_unread">"Oʻqilmagan deb belgilash"</string>
   <string name="screen_roomlist_tombstoned_room_description">"Bu xona yangilandi"</string>
   <string name="screen_roomlist_your_spaces">"Maydonlaringiz"</string>

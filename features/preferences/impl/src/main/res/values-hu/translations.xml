@@ -56,7 +56,7 @@
   <string name="screen_labs_header_description">"Próbálja ki legújabb fejlesztéseinket. Ezek a funkciók még nem véglegesek, instabilak lehetnek és változhatnak."</string>
   <string name="screen_labs_header_title">"Kísérletezni szeretne?"</string>
   <string name="screen_labs_title">"Kísérletek"</string>
-  <string name="screen_moderation_and_safety_invites_heading">"Meghívók"</string>
+  <string name="screen_moderation_and_safety_invites_heading">"Meghívások"</string>
   <string name="screen_moderation_and_safety_other_users_heading">"Más felhasználók"</string>
   <string name="screen_moderation_and_safety_share_presence_heading">"A megjelenése"</string>
   <string name="screen_notification_settings_activity_section_title">"Tevékenység"</string>

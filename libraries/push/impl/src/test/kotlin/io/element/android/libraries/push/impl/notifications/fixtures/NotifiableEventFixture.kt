@@ -69,9 +69,7 @@ fun anInviteNotifiableEvent(
     roomName = A_ROOM_NAME,
     editedEventId = null,
     noisy = noisy,
-    title = "title",
     description = "description",
-    type = null,
     timestamp = 0,
     soundName = null,
     canBeReplaced = false,
@@ -92,6 +90,7 @@ fun aNotifiableMessageEvent(
     senderDisambiguatedDisplayName: String = A_USER_NAME_2,
     roomName: String? = A_ROOM_NAME,
     noisy: Boolean = false,
+    canSendMessage: Boolean = true,
 ) = NotifiableMessageEvent(
     sessionId = sessionId,
     eventId = eventId,
@@ -116,6 +115,7 @@ fun aNotifiableMessageEvent(
     isUpdated = false,
     hasMentionOrReply = hasMentionOrReply,
     type = type,
+    canSendMessage = canSendMessage,
 )
 
 fun aNotifiableCallEvent(

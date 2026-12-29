@@ -30,7 +30,6 @@
   <string name="a11y_pinned_location">"Fastgjort placering"</string>
   <string name="a11y_play">"Afspil"</string>
   <string name="a11y_playback_speed">"Afspilningshastighed"</string>
-  <string name="a11y_poll">"Afstemning"</string>
   <string name="a11y_poll_end">"Afsluttet afstemning"</string>
   <string name="a11y_qr_code">"QR-kode"</string>
   <string name="a11y_react_with">"Reager med%1$s"</string>

@@ -25,7 +25,7 @@ class DefaultInvitePeopleRenderer : InvitePeopleRenderer {
                 modifier = modifier
             )
         } else {
-            error("Unsupported state type: ${state::javaClass}")
+            error("Unsupported state type: ${state::class.java.simpleName}")
         }
     }
 }

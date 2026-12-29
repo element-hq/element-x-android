@@ -21,7 +21,6 @@
   <string name="screen_encryption_reset_bullet_3">"Je moet al je bestaande apparaten en contacten opnieuw verifiëren"</string>
   <string name="screen_encryption_reset_footer">"Stel je identiteit alleen opnieuw in als je geen toegang hebt tot een ander aangemeld apparaat en je je herstelsleutel kwijt bent."</string>
   <string name="screen_encryption_reset_title">"Kun je dit niet bevestigen? Je zult je identiteit opnieuw moeten instellen."</string>
-  <string name="screen_key_backup_disable_confirmation_action_turn_off">"Uitschakelen"</string>
   <string name="screen_key_backup_disable_confirmation_description">"Je verliest je versleutelde berichten als je bent uitgelogd op alle apparaten."</string>
   <string name="screen_key_backup_disable_confirmation_title">"Weet je zeker dat je de back-up wilt uitschakelen?"</string>
   <string name="screen_key_backup_disable_description">"Als je de back-up uitschakelt, verwijder je de back-up van je huidige versleuteling en schakel je andere beveiligingsfuncties uit. In dit geval zul je:"</string>

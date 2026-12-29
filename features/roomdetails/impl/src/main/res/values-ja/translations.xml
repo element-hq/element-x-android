@@ -25,6 +25,7 @@
   <string name="screen_room_details_leave_conversation_title">"会話を退出"</string>
   <string name="screen_room_details_leave_room_title">"ルームを退出"</string>
   <string name="screen_room_details_media_gallery_title">"ファイルとメディア"</string>
+  <string name="screen_room_details_message_retention_title">"メッセージの保持"</string>
   <string name="screen_room_details_notification_mode_custom">"カスタム"</string>
   <string name="screen_room_details_notification_mode_default">"デフォルト"</string>
   <string name="screen_room_details_notification_title">"通知"</string>

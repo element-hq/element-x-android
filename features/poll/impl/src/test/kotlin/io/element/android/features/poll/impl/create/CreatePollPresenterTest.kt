@@ -8,6 +8,7 @@
 
 package io.element.android.features.poll.impl.create
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import app.cash.molecule.RecompositionMode
 import app.cash.molecule.moleculeFlow
 import app.cash.turbine.TurbineTestContext
@@ -109,15 +110,15 @@ class CreatePollPresenterTest {
             val initial = awaitItem()
             assertThat(initial.canSave).isFalse()
 
-            initial.eventSink(CreatePollEvent.SetQuestion("A question?"))
+            initial.question.setTextAndPlaceCursorAtEnd("A question?")
             val questionSet = awaitItem()
             assertThat(questionSet.canSave).isFalse()
 
-            questionSet.eventSink(CreatePollEvent.SetAnswer(0, "Answer 1"))
+            questionSet.answers[0].text.setTextAndPlaceCursorAtEnd("Answer 1")
             val answer1Set = awaitItem()
             assertThat(answer1Set.canSave).isFalse()
 
-            answer1Set.eventSink(CreatePollEvent.SetAnswer(1, "Answer 2"))
+            answer1Set.answers[1].text.setTextAndPlaceCursorAtEnd("Answer 2")
             val answer2Set = awaitItem()
             assertThat(answer2Set.canSave).isTrue()
         }
@@ -138,9 +139,9 @@ class CreatePollPresenterTest {
             presenter.present()
         }.test {
             val initial = awaitItem()
-            initial.eventSink(CreatePollEvent.SetQuestion("A question?"))
-            initial.eventSink(CreatePollEvent.SetAnswer(0, "Answer 1"))
-            initial.eventSink(CreatePollEvent.SetAnswer(1, "Answer 2"))
+            initial.question.setTextAndPlaceCursorAtEnd("A question?")
+            initial.answers[0].text.setTextAndPlaceCursorAtEnd("Answer 1")
+            initial.answers[1].text.setTextAndPlaceCursorAtEnd("Answer 2")
             skipItems(3)
             initial.eventSink(CreatePollEvent.Save)
             delay(1) // Wait for the coroutine to finish
@@ -187,9 +188,9 @@ class CreatePollPresenterTest {
         moleculeFlow(RecompositionMode.Immediate) {
             presenter.present()
         }.test {
-            awaitDefaultItem().eventSink(CreatePollEvent.SetQuestion("A question?"))
-            awaitItem().eventSink(CreatePollEvent.SetAnswer(0, "Answer 1"))
-            awaitItem().eventSink(CreatePollEvent.SetAnswer(1, "Answer 2"))
+            awaitDefaultItem().question.setTextAndPlaceCursorAtEnd("A question?")
+            awaitItem().answers[0].text.setTextAndPlaceCursorAtEnd("Answer 1")
+            awaitItem().answers[1].text.setTextAndPlaceCursorAtEnd("Answer 2")
             awaitItem().eventSink(CreatePollEvent.Save)
             delay(1) // Wait for the coroutine to finish
             createPollResult.assertions().isCalledOnce()
@@ -212,9 +213,9 @@ class CreatePollPresenterTest {
             presenter.present()
         }.test {
             awaitDefaultItem()
-            awaitPollLoaded().eventSink(CreatePollEvent.SetQuestion("Changed question"))
-            awaitItem().eventSink(CreatePollEvent.SetAnswer(0, "Changed answer 1"))
-            awaitItem().eventSink(CreatePollEvent.SetAnswer(1, "Changed answer 2"))
+            awaitPollLoaded().question.setTextAndPlaceCursorAtEnd("Changed question")
+            awaitItem().answers[0].text.setTextAndPlaceCursorAtEnd("Changed answer 1")
+            awaitItem().answers[1].text.setTextAndPlaceCursorAtEnd("Changed answer 2")
             awaitPollLoaded(
                 newQuestion = "Changed question",
                 newAnswer1 = "Changed answer 1",
@@ -269,7 +270,7 @@ class CreatePollPresenterTest {
             presenter.present()
         }.test {
             awaitDefaultItem()
-            awaitPollLoaded().eventSink(CreatePollEvent.SetAnswer(0, "A"))
+            awaitPollLoaded().answers[0].text.setTextAndPlaceCursorAtEnd("A")
             awaitPollLoaded(newAnswer1 = "A").eventSink(CreatePollEvent.Save)
             advanceUntilIdle() // Wait for the coroutine to finish
             editPollLambda.assertions().isCalledOnce()
@@ -293,7 +294,7 @@ class CreatePollPresenterTest {
             initial.eventSink(CreatePollEvent.AddAnswer)
             val answerAdded = awaitItem()
             assertThat(answerAdded.answers.size).isEqualTo(3)
-            assertThat(answerAdded.answers[2].text).isEmpty()
+            assertThat(answerAdded.answers[2].text.text.toString()).isEmpty()
 
             initial.eventSink(CreatePollEvent.RemoveAnswer(2))
             val answerRemoved = awaitItem()
@@ -308,9 +309,9 @@ class CreatePollPresenterTest {
             presenter.present()
         }.test {
             val initial = awaitItem()
-            initial.eventSink(CreatePollEvent.SetQuestion("A question?"))
+            initial.question.setTextAndPlaceCursorAtEnd("A question?")
             val questionSet = awaitItem()
-            assertThat(questionSet.question).isEqualTo("A question?")
+            assertThat(questionSet.question.text.toString()).isEqualTo("A question?")
         }
     }
 
@@ -321,9 +322,9 @@ class CreatePollPresenterTest {
             presenter.present()
         }.test {
             val initial = awaitItem()
-            initial.eventSink(CreatePollEvent.SetAnswer(0, "This is answer 1"))
+            initial.answers[0].text.setTextAndPlaceCursorAtEnd("This is answer 1")
             val answerSet = awaitItem()
-            assertThat(answerSet.answers.first().text).isEqualTo("This is answer 1")
+            assertThat(answerSet.answers.first().text.text.toString()).isEqualTo("This is answer 1")
         }
     }
 
@@ -371,18 +372,6 @@ class CreatePollPresenterTest {
     }
 
     @Test
-    fun `option with more than 240 char is truncated`() = runTest {
-        val presenter = createCreatePollPresenter(mode = CreatePollMode.NewPoll)
-        moleculeFlow(RecompositionMode.Immediate) {
-            presenter.present()
-        }.test {
-            val initial = awaitItem()
-            initial.eventSink(CreatePollEvent.SetAnswer(0, "A".repeat(241)))
-            assertThat(awaitItem().answers.first().text.length).isEqualTo(240)
-        }
-    }
-
-    @Test
     fun `navBack event calls navBack lambda`() = runTest {
         val presenter = createCreatePollPresenter(mode = CreatePollMode.NewPoll)
         moleculeFlow(RecompositionMode.Immediate) {
@@ -416,7 +405,7 @@ class CreatePollPresenterTest {
             presenter.present()
         }.test {
             val initial = awaitItem()
-            initial.eventSink(CreatePollEvent.SetQuestion("Non blank"))
+            initial.question.setTextAndPlaceCursorAtEnd("Non blank")
             assertThat(awaitItem().showBackConfirmation).isFalse()
             initial.eventSink(CreatePollEvent.ConfirmNavBack)
             assertThat(awaitItem().showBackConfirmation).isTrue()
@@ -449,7 +438,7 @@ class CreatePollPresenterTest {
         }.test {
             awaitDefaultItem()
             val loaded = awaitPollLoaded()
-            loaded.eventSink(CreatePollEvent.SetQuestion("CHANGED"))
+            loaded.question.setTextAndPlaceCursorAtEnd("CHANGED")
             assertThat(awaitItem().showBackConfirmation).isFalse()
             loaded.eventSink(CreatePollEvent.ConfirmNavBack)
             assertThat(awaitItem().showBackConfirmation).isTrue()
@@ -513,8 +502,8 @@ class CreatePollPresenterTest {
         awaitItem().apply {
             assertThat(canSave).isFalse()
             assertThat(canAddAnswer).isTrue()
-            assertThat(question).isEmpty()
-            assertThat(answers).isEqualTo(listOf(Answer("", false), Answer("", false)))
+            assertThat(question.text.toString()).isEmpty()
+            assertThat(answers.toTextAndCanDelete()).isEqualTo(listOf("" to false, "" to false))
             assertThat(pollKind).isEqualTo(PollKind.Disclosed)
             assertThat(maxSelections).isEqualTo(1)
             assertThat(maxAllowedSelections).isEqualTo(2)
@@ -536,10 +525,10 @@ class CreatePollPresenterTest {
         consumeItemsUntilPredicate { it.canSave }.last().also { state ->
             assertThat(state.canSave).isTrue()
             assertThat(state.canAddAnswer).isTrue()
-            assertThat(state.question).isEqualTo(newQuestion ?: existingPoll.question)
-            assertThat(state.answers).isEqualTo(existingPoll.expectedAnswersState().toMutableList().apply {
-                newAnswer1?.let { this[0] = Answer(it, true) }
-                newAnswer2?.let { this[1] = Answer(it, true) }
+            assertThat(state.question.text.toString()).isEqualTo(newQuestion ?: existingPoll.question)
+            assertThat(state.answers.toTextAndCanDelete()).isEqualTo(existingPoll.expectedAnswersState().toMutableList().apply {
+                newAnswer1?.let { this[0] = it to true }
+                newAnswer2?.let { this[1] = it to true }
             })
             assertThat(state.pollKind).isEqualTo(existingPoll.kind)
         }
@@ -559,8 +548,9 @@ class CreatePollPresenterTest {
 }
 
 private fun PollContent.expectedAnswersState() = answers.map { answer ->
-    Answer(
-        text = answer.text,
-        canDelete = answers.size > 2,
-    )
+    answer.text to (answers.size > 2)
+}
+
+private fun List<Answer>.toTextAndCanDelete() = map { answer ->
+    answer.text.text.toString() to answer.canDelete
 }

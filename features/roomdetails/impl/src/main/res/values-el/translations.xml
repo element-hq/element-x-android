@@ -81,6 +81,6 @@
   <string name="screen_room_notification_settings_mode_all_messages">"Όλα τα μηνύματα"</string>
   <string name="screen_room_notification_settings_mode_mentions_and_keywords">"Μόνο για αναφορές και απαντήσεις"</string>
   <string name="screen_room_notification_settings_room_custom_settings_title">"Σε αυτήν την αίθουσα, ειδοποιήστε με για"</string>
-  <string name="screen_roomlist_mark_as_read">"Επισήμανση ως αναγνωσμένου"</string>
+  <string name="screen_roomlist_mark_as_read">"Σήμανση ως αναγνωσμένου"</string>
   <string name="screen_roomlist_mark_as_unread">"Επισήμανση ως μη αναγνωσμένου"</string>
 </resources>

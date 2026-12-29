@@ -12,6 +12,8 @@ package io.element.android.features.preferences.impl.moderation
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -125,8 +127,10 @@ class ModerationAndSafetyViewTest : RobolectricTest() {
                 setHideInviteAvatarsAction = AsyncAction.Loading
             ),
         )
-        // The toggle should be disabled, so clicking should not emit any events
-        clickOn(R.string.screen_advanced_settings_hide_invite_avatars_toggle_title)
+        // The toggle should be disabled, and not clickable
+        onNodeWithText(activity!!.getString(R.string.screen_advanced_settings_hide_invite_avatars_toggle_title))
+            .assertIsNotEnabled()
+            .assert(hasClickAction().not())
     }
 
     @Test

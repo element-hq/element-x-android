@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
-  <string name="screen_signed_out_reason_1">"Вы изменили свой пароль в другой сессии"</string>
-  <string name="screen_signed_out_reason_2">"Вы удалили сессию из другой сессии"</string>
-  <string name="screen_signed_out_reason_3">"Администратор вашего сервера аннулировал ваш доступ"</string>
-  <string name="screen_signed_out_title">"Вы вышли из системы"</string>
+  <string name="screen_signed_out_reason_1">"Вы удалили это устройство из своей учетной записи"</string>
+  <string name="screen_signed_out_reason_2">"Вы сменили пароль на другом устройстве"</string>
+  <string name="screen_signed_out_reason_3">"Срок действия сессии на вашем сервере истек или администратор заблокировал ваш доступ"</string>
+  <string name="screen_signed_out_subtitle_v2">"Это устройство было удалено по одной из причин, перечисленных ниже. Пожалуйста, войдите в систему снова, чтобы подключить это устройство к вашей учетной записи."</string>
+  <string name="screen_signed_out_title">"Устройство удалено"</string>
 </resources>

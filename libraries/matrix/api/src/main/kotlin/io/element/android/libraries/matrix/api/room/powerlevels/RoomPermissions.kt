@@ -15,9 +15,14 @@ import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.room.BaseRoom
 import io.element.android.libraries.matrix.api.room.MessageEventType
 import io.element.android.libraries.matrix.api.room.StateEventType
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 /**
  * Provides information about the permissions of users in a room.
@@ -182,21 +187,30 @@ fun <T> Result<RoomPermissions>.use(default: T, block: (RoomPermissions) -> T): 
     )
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 fun <T> BaseRoom.permissionsFlow(default: T, block: (RoomPermissions) -> T): Flow<T> {
     return roomInfoFlow
-        .map { info ->
-            // If the user is a privileged creator, we return a constant hashcode to avoid recomputing permissions
-            // each time the power levels change (as they have all permissions).
-            if (info.privilegedCreatorRole && info.creators.contains(sessionId)) {
-                Long.MAX_VALUE
+        .map { info -> info.privilegedCreatorRole && sessionId in info.creators }
+        .distinctUntilChanged()
+        .flatMapLatest { isPrivilegedCreator ->
+            if (isPrivilegedCreator) {
+                // Privileged creators have all the permissions, no need to observe the power levels changes.
+                flowOf(Unit)
             } else {
-                info.roomPowerLevels?.hashCode() ?: 0L
+                val roomInfoKeyFlow = roomInfoFlow
+                    // Also recompute when the encryption state changes, since it affects which event type is checked to send messages.
+                    .map { info -> info.roomPowerLevels.hashCode() to info.isEncrypted }
+                    .distinctUntilChanged()
+                // RoomInfo.roomPowerLevels does not contain the power levels required for each event type (e.g. m.room.message),
+                // so also recompute the permissions each time the m.room.power_levels state event is updated.
+                val powerLevelsEventFlow = powerLevelsUpdates.onStart { emit(Unit) }
+                combine(roomInfoKeyFlow, powerLevelsEventFlow) { _, _ -> }
             }
         }
-        .distinctUntilChanged()
         .map {
             roomPermissions().use(default, block)
         }
+        .distinctUntilChanged()
 }
 
 @Composable

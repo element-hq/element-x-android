@@ -4,6 +4,12 @@ appId: ${MAESTRO_APP_ID}
 - tapOn: "Create room"
 - tapOn: "Search for someone"
 - inputText: ${MAESTRO_INVITEE1_MXID}
+# The user directory search on the server can be slow
+- extendedWaitUntil:
+    visible:
+      text: ${MAESTRO_INVITEE1_MXID}
+      index: 1
+    timeout: 30000
 - tapOn:
     text: ${MAESTRO_INVITEE1_MXID}
     index: 1

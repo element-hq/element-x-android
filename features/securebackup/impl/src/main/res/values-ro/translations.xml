@@ -44,7 +44,7 @@
   <string name="screen_custom_recovery_key_success_title">"Backupul dvs. este acum complet configurat"</string>
   <string name="screen_encryption_reset_action_continue_reset">"Continuați"</string>
   <string name="screen_encryption_reset_bullet_1">"Detaliile contului, contactele, preferințele și lista de conversații vor fi păstrate"</string>
-  <string name="screen_encryption_reset_bullet_2">"Veți pierde orice istoric de mesaje care este stocat doar pe server"</string>
+  <string name="screen_encryption_reset_bullet_2">"Veți pierde orice istoric de mesaje criptate care este stocat doar pe server"</string>
   <string name="screen_encryption_reset_bullet_3">"Alți utilizatori vor vedea că identitatea dvs. digitală a fost resetată"</string>
   <string name="screen_encryption_reset_bullet_4">"Orice dispozitive la care sunteți conectat(ă) vor trebui reconfirmate."</string>
   <string name="screen_encryption_reset_footer">"Resetați-vă identitatea digitală numai dacă nu aveți acces la un alt dispozitiv conectat și ați pierdut cheia de recuperare."</string>

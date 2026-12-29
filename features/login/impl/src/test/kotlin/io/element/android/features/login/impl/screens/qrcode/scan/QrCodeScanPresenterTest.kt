@@ -9,6 +9,9 @@
 package io.element.android.features.login.impl.screens.qrcode.scan
 
 import com.google.common.truth.Truth.assertThat
+import io.element.android.features.enterprise.test.FakeEnterpriseService
+import io.element.android.features.login.impl.accesscontrol.DefaultAccountProviderAccessControl
+import io.element.android.features.login.impl.changeserver.AccountProviderAccessException
 import io.element.android.features.login.impl.qrcode.FakeQrCodeLoginManager
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.matrix.api.auth.qrlogin.QrCodeLoginStep
@@ -16,6 +19,7 @@ import io.element.android.libraries.matrix.api.auth.qrlogin.QrLoginException
 import io.element.android.libraries.matrix.test.auth.qrlogin.FakeMatrixQrCodeLoginData
 import io.element.android.libraries.matrix.test.auth.qrlogin.FakeMatrixQrCodeLoginDataFactory
 import io.element.android.tests.testutils.lambda.lambdaRecorder
+import io.element.android.tests.testutils.lambda.value
 import io.element.android.tests.testutils.test
 import io.element.android.tests.testutils.testCoroutineDispatchers
 import kotlinx.coroutines.test.TestScope
@@ -102,13 +106,75 @@ class QrCodeScanPresenterTest {
         }
     }
 
+    @Test
+    fun `present - scanned QR code successfully, but homeserver enforces Element Pro`() = runTest {
+        val qrCodeLoginDataFactory = FakeMatrixQrCodeLoginDataFactory(
+            parseQrCodeLoginDataResult = {
+                Result.success(
+                    FakeMatrixQrCodeLoginData(
+                        serverNameResult = { "example.com" }
+                    )
+                )
+            }
+        )
+        val isElementProEnforcedResult = lambdaRecorder<String, Boolean> { true }
+        val presenter = createQrCodeScanPresenter(
+            qrCodeLoginDataFactory = qrCodeLoginDataFactory,
+            // isAllowedToConnectToAccountProviderResult is not provided, so the test would fail if it was invoked
+            enterpriseService = FakeEnterpriseService(
+                isElementProEnforcedResult = isElementProEnforcedResult,
+            ),
+        )
+        presenter.test {
+            val initialState = awaitItem()
+            initialState.eventSink(QrCodeScanEvent.QrCodeScanned(byteArrayOf()))
+            assertThat(awaitItem().isScanning).isFalse()
+            assertThat(awaitItem().authenticationAction.isLoading()).isTrue()
+            val error = awaitItem().authenticationAction.errorOrNull() as AccountProviderAccessException.NeedElementProException
+            assertThat(error.unauthorisedAccountProviderTitle).isEqualTo("example.com")
+            assertThat(error.applicationId).isEqualTo(DefaultAccountProviderAccessControl.ELEMENT_PRO_APPLICATION_ID)
+        }
+        isElementProEnforcedResult.assertions().isCalledOnce().with(value("example.com"))
+    }
+
+    @Test
+    fun `present - scanned QR code without server name successfully, Element Pro check is skipped`() = runTest {
+        val qrCodeLoginDataFactory = FakeMatrixQrCodeLoginDataFactory(
+            parseQrCodeLoginDataResult = {
+                Result.success(
+                    FakeMatrixQrCodeLoginData(
+                        serverNameResult = { null }
+                    )
+                )
+            }
+        )
+        val presenter = createQrCodeScanPresenter(
+            qrCodeLoginDataFactory = qrCodeLoginDataFactory,
+            // isElementProEnforcedResult is not provided, so the test would fail if it was invoked
+            enterpriseService = FakeEnterpriseService(),
+        )
+        presenter.test {
+            val initialState = awaitItem()
+            initialState.eventSink(QrCodeScanEvent.QrCodeScanned(byteArrayOf()))
+            assertThat(awaitItem().isScanning).isFalse()
+            assertThat(awaitItem().authenticationAction.isLoading()).isTrue()
+            assertThat(awaitItem().authenticationAction.isSuccess()).isTrue()
+        }
+    }
+
     private fun TestScope.createQrCodeScanPresenter(
         qrCodeLoginDataFactory: FakeMatrixQrCodeLoginDataFactory = FakeMatrixQrCodeLoginDataFactory(),
         coroutineDispatchers: CoroutineDispatchers = testCoroutineDispatchers(),
         qrCodeLoginManager: FakeQrCodeLoginManager = FakeQrCodeLoginManager(),
+        enterpriseService: FakeEnterpriseService = FakeEnterpriseService(
+            isElementProEnforcedResult = { false },
+        ),
     ) = QrCodeScanPresenter(
         qrCodeLoginDataFactory = qrCodeLoginDataFactory,
         qrCodeLoginManager = qrCodeLoginManager,
         coroutineDispatchers = coroutineDispatchers,
+        accountProviderAccessControl = DefaultAccountProviderAccessControl(
+            enterpriseService = enterpriseService,
+        ),
     )
 }
