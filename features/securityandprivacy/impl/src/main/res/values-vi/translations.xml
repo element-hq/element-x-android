@@ -8,4 +8,5 @@ Chúng tôi không khuyến khích bật mã hóa cho các phòng chat mà bất
   <string name="screen_security_and_privacy_encryption_section_header">"Mã hóa"</string>
   <string name="screen_security_and_privacy_room_access_space_members_option_title">"Thành viên không gian"</string>
   <string name="screen_security_and_privacy_room_address_section_footer">"Bạn cần một địa chỉ để hiển thị trong danh bạ công khai."</string>
+  <string name="screen_security_and_privacy_room_address_section_header">"Địa chỉ"</string>
 </resources>

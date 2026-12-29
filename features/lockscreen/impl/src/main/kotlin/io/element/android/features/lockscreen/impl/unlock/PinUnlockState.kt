@@ -8,6 +8,7 @@
 
 package io.element.android.features.lockscreen.impl.unlock
 
+import androidx.compose.foundation.text.input.TextFieldState
 import io.element.android.features.lockscreen.impl.biometric.BiometricAuthenticator
 import io.element.android.features.lockscreen.impl.biometric.BiometricUnlockError
 import io.element.android.features.lockscreen.impl.pin.model.PinEntry
@@ -16,6 +17,7 @@ import io.element.android.libraries.architecture.AsyncData
 
 data class PinUnlockState(
     val canNavigateBack: Boolean,
+    val pinTextFieldState: TextFieldState,
     val pinEntry: AsyncData<PinEntry>,
     val showWrongPinTitle: Boolean,
     val remainingAttempts: AsyncData<Int>,
@@ -31,7 +33,9 @@ data class PinUnlockState(
     } else {
         when (remainingAttempts) {
             is AsyncData.Success -> remainingAttempts.data > 0
-            else -> true
+            AsyncData.Uninitialized,
+            is AsyncData.Loading,
+            is AsyncData.Failure -> true
         }
     }
 

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="slash_command_description_avatar">"Меняет изображение профиля во всех чатах"</string>
+  <string name="slash_command_description_avatar_for_room">"Изменяет аватар только в этой комнате"</string>
+  <string name="slash_command_description_ban_user">"Заблокировать пользователя с указанным ID"</string>
+  <string name="slash_command_description_confetti">"Отправляет данное сообщение с конфетти"</string>
+  <string name="slash_command_description_crash_application">"Аварийное завершение работы приложения."</string>
+  <string name="slash_command_description_devtools">"Открыть инструмент разработчика"</string>
+  <string name="slash_command_description_emote">"Отображение действий"</string>
+  <string name="slash_command_description_ignore_user">"Игнорировать пользователя, скрыть сообщения от вас"</string>
+  <string name="slash_command_description_join_room">"Присоединиться к комнате по указанному адресу"</string>
+  <string name="slash_command_description_leave_room">"Выйти из текущей комнаты"</string>
+  <string name="slash_command_description_lenny">"Добавляет ( ͡° ͜ʖ ͡°) в начало сообщения"</string>
+  <string name="slash_command_description_nick">"Меняет ваше отображаемое имя"</string>
+  <string name="slash_command_description_nick_for_room">"Меняет ваше отображаемое имя только в текущей комнате"</string>
+  <string name="slash_command_description_remove_user">"Удаляет пользователя с указанным идентификатором из этой комнаты"</string>
+  <string name="slash_command_description_room_name">"Меняет название комнаты"</string>
+  <string name="slash_command_description_shrug">"Добавляет ¯\\_(ツ)_/¯ в начало сообщения"</string>
+  <string name="slash_command_description_table_flip">"Добавляет (╯°□°）╯︵ ┻━┻ в начало сообщения"</string>
+  <string name="slash_command_description_topic">"Установить тему комнаты"</string>
+  <string name="slash_command_description_unflip">"Добавляет ┬──┬ ノ( ゜-゜ノ) в начало сообщения"</string>
+  <string name="slash_command_description_upgrade_room">"Обновляет комнату до новой версии"</string>
+  <string name="slash_command_description_whois">"Показать информацию о пользователе"</string>
+  <string name="slash_command_error">"Ошибка команды"</string>
+  <string name="slash_command_error_discard_session_not_handled">"Поддерживается только в зашифрованных комнатах"</string>
+  <string name="slash_command_parameters_error">"Команда \"%1$s\" требует дополнительных параметров, либо некоторые параметры указаны неверно. Синтаксис следующий:
+
+%2$s"</string>
+  <string name="slash_command_unrecognized">"Неизвестная команда: %1$s"</string>
+</resources>

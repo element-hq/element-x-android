@@ -11,7 +11,6 @@
   <string name="screen_create_new_recovery_key_list_item_1">"გახსენით %1$s კომპიუტერზე"</string>
   <string name="screen_create_new_recovery_key_list_item_2">"შედით თქვენს ანგარიშში კიდევ ერთხელ"</string>
   <string name="screen_create_new_recovery_key_title">"გაანულეთ თქვენი ანგარიშის დაშიფვრა სხვა მოწყობილობის დახმარებით"</string>
-  <string name="screen_key_backup_disable_confirmation_action_turn_off">"გამორთვა"</string>
   <string name="screen_key_backup_disable_confirmation_description">"თქვენ დაკარგავთ დაშიფრულ შეტყობინებებს, თუ ყველა მოწყობილობიდან გამოხვალთ."</string>
   <string name="screen_key_backup_disable_confirmation_title">"დარწმუნებული ხართ, რომ გსურთ გამორთოთ სარეზერვო ასლი?"</string>
   <string name="screen_key_backup_disable_description">"სარეზერვო ასლის გამორთვა წაშლის თქვენი მიმდინარე დაშიფვრის გასაღების სარეზერვო ასლს და გამორთავს უსაფრთხოების სხვა ფუნქციებს. ამ შემთხვევაში, თქვენ:"</string>

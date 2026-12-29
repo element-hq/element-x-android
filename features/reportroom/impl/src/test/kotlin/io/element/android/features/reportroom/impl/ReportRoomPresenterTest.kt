@@ -8,6 +8,7 @@
 
 package io.element.android.features.reportroom.impl
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.reportroom.impl.fakes.FakeReportRoom
 import io.element.android.libraries.architecture.AsyncAction
@@ -27,7 +28,7 @@ class ReportRoomPresenterTest {
         val presenter = createReportRoomPresenter()
         presenter.test {
             awaitItem().also { state ->
-                assertThat(state.reason).isEmpty()
+                assertThat(state.reason.text.toString()).isEmpty()
                 assertThat(state.leaveRoom).isFalse()
                 assertThat(state.reportAction).isEqualTo(AsyncAction.Uninitialized)
                 assertThat(state.canReport).isFalse()
@@ -40,16 +41,16 @@ class ReportRoomPresenterTest {
         val presenter = createReportRoomPresenter()
         presenter.test {
             awaitItem().also { state ->
-                assertThat(state.reason).isEmpty()
+                assertThat(state.reason.text.toString()).isEmpty()
                 assertThat(state.canReport).isFalse()
                 assertThat(state.leaveRoom).isFalse()
-                state.eventSink(ReportRoomEvents.UpdateReason("Spam"))
+                state.reason.setTextAndPlaceCursorAtEnd("Spam")
             }
             awaitItem().also { state ->
-                assertThat(state.reason).isEqualTo("Spam")
+                assertThat(state.reason.text.toString()).isEqualTo("Spam")
                 assertThat(state.canReport).isTrue()
                 assertThat(state.leaveRoom).isFalse()
-                state.eventSink(ReportRoomEvents.ToggleLeaveRoom)
+                state.eventSink(ReportRoomEvent.ToggleLeaveRoom)
             }
             awaitItem().also { state ->
                 assertThat(state.leaveRoom).isTrue()
@@ -68,8 +69,8 @@ class ReportRoomPresenterTest {
         )
         val presenter = createReportRoomPresenter(roomId = roomId, reportRoom = reportRoom)
         presenter.test {
-            awaitItem().eventSink(ReportRoomEvents.ToggleLeaveRoom)
-            awaitItem().eventSink(ReportRoomEvents.Report)
+            awaitItem().eventSink(ReportRoomEvent.ToggleLeaveRoom)
+            awaitItem().eventSink(ReportRoomEvent.Report)
             awaitItem().also { state ->
                 assertThat(state.reportAction).isInstanceOf(AsyncAction.Loading::class.java)
             }
@@ -93,7 +94,7 @@ class ReportRoomPresenterTest {
         )
         val presenter = createReportRoomPresenter(roomId = roomId, reportRoom = reportRoom)
         presenter.test {
-            awaitItem().eventSink(ReportRoomEvents.Report)
+            awaitItem().eventSink(ReportRoomEvent.Report)
             awaitItem().also { state ->
                 assertThat(state.reportAction).isInstanceOf(AsyncAction.Loading::class.java)
             }
@@ -117,14 +118,14 @@ class ReportRoomPresenterTest {
         )
         val presenter = createReportRoomPresenter(roomId = roomId, reportRoom = reportRoom)
         presenter.test {
-            awaitItem().eventSink(ReportRoomEvents.ToggleLeaveRoom)
-            awaitItem().eventSink(ReportRoomEvents.Report)
+            awaitItem().eventSink(ReportRoomEvent.ToggleLeaveRoom)
+            awaitItem().eventSink(ReportRoomEvent.Report)
             awaitItem().also { state ->
                 assertThat(state.reportAction).isInstanceOf(AsyncAction.Loading::class.java)
             }
             awaitItem().also { state ->
                 assertThat(state.reportAction).isInstanceOf(AsyncAction.Failure::class.java)
-                state.eventSink(ReportRoomEvents.Report)
+                state.eventSink(ReportRoomEvent.Report)
             }
             awaitItem().also { state ->
                 assertThat(state.reportAction).isInstanceOf(AsyncAction.Loading::class.java)

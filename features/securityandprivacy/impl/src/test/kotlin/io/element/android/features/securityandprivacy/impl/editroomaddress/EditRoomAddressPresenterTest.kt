@@ -8,6 +8,7 @@
 
 package io.element.android.features.securityandprivacy.impl.editroomaddress
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.securityandprivacy.impl.FakeSecurityAndPrivacyNavigator
 import io.element.android.features.securityandprivacy.impl.SecurityAndPrivacyNavigator
@@ -45,7 +46,7 @@ class EditRoomAddressPresenterTest {
                 assertThat(canBeSaved).isFalse()
                 assertThat(saveAction).isEqualTo(AsyncAction.Uninitialized)
                 assertThat(roomAddressValidity).isEqualTo(RoomAddressValidity.Unknown)
-                assertThat(roomAddress).isEmpty()
+                assertThat(roomAddress.text.toString()).isEmpty()
             }
         }
     }
@@ -62,7 +63,7 @@ class EditRoomAddressPresenterTest {
                 assertThat(canBeSaved).isFalse()
                 assertThat(saveAction).isEqualTo(AsyncAction.Uninitialized)
                 assertThat(roomAddressValidity).isEqualTo(RoomAddressValidity.Unknown)
-                assertThat(roomAddress).isEqualTo("canonical")
+                assertThat(roomAddress.text.toString()).isEqualTo("canonical")
             }
         }
     }
@@ -84,7 +85,7 @@ class EditRoomAddressPresenterTest {
                 assertThat(canBeSaved).isFalse()
                 assertThat(saveAction).isEqualTo(AsyncAction.Uninitialized)
                 assertThat(roomAddressValidity).isEqualTo(RoomAddressValidity.Unknown)
-                assertThat(roomAddress).isEmpty()
+                assertThat(roomAddress.text.toString()).isEmpty()
             }
         }
     }
@@ -97,10 +98,10 @@ class EditRoomAddressPresenterTest {
         val presenter = createEditRoomAddressPresenter(roomAliasHelper = roomAliasHelper)
         presenter.test {
             with(awaitItem()) {
-                eventSink(EditRoomAddressEvents.RoomAddressChanged("invalid"))
+                roomAddress.setTextAndPlaceCursorAtEnd("invalid")
             }
             with(awaitItem()) {
-                assertThat(roomAddress).isEqualTo("invalid")
+                assertThat(roomAddress.text.toString()).isEqualTo("invalid")
                 assertThat(roomAddressValidity).isEqualTo(RoomAddressValidity.Unknown)
             }
             with(awaitItem()) {
@@ -115,10 +116,10 @@ class EditRoomAddressPresenterTest {
         val presenter = createEditRoomAddressPresenter()
         presenter.test {
             with(awaitItem()) {
-                eventSink(EditRoomAddressEvents.RoomAddressChanged("valid"))
+                roomAddress.setTextAndPlaceCursorAtEnd("valid")
             }
             with(awaitItem()) {
-                assertThat(roomAddress).isEqualTo("valid")
+                assertThat(roomAddress.text.toString()).isEqualTo("valid")
                 assertThat(roomAddressValidity).isEqualTo(RoomAddressValidity.Unknown)
             }
             with(awaitItem()) {
@@ -134,10 +135,10 @@ class EditRoomAddressPresenterTest {
         val presenter = createEditRoomAddressPresenter(client = client)
         presenter.test {
             with(awaitItem()) {
-                eventSink(EditRoomAddressEvents.RoomAddressChanged("valid"))
+                roomAddress.setTextAndPlaceCursorAtEnd("valid")
             }
             with(awaitItem()) {
-                assertThat(roomAddress).isEqualTo("valid")
+                assertThat(roomAddress.text.toString()).isEqualTo("valid")
                 assertThat(roomAddressValidity).isEqualTo(RoomAddressValidity.Unknown)
             }
             with(awaitItem()) {
@@ -163,13 +164,13 @@ class EditRoomAddressPresenterTest {
         val presenter = createEditRoomAddressPresenter(room = room, navigator = navigator)
         presenter.test {
             with(awaitItem()) {
-                eventSink(EditRoomAddressEvents.RoomAddressChanged("valid"))
+                roomAddress.setTextAndPlaceCursorAtEnd("valid")
             }
             skipItems(1)
             with(awaitItem()) {
                 assertThat(roomAddressValidity).isEqualTo(RoomAddressValidity.Valid)
                 assertThat(canBeSaved).isTrue()
-                eventSink(EditRoomAddressEvents.Save)
+                eventSink(EditRoomAddressEvent.Save)
             }
             with(awaitItem()) {
                 assertThat(saveAction).isEqualTo(AsyncAction.Loading)
@@ -212,13 +213,13 @@ class EditRoomAddressPresenterTest {
         val presenter = createEditRoomAddressPresenter(room = room, navigator = navigator)
         presenter.test {
             with(awaitItem()) {
-                eventSink(EditRoomAddressEvents.RoomAddressChanged("valid"))
+                roomAddress.setTextAndPlaceCursorAtEnd("valid")
             }
             skipItems(1)
             with(awaitItem()) {
                 assertThat(roomAddressValidity).isEqualTo(RoomAddressValidity.Valid)
                 assertThat(canBeSaved).isTrue()
-                eventSink(EditRoomAddressEvents.Save)
+                eventSink(EditRoomAddressEvent.Save)
             }
             with(awaitItem()) {
                 assertThat(saveAction).isEqualTo(AsyncAction.Loading)
@@ -263,13 +264,13 @@ class EditRoomAddressPresenterTest {
         val presenter = createEditRoomAddressPresenter(room = room, navigator = navigator)
         presenter.test {
             with(awaitItem()) {
-                eventSink(EditRoomAddressEvents.RoomAddressChanged("valid"))
+                roomAddress.setTextAndPlaceCursorAtEnd("valid")
             }
             skipItems(1)
             with(awaitItem()) {
                 assertThat(roomAddressValidity).isEqualTo(RoomAddressValidity.Valid)
                 assertThat(canBeSaved).isTrue()
-                eventSink(EditRoomAddressEvents.Save)
+                eventSink(EditRoomAddressEvent.Save)
             }
             with(awaitItem()) {
                 assertThat(saveAction).isEqualTo(AsyncAction.Loading)
@@ -309,13 +310,13 @@ class EditRoomAddressPresenterTest {
         )
         presenter.test {
             with(awaitItem()) {
-                eventSink(EditRoomAddressEvents.RoomAddressChanged("valid"))
+                roomAddress.setTextAndPlaceCursorAtEnd("valid")
             }
             skipItems(1)
             with(awaitItem()) {
                 assertThat(roomAddressValidity).isEqualTo(RoomAddressValidity.Valid)
                 assertThat(canBeSaved).isTrue()
-                eventSink(EditRoomAddressEvents.Save)
+                eventSink(EditRoomAddressEvent.Save)
             }
             with(awaitItem()) {
                 assertThat(saveAction).isEqualTo(AsyncAction.Loading)
@@ -339,12 +340,12 @@ class EditRoomAddressPresenterTest {
         )
         presenter.test {
             with(awaitItem()) {
-                eventSink(EditRoomAddressEvents.Save)
+                eventSink(EditRoomAddressEvent.Save)
             }
             assertThat(awaitItem().saveAction).isInstanceOf(AsyncAction.Loading::class.java)
             with(awaitItem()) {
                 assertThat(saveAction).isInstanceOf(AsyncAction.Failure::class.java)
-                eventSink(EditRoomAddressEvents.DismissError)
+                eventSink(EditRoomAddressEvent.DismissError)
             }
             with(awaitItem()) {
                 assertThat(saveAction).isEqualTo(AsyncAction.Uninitialized)

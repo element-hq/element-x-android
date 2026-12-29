@@ -8,6 +8,5 @@
 package io.element.android.features.linknewdevice.impl.screens.number
 
 sealed interface EnterNumberEvent {
-    data class UpdateNumber(val number: String) : EnterNumberEvent
     data object Continue : EnterNumberEvent
 }

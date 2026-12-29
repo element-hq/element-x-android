@@ -25,7 +25,6 @@
   <string name="screen_encryption_reset_bullet_3">"Mevcut tüm cihazlarınızı ve kişilerinizi tekrar doğrulamanız gerekecek"</string>
   <string name="screen_encryption_reset_footer">"Kimliğinizi yalnızca oturum açtığınız başka bir cihaza erişiminiz yoksa ve kurtarma anahtarınızı kaybettiyseniz sıfırlayın."</string>
   <string name="screen_encryption_reset_title">"Onaylayamıyor musunuz? Kimliğinizi sıfırlamanız gerekecek."</string>
-  <string name="screen_key_backup_disable_confirmation_action_turn_off">"Kapat"</string>
   <string name="screen_key_backup_disable_confirmation_description">"Tüm cihazlardan çıkış yaparsanız şifrelenmiş mesajlarınızı kaybedersiniz."</string>
   <string name="screen_key_backup_disable_confirmation_title">"Yedeklemeyi kapatmak istediğinizden emin misiniz?"</string>
   <string name="screen_key_backup_disable_description">"Anahtar depolamanın silinmesi kriptografik kimliğinizi ve mesaj anahtarlarınızı sunucudan kaldıracak ve aşağıdaki güvenlik özelliklerini kapatacaktır:"</string>
@@ -37,7 +36,6 @@
   <string name="screen_recovery_key_change_generate_key_description">"Bunu kimseyle paylaşmayın!"</string>
   <string name="screen_recovery_key_change_success">"Kurtarma anahtarı değiştirildi"</string>
   <string name="screen_recovery_key_change_title">"Kurtarma anahtarını değiştir?"</string>
-  <string name="screen_recovery_key_confirm_create_new_recovery_key">"Yeni kurtarma anahtarı oluştur"</string>
   <string name="screen_recovery_key_confirm_description">"Bu ekranı kimsenin göremediğinden emin olun!"</string>
   <string name="screen_recovery_key_confirm_error_content">"Anahtar depolama alanınıza erişimi onaylamak için lütfen tekrar deneyin."</string>
   <string name="screen_recovery_key_confirm_error_title">"Yanlış kurtarma anahtarı"</string>

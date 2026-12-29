@@ -21,7 +21,6 @@ Você pode mudar isso a qualquer momento nas configurações da sala."</string>
   <string name="screen_create_room_room_access_section_restricted_option_title">"Normal"</string>
   <string name="screen_create_room_room_access_section_title">"Quem tem acesso"</string>
   <string name="screen_create_room_room_address_section_footer">"Você precisará de um endereço para torná-la visível no diretório público."</string>
-  <string name="screen_create_room_room_address_section_title">"Endereço"</string>
   <string name="screen_create_room_room_visibility_section_title">"Visibilidade da sala"</string>
   <string name="screen_create_room_space_selection_no_space_description">"(sem espaço)"</string>
   <string name="screen_create_room_space_selection_no_space_title">"Início"</string>

@@ -83,7 +83,9 @@ class TimelineMediaGalleryDataSource(
                 },
                 {
                     Timber.e(it, "Failed to get media timeline for room ${room.roomId}")
-                    groupedMediaItemsFlow.emit(AsyncData.Failure(it))
+                    if (cache == null) {
+                        groupedMediaItemsFlow.emit(AsyncData.Failure(it))
+                    }
                 },
             )
         }.flatMapLatest { timeline ->
@@ -104,9 +106,9 @@ class TimelineMediaGalleryDataSource(
             groupedMediaItemsFlow.emit(AsyncData.Success(groupedMediaItems))
         }
             .onCompletion {
-                timeline?.let {
+                timeline?.let { currentTimeline ->
                     Timber.d("Timeline media gallery data source flow completed for room ${room.roomId}, closing timeline")
-                    it.close()
+                    currentTimeline.close()
                 }
             }
             .launchIn(coroutineScope)

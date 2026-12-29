@@ -7,6 +7,7 @@
 
 package io.element.android.features.linknewdevice.impl.screens.number
 
+import androidx.compose.foundation.text.input.TextFieldState
 import com.google.common.truth.Truth.assertThat
 import io.element.android.features.linknewdevice.impl.screens.number.model.Digit
 import io.element.android.libraries.architecture.AsyncAction
@@ -20,7 +21,7 @@ class EnterNumberStateTest {
             number = "",
             sendingCode = AsyncAction.Uninitialized,
         )
-        assertThat(sut.copy(number = "1").isContinueButtonEnabled).isFalse()
+        assertThat(sut.copy(number = TextFieldState("1")).isContinueButtonEnabled).isFalse()
     }
 
     @Test

@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -29,7 +29,6 @@ import io.element.android.libraries.designsystem.theme.components.ListSupporting
 import io.element.android.libraries.designsystem.theme.components.SimpleAlertDialogContent
 import io.element.android.libraries.ui.strings.CommonStrings
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListDialog(
     onSubmit: () -> Unit,
@@ -115,10 +114,10 @@ internal fun ListDialogContentPreview() {
             ListDialogContent(
                 listItems = {
                     item {
-                        TextFieldListItem(placeholder = "Text input", text = "", onTextChange = {})
+                        TextFieldListItem(placeholder = "Text input", state = rememberTextFieldState())
                     }
                     item {
-                        TextFieldListItem(placeholder = "Another text input", text = "", onTextChange = {})
+                        TextFieldListItem(placeholder = "Another text input", state = rememberTextFieldState())
                     }
                 },
                 title = "Dialog title",
@@ -141,10 +140,10 @@ internal fun ListDialogPreview() = ElementPreview {
     ListDialog(
         listItems = {
             item {
-                TextFieldListItem(placeholder = "Text input", text = "", onTextChange = {})
+                TextFieldListItem(placeholder = "Text input", state = rememberTextFieldState())
             }
             item {
-                TextFieldListItem(placeholder = "Another text input", text = "", onTextChange = {})
+                TextFieldListItem(placeholder = "Another text input", state = rememberTextFieldState())
             }
         },
         title = "Dialog title",

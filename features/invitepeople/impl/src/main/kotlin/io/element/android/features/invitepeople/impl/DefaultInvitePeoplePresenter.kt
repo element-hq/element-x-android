@@ -24,7 +24,7 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesBinding
-import io.element.android.features.invitepeople.api.InvitePeopleEvents
+import io.element.android.features.invitepeople.api.InvitePeopleEvent
 import io.element.android.features.invitepeople.api.InvitePeoplePresenter
 import io.element.android.features.invitepeople.api.InvitePeopleState
 import io.element.android.libraries.architecture.AsyncAction
@@ -38,6 +38,7 @@ import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
 import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.core.RoomId
+import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.createroom.CreateRoomParameters
 import io.element.android.libraries.matrix.api.createroom.RoomPreset
 import io.element.android.libraries.matrix.api.encryption.identity.IdentityState
@@ -88,7 +89,7 @@ class DefaultInvitePeoplePresenter(
     override fun present(): InvitePeopleState {
         val roomMembers = remember { mutableStateOf<AsyncData<ImmutableList<RoomMember>>>(AsyncData.Loading()) }
         val selectedUsers = remember { mutableStateOf<ImmutableList<MatrixUser>>(persistentListOf()) }
-        val searchResults = remember { mutableStateOf<SearchBarResultState<ImmutableList<InvitableUser>>>(SearchBarResultState.Initial()) }
+        val searchResults = remember { mutableStateOf<SearchBarResultState<ImmutableList<InvitableUser>>>(SearchBarResultState.Initial) }
         val queryState = rememberTextFieldState()
         var searchActive by rememberSaveable { mutableStateOf(false) }
         val showSearchLoader = rememberSaveable { mutableStateOf(false) }
@@ -114,7 +115,7 @@ class DefaultInvitePeoplePresenter(
                 recentDirectRooms.map { recentDirectRoom ->
                     InvitableUser(
                         matrixUser = recentDirectRoom.matrixUser,
-                        isSelected = recentDirectRoom.matrixUser in selectedUsers.value,
+                        isSelected = selectedUsers.value.containsUserId(recentDirectRoom.matrixUser.userId),
                         isAlreadyJoined = false,
                         isAlreadyInvited = false,
                         isUnresolved = false,
@@ -179,35 +180,35 @@ class DefaultInvitePeoplePresenter(
             )
         }
 
-        fun handleEvent(event: InvitePeopleEvents) {
+        fun handleEvent(event: InvitePeopleEvent) {
             when (event) {
                 // Dedicated `when` for exhaustivity.
-                is DefaultInvitePeopleEvents -> when (event) {
-                    is DefaultInvitePeopleEvents.OnSearchActiveChanged -> {
+                is DefaultInvitePeopleEvent -> when (event) {
+                    is DefaultInvitePeopleEvent.OnSearchActiveChanged -> {
                         searchActive = event.active
                         if (!event.active) {
                             queryState.clearText()
                         }
                     }
 
-                    is DefaultInvitePeopleEvents.ToggleUser -> {
+                    is DefaultInvitePeopleEvent.ToggleUser -> {
                         selectedUsers.toggleUser(event.user)
-                        searchResults.toggleUser(event.user)
+                        searchResults.updateSelection(selectedUsers.value)
                         // suggestions will automatically update via derivedStateOf when selectedUsers changes
                     }
-                    is DefaultInvitePeopleEvents.DismissUnknownUsersModal -> {
+                    is DefaultInvitePeopleEvent.DismissUnknownUsersModal -> {
                         sendInvitesAction.value = AsyncAction.Uninitialized
                     }
-                    is DefaultInvitePeopleEvents.RemoveUnknownUsers -> {
-                        val usersToRemove = selectedUsers.value.filter { it in unknownUsers }
+                    is DefaultInvitePeopleEvent.RemoveUnknownUsers -> {
+                        val usersToRemove = selectedUsers.value.filter { unknownUsers.containsUserId(it.userId) }
                         usersToRemove.forEach { user ->
                             selectedUsers.toggleUser(user)
-                            searchResults.toggleUser(user)
                         }
+                        searchResults.updateSelection(selectedUsers.value)
                         sendInvitesAction.value = AsyncAction.Uninitialized
                     }
                 }
-                is InvitePeopleEvents.SendInvites -> {
+                is InvitePeopleEvent.SendInvites -> {
                     if (unknownUsers.isNotEmpty() && sendInvitesAction.value !is ConfirmingUnknownUserInvitation) {
                         sendInvitesAction.value = ConfirmingUnknownUserInvitation(
                             unknownUsers
@@ -224,11 +225,11 @@ class DefaultInvitePeoplePresenter(
                         }
                     }
                 }
-                is InvitePeopleEvents.CloseSearch -> {
+                is InvitePeopleEvent.CloseSearch -> {
                     searchActive = false
                     queryState.clearText()
                 }
-                is InvitePeopleEvents.ClearError -> {
+                is InvitePeopleEvent.ClearError -> {
                     sendInvitesAction.value = AsyncAction.Uninitialized
                     createRoomFromDmAction.value = AsyncAction.Uninitialized
                 }
@@ -302,28 +303,36 @@ class DefaultInvitePeoplePresenter(
 
     @JvmName("toggleUserInSelectedUsers")
     private fun MutableState<ImmutableList<MatrixUser>>.toggleUser(user: MatrixUser) {
-        value = if (value.contains(user)) {
+        value = if (value.containsUserId(user.userId)) {
             value.filterNot { it.userId == user.userId }
         } else {
             value + user
         }.toImmutableList()
     }
 
-    @JvmName("toggleUserInSearchResults")
-    private fun MutableState<SearchBarResultState<ImmutableList<InvitableUser>>>.toggleUser(user: MatrixUser) {
+    /**
+     * Replace the selected users with the more recent data (display name, avatar) found in [users], if any.
+     */
+    private fun MutableState<ImmutableList<MatrixUser>>.refreshWith(users: List<MatrixUser>) {
+        val usersById = users.associateBy { it.userId }
+        val refreshed = value.map { selectedUser -> usersById[selectedUser.userId] ?: selectedUser }
+        if (refreshed != value) {
+            value = refreshed.toImmutableList()
+        }
+    }
+
+    private fun MutableState<SearchBarResultState<ImmutableList<InvitableUser>>>.updateSelection(selectedUsers: List<MatrixUser>) {
         val existingResults = value
         if (existingResults is SearchBarResultState.Results) {
             value = SearchBarResultState.Results(
                 existingResults.results.map { iu ->
-                    if (iu.matrixUser == user) {
-                        iu.copy(isSelected = !iu.isSelected)
-                    } else {
-                        iu
-                    }
+                    iu.copy(isSelected = selectedUsers.containsUserId(iu.matrixUser.userId))
                 }.toImmutableList()
             )
         }
     }
+
+    private fun List<MatrixUser>.containsUserId(userId: UserId): Boolean = any { it.userId == userId }
 
     private suspend fun performSearch(
         searchResults: MutableState<SearchBarResultState<ImmutableList<InvitableUser>>>,
@@ -332,22 +341,24 @@ class DefaultInvitePeoplePresenter(
         showSearchLoader: MutableState<Boolean>,
         searchQuery: String,
     ) = withContext(coroutineDispatchers.io) {
-        searchResults.value = SearchBarResultState.Initial()
+        searchResults.value = SearchBarResultState.Initial
         showSearchLoader.value = false
         val joinedMembers = roomMembers.value.dataOrNull().orEmpty()
 
         userRepository.search(searchQuery).onEach { state ->
             showSearchLoader.value = state.isSearching
+            // Keep the selected users up to date with the resolved profiles
+            selectedUsers.refreshWith(state.results.filterNot { it.isUnresolved }.map { it.matrixUser })
             searchResults.value = when {
-                state.results.isEmpty() && state.isSearching -> SearchBarResultState.Initial()
-                state.results.isEmpty() && !state.isSearching -> SearchBarResultState.NoResultsFound()
+                state.results.isEmpty() && state.isSearching -> SearchBarResultState.Initial
+                state.results.isEmpty() && !state.isSearching -> SearchBarResultState.NoResultsFound
                 else -> SearchBarResultState.Results(state.results.map { result ->
                     val existingMembership = joinedMembers.firstOrNull { j -> j.userId == result.matrixUser.userId }?.membership
                     val isJoined = existingMembership == RoomMembershipState.JOIN
                     val isInvited = existingMembership == RoomMembershipState.INVITE
                     InvitableUser(
                         matrixUser = result.matrixUser,
-                        isSelected = selectedUsers.value.contains(result.matrixUser),
+                        isSelected = selectedUsers.value.containsUserId(result.matrixUser.userId),
                         isAlreadyJoined = isJoined,
                         isAlreadyInvited = isInvited,
                         isUnresolved = result.isUnresolved,

@@ -3,6 +3,8 @@ appId: ${MAESTRO_APP_ID}
 # This is the name of one room
 - tapOn: ${MAESTRO_ROOM_NAME}
 - takeScreenshot: build/maestro/500-Timeline
+# Unique id for this run, used to identify the events sent by this run in the timeline
+- evalScript: ${output.runId = Date.now().toString()}
 - runFlow: messages/text.yaml
 - runFlow: messages/location.yaml
 - runFlow: messages/poll.yaml

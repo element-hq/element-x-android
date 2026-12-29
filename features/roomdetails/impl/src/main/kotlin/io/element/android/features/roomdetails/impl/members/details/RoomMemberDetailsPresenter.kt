@@ -17,7 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedInject
-import io.element.android.features.userprofile.api.UserProfileEvents
+import io.element.android.features.userprofile.api.UserProfileEvent
 import io.element.android.features.userprofile.api.UserProfilePresenterFactory
 import io.element.android.features.userprofile.api.UserProfileState
 import io.element.android.features.userprofile.api.UserProfileVerificationState
@@ -92,7 +92,7 @@ class RoomMemberDetailsPresenter(
 
             // Subscribe to the identity changes
             room.roomMemberIdentityStateChange(waitForEncryption = false)
-                .map { it.find { it.identityRoomMember.userId == roomMemberId } }
+                .map { changes -> changes.find { it.identityRoomMember.userId == roomMemberId } }
                 .map { roomMemberIdentityStateChange ->
                     // If we didn't receive any info, manually fetch it
                     roomMemberIdentityStateChange?.identityState ?: encryptionService.getUserIdentity(roomMemberId).getOrNull()
@@ -107,27 +107,34 @@ class RoomMemberDetailsPresenter(
                     IdentityState.VerificationViolation -> UserProfileVerificationState.VERIFICATION_VIOLATION
                     IdentityState.Verified -> UserProfileVerificationState.VERIFIED
                     IdentityState.Pinned, IdentityState.PinViolation -> UserProfileVerificationState.UNVERIFIED
-                    else -> UserProfileVerificationState.UNKNOWN
+                    null -> UserProfileVerificationState.UNKNOWN
                 }
             }
         }
 
-        fun handleEvent(event: UserProfileEvents) {
+        fun handleEvent(event: UserProfileEvent) {
             when (event) {
-                UserProfileEvents.WithdrawVerification -> coroutineScope.launch {
+                UserProfileEvent.WithdrawVerification -> coroutineScope.launch {
                     encryptionService.withdrawVerification(roomMemberId)
                 }
-                is UserProfileEvents.CopyToClipboard -> {
-                    clipboardHelper.copyPlainText(event.text)
-                    snackbarDispatcher.post(SnackbarMessage(CommonStrings.common_copied_to_clipboard))
+                is UserProfileEvent.CopyToClipboard -> {
+                    clipboardHelper.copyPlainText(event.text) {
+                        snackbarDispatcher.post(SnackbarMessage(CommonStrings.common_copied_to_clipboard))
+                    }
                 }
-                else -> userProfileState.eventSink(event)
+                UserProfileEvent.StartDM,
+                UserProfileEvent.ClearStartDMState,
+                is UserProfileEvent.BlockUser,
+                is UserProfileEvent.UnblockUser,
+                UserProfileEvent.ClearBlockUserError,
+                UserProfileEvent.ClearConfirmationDialog -> userProfileState.eventSink(event)
             }
         }
 
         return userProfileState.copy(
             userName = roomUserName ?: userProfileState.userName,
             avatarUrl = roomUserAvatar ?: userProfileState.avatarUrl,
+            displayedStatus = roomMember?.displayedStatus ?: userProfileState.displayedStatus,
             verificationState = verificationState,
             snackbarMessage = snackbarMessage,
             eventSink = ::handleEvent,

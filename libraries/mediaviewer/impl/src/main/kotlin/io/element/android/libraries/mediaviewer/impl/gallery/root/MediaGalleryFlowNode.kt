@@ -34,6 +34,7 @@ import io.element.android.libraries.mediaviewer.api.MediaInfo
 import io.element.android.libraries.mediaviewer.api.MediaViewerEntryPoint
 import io.element.android.libraries.mediaviewer.impl.gallery.MediaGalleryNode
 import io.element.android.libraries.mediaviewer.impl.model.MediaItem
+import io.element.android.libraries.mediaviewer.impl.model.blurHash
 import io.element.android.libraries.mediaviewer.impl.model.eventId
 import io.element.android.libraries.mediaviewer.impl.model.mediaInfo
 import io.element.android.libraries.mediaviewer.impl.model.mediaSource
@@ -68,6 +69,7 @@ class MediaGalleryFlowNode(
             val mediaInfo: MediaInfo,
             val mediaSource: MediaSource,
             val thumbnailSource: MediaSource?,
+            val blurHash: String?,
         ) : NavTarget
     }
 
@@ -86,7 +88,7 @@ class MediaGalleryFlowNode(
                     }
 
                     override fun forward(eventId: EventId) {
-                        callback.forward(eventId, fromPinnedEvents = false)
+                        callback.forward(eventId)
                     }
 
                     override fun showItem(item: MediaItem.Event) {
@@ -104,6 +106,7 @@ class MediaGalleryFlowNode(
                                 mediaInfo = item.mediaInfo(),
                                 mediaSource = item.mediaSource(),
                                 thumbnailSource = item.thumbnailSource(),
+                                blurHash = item.blurHash(),
                             )
                         )
                     }
@@ -120,9 +123,9 @@ class MediaGalleryFlowNode(
                         callback.viewInTimeline(eventId)
                     }
 
-                    override fun forwardEvent(eventId: EventId, fromPinnedEvents: Boolean) {
+                    override fun forwardEvent(eventId: EventId) {
                         // Need to go to the parent because of the overlay
-                        callback.forward(eventId, fromPinnedEvents)
+                        callback.forward(eventId)
                     }
                 }
                 mediaViewerEntryPoint.createNode(
@@ -134,6 +137,7 @@ class MediaGalleryFlowNode(
                         mediaInfo = navTarget.mediaInfo,
                         mediaSource = navTarget.mediaSource,
                         thumbnailSource = navTarget.thumbnailSource,
+                        blurHash = navTarget.blurHash,
                     ),
                     callback = callback,
                 )

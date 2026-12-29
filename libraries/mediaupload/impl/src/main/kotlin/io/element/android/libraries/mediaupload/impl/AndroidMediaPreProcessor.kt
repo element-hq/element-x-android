@@ -15,8 +15,7 @@ import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
-import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
-import io.element.android.libraries.androidutils.file.createTmpFile
+import io.element.android.libraries.androidutils.file.TempDirectory
 import io.element.android.libraries.androidutils.file.getFileName
 import io.element.android.libraries.androidutils.file.safeRenameTo
 import io.element.android.libraries.androidutils.hash.hash
@@ -26,6 +25,7 @@ import io.element.android.libraries.core.data.tryOrNull
 import io.element.android.libraries.core.extensions.mapFailure
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.core.mimetype.MimeTypes
+import io.element.android.libraries.core.mimetype.MimeTypes.ensureDefaultSubtype
 import io.element.android.libraries.core.mimetype.MimeTypes.isMimeTypeAudio
 import io.element.android.libraries.core.mimetype.MimeTypes.isMimeTypeImage
 import io.element.android.libraries.core.mimetype.MimeTypes.isMimeTypeVideo
@@ -45,7 +45,6 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.InputStream
-import java.util.UUID
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -56,81 +55,47 @@ class AndroidMediaPreProcessor(
     private val imageCompressor: ImageCompressor,
     private val videoCompressor: VideoCompressor,
     private val coroutineDispatchers: CoroutineDispatchers,
-    private val temporaryUriDeleter: TemporaryUriDeleter,
 ) : MediaPreProcessor {
     companion object {
         /**
          * Used for calculating `inSampleSize` for bitmaps.
          *
-         * *Note*: Ideally, this should result in images of up to (but not included) 1280x1280 being sent. However, images with very different width and height
+         * *Note*: Ideally, this should result in images of up to (but not included) 2560x2560 being sent. However, images with very different width and height
          * values may surpass this limit. (i.e.: an image of `480x3000px` would have `inSampleSize=1` and be sent as is).
          */
-        private const val IMAGE_SCALE_REF_SIZE = 640
+        private const val IMAGE_SCALE_REF_SIZE = 1280
 
         private val notCompressibleImageTypes = listOf(MimeTypes.Gif, MimeTypes.WebP)
     }
 
     private val contentResolver = context.contentResolver
 
-    private val cacheDir = context.cacheDir
-    private val baseTmpFileDir = File(cacheDir, "uploads")
-
     override suspend fun process(
         uri: Uri,
         mimeType: String,
-        deleteOriginal: Boolean,
+        into: TempDirectory,
         mediaOptimizationConfig: MediaOptimizationConfig,
     ): Result<MediaUploadInfo> = withContext(coroutineDispatchers.computation) {
         runCatchingExceptions {
+            val resolvedMimeType = mimeType.ensureDefaultSubtype()
             val result = when {
-                mimeType == MimeTypes.Svg -> processSvgImage(uri, mimeType)
-                mimeType.isMimeTypeImage() -> {
-                    val shouldBeCompressed = mediaOptimizationConfig.compressImages && mimeType !in notCompressibleImageTypes
-                    processImage(uri, mimeType, shouldBeCompressed)
+                resolvedMimeType == MimeTypes.Svg -> processSvgImage(uri, resolvedMimeType, into)
+                resolvedMimeType.isMimeTypeImage() -> {
+                    val imageMimeType = resolveImageMimeType(uri, mimeType).ensureDefaultSubtype()
+                    val shouldBeCompressed = mediaOptimizationConfig.compressImages && imageMimeType !in notCompressibleImageTypes
+                    processImage(uri, imageMimeType, shouldBeCompressed, into)
                 }
-                mimeType.isMimeTypeVideo() -> processVideo(uri, mimeType, mediaOptimizationConfig.videoCompressionPreset)
-                mimeType.isMimeTypeAudio() -> processAudio(uri, mimeType)
-                else -> processFile(uri, mimeType)
+                resolvedMimeType.isMimeTypeVideo() -> processVideo(uri, resolvedMimeType, mediaOptimizationConfig.videoCompressionPreset, into)
+                resolvedMimeType.isMimeTypeAudio() -> processAudio(uri, resolvedMimeType, into)
+                else -> processFile(uri, resolvedMimeType, into)
             }
-            if (deleteOriginal) {
-                tryOrNull {
-                    Timber.w("Deleting original uri $uri")
-                    contentResolver.delete(uri, null, null)
-                }
-            } else {
-                temporaryUriDeleter.delete(uri)
-            }
-            result.postProcess(uri)
+            result.postProcess(uri, into)
         }
     }.mapFailure { MediaPreProcessor.Failure(it) }
 
-    override fun cleanUp() {
-        Timber.d("Cleaning up temporary media files")
-
-        // Clear temporary files created in older versions of the app
-        cacheDir.listFiles()?.onEach { file ->
-            if (file.isFile) {
-                val nameWithoutExtension = file.nameWithoutExtension
-                // UUIDs are 36 characters long, so we check if we can take those 36 characters
-                val nameWithoutExtensionAndRandom = if (nameWithoutExtension.length > 36) {
-                    nameWithoutExtension.substring(0, 36)
-                } else {
-                    // Not a temp file
-                    return@onEach
-                }
-                val isUUID = tryOrNull { UUID.fromString(nameWithoutExtensionAndRandom) } != null
-                if (isUUID && file.extension.isNotEmpty()) {
-                    file.delete()
-                }
-            }
-        }
-        // Clear temporary files created by this pre-processor in the separate uploads directory
-        baseTmpFileDir.listFiles()?.onEach { it.delete() }
-    }
-
-    private suspend fun processFile(uri: Uri, mimeType: String): MediaUploadInfo {
+    private suspend fun processFile(uri: Uri, mimeType: String, into: TempDirectory): MediaUploadInfo {
         Timber.d("Processing file ${uri.path.orEmpty().hash()}")
-        val file = copyToTmpFile(uri)
+        val file = copyToTmpFile(uri, into)
         val info = FileInfo(
             mimetype = mimeType,
             size = file.length(),
@@ -140,12 +105,14 @@ class AndroidMediaPreProcessor(
         return MediaUploadInfo.AnyFile(file, info)
     }
 
-    private fun MediaUploadInfo.postProcess(uri: Uri): MediaUploadInfo {
+    private fun MediaUploadInfo.postProcess(uri: Uri, into: TempDirectory): MediaUploadInfo {
         Timber.d("Finished processing, post-processing ${uri.path.orEmpty().hash()}")
         val name = context.getFileName(uri) ?: return this
-        val renamedFile = File(context.cacheDir, name).also {
+        val renamedFile = into.newFileNamed(name).also {
             file.safeRenameTo(it)
         }
+        // safeRenameTo swallows a failed rename, so check: the info must point at a real file.
+        if (!renamedFile.isFile) return this
         return when (this) {
             is MediaUploadInfo.AnyFile -> copy(file = renamedFile)
             is MediaUploadInfo.Audio -> copy(file = renamedFile)
@@ -155,7 +122,20 @@ class AndroidMediaPreProcessor(
         }
     }
 
-    private suspend fun processImage(uri: Uri, mimeType: String, shouldBeCompressed: Boolean): MediaUploadInfo {
+    /**
+     * The declared mime type can be broader than the image actually is - a wildcard from a share intent, or a mislabelled file - and the encoder is picked
+     * from it. Re-encoding a transparent image as JPEG flattens its alpha channel to black, so resolve the real format from the image header first.
+     */
+    private fun resolveImageMimeType(uri: Uri, declaredMimeType: String): String {
+        if (declaredMimeType == MimeTypes.Png || declaredMimeType == MimeTypes.Jpeg) return declaredMimeType
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        tryOrNull {
+            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        }
+        return options.outMimeType ?: declaredMimeType
+    }
+
+    private suspend fun processImage(uri: Uri, mimeType: String, shouldBeCompressed: Boolean, into: TempDirectory): MediaUploadInfo {
         Timber.d("Processing image ${uri.path.orEmpty().hash()}")
 
         suspend fun processImageWithCompression(): MediaUploadInfo {
@@ -166,14 +146,16 @@ class AndroidMediaPreProcessor(
             } ?: ExifInterface.ORIENTATION_UNDEFINED
 
             val compressionResult = imageCompressor.compressToTmpFile(
-                inputStreamProvider = { contentResolver.openInputStream(uri)!! },
+                inputStreamProvider = { checkNotNull(contentResolver.openInputStream(uri)) },
                 resizeMode = ResizeMode.Approximate(IMAGE_SCALE_REF_SIZE, IMAGE_SCALE_REF_SIZE),
                 mimeType = mimeType,
+                into = into,
                 orientation = orientation,
             ).getOrThrow()
             val thumbnailResult = thumbnailFactory.createImageThumbnail(
                 file = compressionResult.file,
                 mimeType = mimeType,
+                into = into,
             )
             val imageInfo = compressionResult.toImageInfo(
                 mimeType = mimeType,
@@ -188,10 +170,11 @@ class AndroidMediaPreProcessor(
         }
 
         suspend fun processImageWithoutCompression(): MediaUploadInfo {
-            val file = copyToTmpFile(uri)
+            val file = copyToTmpFile(uri, into)
             val thumbnailResult = thumbnailFactory.createImageThumbnail(
                 file = file,
                 mimeType = mimeType,
+                into = into,
             )
             val (width, height) = extractOrientedImageDimensions(file)
             val imageInfo = ImageInfo(
@@ -220,9 +203,9 @@ class AndroidMediaPreProcessor(
 
     private val svgDimensionExtractor = SvgDimensionExtractor()
 
-    private suspend fun processSvgImage(uri: Uri, mimeType: String): MediaUploadInfo {
+    private suspend fun processSvgImage(uri: Uri, mimeType: String, into: TempDirectory): MediaUploadInfo {
         Timber.d("Processing SVG image ${uri.path.orEmpty().hash()}")
-        val file = copyToTmpFile(uri)
+        val file = copyToTmpFile(uri, into)
         val size = svgDimensionExtractor.extractDimensions(file)
         val imageInfo = ImageInfo(
             width = size.width.toLong(),
@@ -240,10 +223,10 @@ class AndroidMediaPreProcessor(
         )
     }
 
-    private suspend fun processVideo(uri: Uri, mimeType: String?, videoCompressionPreset: VideoCompressionPreset): MediaUploadInfo {
+    private suspend fun processVideo(uri: Uri, mimeType: String?, videoCompressionPreset: VideoCompressionPreset, into: TempDirectory): MediaUploadInfo {
         Timber.d("Processing video ${uri.path.orEmpty().hash()}")
         val resultFile = runCatchingExceptions {
-            videoCompressor.compress(uri, videoCompressionPreset)
+            videoCompressor.compress(uri, videoCompressionPreset, into)
                 .onEach {
                     if (it is VideoTranscodingEvent.Progress) {
                         Timber.d("Video compression progress: ${it.value}%")
@@ -261,7 +244,7 @@ class AndroidMediaPreProcessor(
             .getOrNull()
 
         if (resultFile != null) {
-            val thumbnailInfo = thumbnailFactory.createVideoThumbnail(resultFile)
+            val thumbnailInfo = thumbnailFactory.createVideoThumbnail(resultFile, into)
             val videoInfo = extractVideoMetadata(resultFile, mimeType, thumbnailInfo)
             return MediaUploadInfo.Video(
                 file = resultFile,
@@ -271,13 +254,13 @@ class AndroidMediaPreProcessor(
         } else {
             Timber.d("Could not transcode video ${uri.path.orEmpty().hash()}, sending original file as plain file")
             // If the video could not be compressed, just use the original one, but send it as a file
-            return processFile(uri, MimeTypes.OctetStream)
+            return processFile(uri, MimeTypes.OctetStream, into)
         }
     }
 
-    private suspend fun processAudio(uri: Uri, mimeType: String?): MediaUploadInfo {
+    private suspend fun processAudio(uri: Uri, mimeType: String?, into: TempDirectory): MediaUploadInfo {
         Timber.d("Processing audio ${uri.path.orEmpty().hash()}")
-        val file = copyToTmpFile(uri)
+        val file = copyToTmpFile(uri, into)
         return MediaMetadataRetriever().runAndRelease {
             setDataSource(context, Uri.fromFile(file))
             val info = AudioInfo(
@@ -332,13 +315,10 @@ class AndroidMediaPreProcessor(
         }
     }
 
-    private suspend fun createTmpFileWithInput(inputStream: InputStream): File? {
+    private suspend fun createTmpFileWithInput(inputStream: InputStream, into: TempDirectory): File? {
         return withContext(coroutineDispatchers.io) {
             tryOrNull {
-                if (!baseTmpFileDir.exists()) {
-                    baseTmpFileDir.mkdirs()
-                }
-                val tmpFile = context.createTmpFile(baseTmpFileDir)
+                val tmpFile = into.newFile()
                 tmpFile.outputStream().use { inputStream.copyTo(it) }
                 tmpFile
             }
@@ -368,8 +348,8 @@ class AndroidMediaPreProcessor(
             )
         }
 
-    private suspend fun copyToTmpFile(uri: Uri): File {
-        return contentResolver.openInputStream(uri)?.use { createTmpFileWithInput(it) }
+    private suspend fun copyToTmpFile(uri: Uri, into: TempDirectory): File {
+        return contentResolver.openInputStream(uri)?.use { createTmpFileWithInput(it, into) }
             ?: error("Could not copy the contents of $uri to a temporary file")
     }
 

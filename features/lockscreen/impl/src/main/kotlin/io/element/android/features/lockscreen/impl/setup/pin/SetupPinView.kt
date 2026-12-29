@@ -6,8 +6,6 @@
  * Please see LICENSE files in the repository root for full details.
  */
 
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package io.element.android.features.lockscreen.impl.setup.pin
 
 import androidx.compose.foundation.layout.Column
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
@@ -104,11 +101,9 @@ private fun SetupPinContent(
         focusRequester.requestFocus()
     }
     PinEntryTextField(
-        pinEntry = state.activePinEntry,
+        state = state.activePinTextFieldState,
+        pinSize = state.activePinEntry.size,
         isSecured = true,
-        onValueChange = { entry ->
-            state.eventSink(SetupPinEvent.OnPinEntryChanged(entry, state.isConfirmationStep))
-        },
         modifier = Modifier
             .focusRequester(focusRequester)
             .padding(top = 36.dp)
@@ -145,7 +140,7 @@ private fun SetupPinFailure.title(): String {
 
 @Composable
 @PreviewsDayNight
-internal fun SetupPinViewPreview(@PreviewParameter(SetupPinStateProvider::class) state: SetupPinState) {
+internal fun SetupPinViewPreview(@PreviewParameter(SetupPinStatePreviewParam::class) state: SetupPinState) {
     ElementPreview {
         SetupPinView(
             state = state,

@@ -10,6 +10,8 @@ package io.element.android.features.roomdetailsedit.impl
 
 import android.Manifest
 import android.net.Uri
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -25,6 +27,7 @@ import androidx.core.net.toUri
 import dev.zacsweers.metro.Inject
 import io.element.android.features.roomdetailsedit.api.RoomDetailsEditPermissions
 import io.element.android.features.roomdetailsedit.api.roomDetailsEditPermissions
+import io.element.android.libraries.androidutils.file.OutgoingFiles
 import io.element.android.libraries.androidutils.file.TemporaryUriDeleter
 import io.element.android.libraries.architecture.AsyncAction
 import io.element.android.libraries.architecture.Presenter
@@ -49,6 +52,7 @@ class RoomDetailsEditPresenter(
     private val room: JoinedRoom,
     private val mediaPickerProvider: PickerProvider,
     private val mediaPreProcessor: MediaPreProcessor,
+    private val outgoingFiles: OutgoingFiles,
     private val temporaryUriDeleter: TemporaryUriDeleter,
     permissionsPresenterFactory: PermissionsPresenter.Factory,
     private val mediaOptimizationConfigProvider: MediaOptimizationConfigProvider,
@@ -69,16 +73,20 @@ class RoomDetailsEditPresenter(
         }
 
         val roomRawNameTrimmed = roomInfo.rawName.orEmpty().trim()
-        var roomRawNameEdited by rememberSaveable { mutableStateOf("") }
+        val roomRawNameEdited = rememberTextFieldState(roomRawNameTrimmed)
         LaunchedEffect(roomRawNameTrimmed) {
             // Every time the rawName change (from sync), we can set the new name.
-            roomRawNameEdited = roomRawNameTrimmed
+            if (roomRawNameEdited.text.toString() != roomRawNameTrimmed) {
+                roomRawNameEdited.setTextAndPlaceCursorAtEnd(roomRawNameTrimmed)
+            }
         }
         val roomTopicTrimmed = roomInfo.topic.orEmpty().trim()
-        var roomTopicEdited by rememberSaveable { mutableStateOf("") }
+        val roomTopicEdited = rememberTextFieldState(roomTopicTrimmed)
         LaunchedEffect(roomTopicTrimmed) {
             // Every time the topic change (from sync), we can set the new topic.
-            roomTopicEdited = roomTopicTrimmed
+            if (roomTopicEdited.text.toString() != roomTopicTrimmed) {
+                roomTopicEdited.setTextAndPlaceCursorAtEnd(roomTopicTrimmed)
+            }
         }
 
         val saveButtonEnabled by remember(
@@ -87,8 +95,8 @@ class RoomDetailsEditPresenter(
             roomAvatarUri,
         ) {
             derivedStateOf {
-                roomRawNameTrimmed != roomRawNameEdited.trim() ||
-                    roomTopicTrimmed != roomTopicEdited.trim() ||
+                roomRawNameTrimmed != roomRawNameEdited.text.trim() ||
+                    roomTopicTrimmed != roomTopicEdited.text.trim() ||
                     roomAvatarUri != roomAvatarUriEdited
             }
         }
@@ -137,9 +145,9 @@ class RoomDetailsEditPresenter(
             when (event) {
                 is RoomDetailsEditEvent.Save -> localCoroutineScope.saveChanges(
                     currentNameTrimmed = roomRawNameTrimmed,
-                    newNameTrimmed = roomRawNameEdited.trim(),
+                    newNameTrimmed = roomRawNameEdited.text.toString().trim(),
                     currentTopicTrimmed = roomTopicTrimmed,
-                    newTopicTrimmed = roomTopicEdited.trim(),
+                    newTopicTrimmed = roomTopicEdited.text.toString().trim(),
                     currentAvatar = roomAvatarUri?.toUri(),
                     newAvatarUri = roomAvatarUriEdited?.toUri(),
                     action = saveAction,
@@ -160,8 +168,6 @@ class RoomDetailsEditPresenter(
                     }
                 }
 
-                is RoomDetailsEditEvent.UpdateRoomName -> roomRawNameEdited = event.name
-                is RoomDetailsEditEvent.UpdateRoomTopic -> roomTopicEdited = event.topic
                 RoomDetailsEditEvent.CloseDialog -> saveAction.value = AsyncAction.Uninitialized
                 RoomDetailsEditEvent.OnBackPress -> if (saveButtonEnabled.not() || saveAction.value == AsyncAction.ConfirmingCancellation) {
                     // No changes to save or already confirming exit without saving
@@ -220,15 +226,22 @@ class RoomDetailsEditPresenter(
     }
 
     private suspend fun updateAvatar(avatarUri: Uri?): Result<Unit> {
-        return runCatchingExceptions {
+        return runCatchingExceptions<Unit> {
             if (avatarUri != null) {
-                val preprocessed = mediaPreProcessor.process(
-                    uri = avatarUri,
-                    mimeType = MimeTypes.Jpeg,
-                    deleteOriginal = false,
-                    mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
-                ).getOrThrow()
-                room.updateAvatar(MimeTypes.Jpeg, preprocessed.file.readBytes()).getOrThrow()
+                val directory = outgoingFiles.newDirectory()
+                try {
+                    val preprocessed = mediaPreProcessor.process(
+                        uri = avatarUri,
+                        mimeType = MimeTypes.Jpeg,
+                        into = directory,
+                        mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
+                    ).getOrThrow()
+                    room.updateAvatar(MimeTypes.Jpeg, preprocessed.file.readBytes()).getOrThrow()
+                    // The picker made this one for us, so it is ours to clear away.
+                    temporaryUriDeleter.delete(avatarUri)
+                } finally {
+                    directory.delete()
+                }
             } else {
                 room.removeAvatar().getOrThrow()
             }

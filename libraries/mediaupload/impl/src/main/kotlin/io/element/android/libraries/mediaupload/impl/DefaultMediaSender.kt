@@ -9,12 +9,15 @@
 package io.element.android.libraries.mediaupload.impl
 
 import android.net.Uri
+import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import io.element.android.libraries.androidutils.file.OutgoingFiles
+import io.element.android.libraries.androidutils.file.TempDirectory
 import io.element.android.libraries.androidutils.hash.hash
 import io.element.android.libraries.core.extensions.flatMap
 import io.element.android.libraries.core.extensions.flatMapCatching
 import io.element.android.libraries.di.RoomScope
-import io.element.android.libraries.di.SessionScope
+import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.media.MediaUploadHandler
 import io.element.android.libraries.matrix.api.room.CreateTimelineParams
@@ -22,6 +25,7 @@ import io.element.android.libraries.matrix.api.room.JoinedRoom
 import io.element.android.libraries.matrix.api.timeline.Timeline
 import io.element.android.libraries.mediaupload.api.MediaOptimizationConfig
 import io.element.android.libraries.mediaupload.api.MediaOptimizationConfigProvider
+import io.element.android.libraries.mediaupload.api.MediaOptimizationConfigProviderFactory
 import io.element.android.libraries.mediaupload.api.MediaPreProcessor
 import io.element.android.libraries.mediaupload.api.MediaSender
 import io.element.android.libraries.mediaupload.api.MediaSenderFactory
@@ -38,6 +42,7 @@ import java.util.concurrent.ConcurrentHashMap
 class DefaultMediaSenderFactory(
     private val preProcessor: MediaPreProcessor,
     private val room: JoinedRoom,
+    private val outgoingFiles: OutgoingFiles,
     private val mediaOptimizationConfigProvider: MediaOptimizationConfigProvider,
 ) : MediaSenderFactory {
     override fun create(
@@ -47,24 +52,28 @@ class DefaultMediaSenderFactory(
             preProcessor = preProcessor,
             room = room,
             timelineMode = timelineMode,
+            outgoingFiles = outgoingFiles,
             mediaOptimizationConfigProvider = mediaOptimizationConfigProvider,
         )
     }
 }
 
-@ContributesBinding(SessionScope::class)
+@ContributesBinding(AppScope::class)
 class DefaultMediaSenderRoomFactory(
     private val preProcessor: MediaPreProcessor,
-    private val mediaOptimizationConfigProvider: MediaOptimizationConfigProvider,
+    private val outgoingFiles: OutgoingFiles,
+    private val mediaOptimizationConfigProviderFactory: MediaOptimizationConfigProviderFactory,
 ) : MediaSenderRoomFactory {
     override fun create(
+        client: MatrixClient,
         room: JoinedRoom,
     ): MediaSender {
         return DefaultMediaSender(
             preProcessor = preProcessor,
             room = room,
             timelineMode = Timeline.Mode.Live,
-            mediaOptimizationConfigProvider = mediaOptimizationConfigProvider,
+            outgoingFiles = outgoingFiles,
+            mediaOptimizationConfigProvider = mediaOptimizationConfigProviderFactory.create(client),
         )
     }
 }
@@ -73,6 +82,7 @@ class DefaultMediaSender(
     private val preProcessor: MediaPreProcessor,
     private val room: JoinedRoom,
     private val timelineMode: Timeline.Mode,
+    private val outgoingFiles: OutgoingFiles,
     private val mediaOptimizationConfigProvider: MediaOptimizationConfigProvider,
 ) : MediaSender {
     private val ongoingUploadJobs = ConcurrentHashMap<Job.Key, MediaUploadHandler>()
@@ -81,6 +91,7 @@ class DefaultMediaSender(
     override suspend fun preProcessMedia(
         uri: Uri,
         mimeType: String,
+        into: TempDirectory,
         mediaOptimizationConfig: MediaOptimizationConfig,
     ): Result<MediaUploadInfo> {
         Timber.d("Pre-processing media | uri: ${mediaId(uri)} | mimeType: $mimeType")
@@ -88,7 +99,7 @@ class DefaultMediaSender(
             .process(
                 uri = uri,
                 mimeType = mimeType,
-                deleteOriginal = false,
+                into = into,
                 mediaOptimizationConfig = mediaOptimizationConfig,
             )
     }
@@ -100,9 +111,9 @@ class DefaultMediaSender(
         inReplyToEventId: EventId?,
     ): Result<Unit> {
         val mediaLogId = mediaId(mediaUploadInfo.file)
-        return getTimeline().flatMap {
-            Timber.d("Started sending media $mediaLogId using timeline: ${it.mode}")
-            it.sendMedia(
+        return withTimeline { timeline ->
+            Timber.d("Started sending media $mediaLogId using timeline: ${timeline.mode}")
+            timeline.sendMedia(
                 uploadInfo = mediaUploadInfo,
                 caption = caption,
                 formattedCaption = formattedCaption,
@@ -120,22 +131,25 @@ class DefaultMediaSender(
         inReplyToEventId: EventId?,
         mediaOptimizationConfig: MediaOptimizationConfig,
     ): Result<Unit> {
+        val directory = outgoingFiles.newDirectory()
         return preProcessor
             .process(
                 uri = uri,
                 mimeType = mimeType,
-                deleteOriginal = false,
+                into = directory,
                 mediaOptimizationConfig = mediaOptimizationConfig,
             )
             .flatMapCatching { info ->
-                getTimeline().getOrThrow().sendMedia(
-                    uploadInfo = info,
-                    caption = caption,
-                    formattedCaption = formattedCaption,
-                    inReplyToEventId = inReplyToEventId,
-                )
+                withTimeline { timeline ->
+                    timeline.sendMedia(
+                        uploadInfo = info,
+                        caption = caption,
+                        formattedCaption = formattedCaption,
+                        inReplyToEventId = inReplyToEventId,
+                    )
+                }
             }
-            .handleSendResult(mediaId(uri))
+            .handleSendResult(mediaId(uri), directory = directory)
     }
 
     override suspend fun sendVoiceMessage(
@@ -144,11 +158,12 @@ class DefaultMediaSender(
         waveForm: List<Float>,
         inReplyToEventId: EventId?,
     ): Result<Unit> {
+        val directory = outgoingFiles.newDirectory()
         return preProcessor
             .process(
                 uri = uri,
                 mimeType = mimeType,
-                deleteOriginal = true,
+                into = directory,
                 mediaOptimizationConfig = mediaOptimizationConfigProvider.get(),
             )
             .flatMapCatching { info ->
@@ -158,14 +173,16 @@ class DefaultMediaSender(
                     audioInfo = audioInfo,
                     waveform = waveForm,
                 )
-                getTimeline().getOrThrow().sendMedia(
-                    uploadInfo = newInfo,
-                    caption = null,
-                    formattedCaption = null,
-                    inReplyToEventId = inReplyToEventId,
-                )
+                withTimeline { timeline ->
+                    timeline.sendMedia(
+                        uploadInfo = newInfo,
+                        caption = null,
+                        formattedCaption = null,
+                        inReplyToEventId = inReplyToEventId,
+                    )
+                }
             }
-            .handleSendResult(mediaId(uri))
+            .handleSendResult(mediaId(uri), directory = directory)
     }
 
     override suspend fun sendGallery(
@@ -176,7 +193,7 @@ class DefaultMediaSender(
     ): Result<Unit> {
         val galleryLogId = "gallery[${mediaUploadInfos.size} items]"
         Timber.d("Sending $galleryLogId")
-        return getTimeline().flatMap { timeline ->
+        return withTimeline { timeline ->
             val galleryItems = mediaUploadInfos.map { it.toGalleryItemInfo() }
             timeline.sendGallery(
                 items = galleryItems,
@@ -184,24 +201,38 @@ class DefaultMediaSender(
                 formattedCaption = formattedCaption,
                 inReplyToEventId = inReplyToEventId,
             )
+                .flatMapCatching { uploadHandler ->
+                    uploadHandler.await()
+                }
         }
-            .flatMapCatching { uploadHandler ->
-                uploadHandler.await()
-            }
             .handleSendResult(galleryLogId)
     }
 
-    private fun Result<Unit>.handleSendResult(mediaId: String) = this
+    /**
+     * Settles a finished send: drops the upload handle and releases what this sender owns.
+     *
+     * @param mediaId the media this send is for, for logging.
+     * @param directory the temporary files this sender created, or `null` when they are the
+     * caller's; the preview screen keeps its own, which it may still need for a retry.
+     */
+    private fun Result<Unit>.handleSendResult(
+        mediaId: String,
+        directory: TempDirectory? = null,
+    ) = this
         .onFailure { error ->
             val job = ongoingUploadJobs.remove(Job)
             Timber.e(error, "Sending media $mediaId failed. Removing ongoing upload job. Total: ${ongoingUploadJobs.size}")
+            // Cancelling does not cancel the Rust upload, which goes on reading these files, so
+            // they stay: the startup sweep clears what a cancelled send leaves behind.
             if (error !is CancellationException) {
                 job?.cancel()
+                directory?.delete()
             }
         }
         .onSuccess {
             Timber.d("Sent media $mediaId successfully. Removing ongoing upload job. Total: ${ongoingUploadJobs.size}")
             ongoingUploadJobs.remove(Job)
+            directory?.delete()
         }
 
     private suspend fun Timeline.sendMedia(
@@ -265,23 +296,33 @@ class DefaultMediaSender(
             .mapCatching { uploadHandler ->
                 Timber.d("Added ongoing upload job, total: ${ongoingUploadJobs.size + 1}")
                 ongoingUploadJobs[Job] = uploadHandler
-                uploadHandler.await()
+                // Rethrown so the upload's own failure becomes this Result's failure.
+                uploadHandler.await().getOrThrow()
             }
-    }
-
-    private suspend fun getTimeline(): Result<Timeline> {
-        return when (timelineMode) {
-            is Timeline.Mode.Thread -> {
-                room.createTimeline(CreateTimelineParams.Threaded(threadRootEventId = timelineMode.threadRootId))
-            }
-            else -> Result.success(room.liveTimeline)
-        }
     }
 
     /**
-     * Clean up any temporary files or resources used during the media processing.
+     * Invokes [block] with the [Timeline] matching [timelineMode].
+     *
+     * For a thread, a dedicated timeline is created and closed once [block] returns, since such a
+     * timeline owns SDK resources. [block] must then perform the whole sending, including waiting
+     * for the media upload to complete. For the other modes, the live timeline is used, and is not
+     * closed here since it is owned by its room.
      */
-    override fun cleanUp() = preProcessor.cleanUp()
+    private suspend fun <T> withTimeline(block: suspend (Timeline) -> Result<T>): Result<T> {
+        return when (timelineMode) {
+            is Timeline.Mode.Thread -> {
+                room.createTimeline(CreateTimelineParams.Threaded(threadRootEventId = timelineMode.threadRootId))
+                    .flatMap { threadedTimeline ->
+                        threadedTimeline.use { block(it) }
+                    }
+            }
+            Timeline.Mode.Live,
+            is Timeline.Mode.FocusedOnEvent,
+            Timeline.Mode.PinnedEvents,
+            Timeline.Mode.Media -> block(room.liveTimeline)
+        }
+    }
 }
 
 private fun mediaId(uri: Uri?): String = uri?.path.orEmpty().hash()

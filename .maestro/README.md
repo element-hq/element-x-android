@@ -18,7 +18,11 @@ To setup, please refer at [https://maestro.mobile.dev](https://maestro.mobile.de
 
 From root dir of the project
 
-*Note: Since Element X does not allow account creation, we have to use an existing account to run maestro test suite. So to run locally, please replace `user` and `123` with your test matrix.org account credentials, and `my room` with one of a room this account has joined. Note that the test will send messages to this room.*
+*Note: Since Element X does not allow account creation, we have to use existing accounts to run the Maestro test suite. To run locally, replace the values below with your own test accounts on matrix.org:*
+
+- *`MAESTRO_USERNAME`, `MAESTRO_PASSWORD` and `MAESTRO_RECOVERY_KEY`: the credentials and the recovery key of the main test account;*
+- *`MAESTRO_ROOM_NAME`: the name of a room this account has joined. Note that the test will send messages to this room;*
+- *`MAESTRO_INVITEE1_MXID` and `MAESTRO_INVITEE2_MXID`: the Matrix IDs of 2 other accounts that will be invited to the rooms created by the test. The display name of the first invitee must be the localpart of its Matrix ID.*
 
 ```shell
 maestro test \
@@ -50,10 +54,26 @@ Note that sometimes, this prevent running the test. So kill the `maestro studio`
 
 Also, if updating the application code, do not forget to deploy again the application before running the maestro tests.
 
+Some tips to write robust tests:
+
+- The test account is on matrix.org, so server operations can be slow. Use `extendedWaitUntil` with a generous timeout rather than `waitForAnimationToEnd` with a fixed timeout.
+- A `runFlow` with a `when` condition is evaluated only once. If the screen may not be displayed yet, first wait for any of the possible outcomes using a regex, for instance `extendedWaitUntil: visible: "First outcome|Second outcome"`, then use the conditions.
+- Text selectors are regexes, so escape special characters such as `?`.
+- Prefer ids (test tags, see `TestTags.kt`) to texts when available, for instance `dialog-positive` for the positive button of a dialog.
+- When asserting that some content has been sent, use a unique value (see `output.runId` in `timeline.yaml`), so that some content sent by a previous run cannot satisfy the assertion.
+
 ## CI
 
-The CI is running maestro using the workflow `.github/worflow/maestro.yaml` and [maestro cloud](https://cloud.mobile.dev/). For now we are limited to 100 runs a month.
-Some GitHub secrets are used to be able to do that: `MAESTRO_CLOUD_API_KEY`, for now api key from `benoitm@element.io` maestro cloud account, and `MATRIX_MAESTRO_ACCOUNT_PASSWORD` which is the password of the account `@maestroelement:matrix.org`. This account contains a room `MyRoom` to be able to run the maestro test suite.
+The CI is running the Maestro test suite using the workflow `.github/workflows/maestro-local.yml`, on each pull request opened from the main repository and on demand. The workflow:
+
+- builds the `gplayDebug` APK;
+- starts an Android emulator, installs the APK and runs `.maestro/allTests.yaml` using the script `.github/workflows/scripts/maestro/maestro-local-with-screen-recording.sh`, which also records the screen and the logcat of the Rust SDK;
+- ends all the remaining sessions of the test account using `tools/mas/delete_all_sessions.py`;
+- uploads the Maestro logs and screenshots, the screen recordings and the logcat as the `test-results` artifact. In case of failure, the end of the Maestro log is also added to the summary of the run.
+
+Only one run can happen at a time, since all the runs use the same test accounts.
+
+The test account is `@maestroelement:matrix.org`. It contains a room `MyRoom` to be able to run the Maestro test suite. The GitHub secrets `MATRIX_MAESTRO_ACCOUNT_PASSWORD` and `MATRIX_MAESTRO_ACCOUNT_RECOVERY_KEY` contain its password and its recovery key. The invitees are `@maestroelement2:matrix.org` and `@maestroelement3:matrix.org`.
 
 ## iOS
 

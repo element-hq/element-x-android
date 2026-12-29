@@ -63,14 +63,14 @@ class DefaultSessionObserver(
                             val removedUsers = currentUserSet - newUserSet
                             val wasLastSession = newUserSet.isEmpty()
                             removedUsers.forEach { removedUser ->
-                                listeners.onEach { listener ->
+                                listeners.forEach { listener ->
                                     listener.onSessionDeleted(removedUser, wasLastSession)
                                 }
                             }
                             // Added user
                             val addedUsers = newUserSet - currentUserSet
                             addedUsers.forEach { addedUser ->
-                                listeners.onEach { listener ->
+                                listeners.forEach { listener ->
                                     listener.onSessionCreated(addedUser)
                                 }
                             }

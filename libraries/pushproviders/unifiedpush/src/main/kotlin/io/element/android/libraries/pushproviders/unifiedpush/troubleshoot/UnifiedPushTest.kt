@@ -9,6 +9,7 @@
 package io.element.android.libraries.pushproviders.unifiedpush.troubleshoot
 
 import dev.zacsweers.metro.ContributesIntoSet
+import io.element.android.libraries.core.log.logger.LoggerTag
 import io.element.android.libraries.di.SessionScope
 import io.element.android.libraries.pushproviders.unifiedpush.R
 import io.element.android.libraries.pushproviders.unifiedpush.UnifiedPushConfig
@@ -21,6 +22,9 @@ import io.element.android.libraries.troubleshoot.api.test.TestFilterData
 import io.element.android.services.toolbox.api.strings.StringProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import timber.log.Timber
+
+private val loggerTag = LoggerTag("UnifiedPushTest", LoggerTag.PushLoggerTag)
 
 @ContributesIntoSet(SessionScope::class)
 class UnifiedPushTest(
@@ -44,6 +48,7 @@ class UnifiedPushTest(
     override suspend fun run(coroutineScope: CoroutineScope) {
         delegate.start()
         val distributors = unifiedPushDistributorProvider.getDistributors()
+        Timber.tag(loggerTag.value).i("UnifiedPush distributors found: ${distributors.joinToString { it.value }}")
         if (distributors.isNotEmpty()) {
             delegate.updateState(
                 description = stringProvider.getQuantityString(

@@ -58,7 +58,7 @@ internal fun SelectParentSpaceOptions(
         modifier = modifier
     ) {
         ListItem(
-            headlineContent = {
+            content = {
                 Text(
                     text = selectedSpace?.displayName
                         ?: stringResource(R.string.screen_create_room_space_selection_no_space_title),
@@ -72,7 +72,7 @@ internal fun SelectParentSpaceOptions(
                 }
             },
             leadingContent = selectedSpace?.let {
-                ListItemContent.Custom({
+                ListItemContent.Custom {
                     val avatarData = AvatarData(
                         id = selectedSpace.roomId.value,
                         name = selectedSpace.displayName,
@@ -80,7 +80,7 @@ internal fun SelectParentSpaceOptions(
                         size = AvatarSize.SelectParentSpace,
                     )
                     Avatar(avatarData = avatarData, avatarType = AvatarType.Space())
-                })
+                }
             },
             onClick = { displaySelectSpaceBottomSheet = true }
         )
@@ -126,7 +126,7 @@ private fun SelectParentSpaceBottomSheet(
     LazyColumn(modifier = Modifier.fillMaxWidth()) {
         item {
             ListItem(
-                headlineContent = {
+                content = {
                     Text(
                         text = stringResource(R.string.screen_create_room_space_selection_no_space_option),
                         maxLines = 1
@@ -141,7 +141,7 @@ private fun SelectParentSpaceBottomSheet(
         for (space in spaces) {
             item {
                 ListItem(
-                    headlineContent = {
+                    content = {
                         Text(
                             text = space.displayName,
                             maxLines = 1
@@ -155,7 +155,7 @@ private fun SelectParentSpaceBottomSheet(
                             )
                         }
                     },
-                    leadingContent = ListItemContent.Custom({
+                    leadingContent = ListItemContent.Custom {
                         val avatarData =
                             AvatarData(
                                 id = space.roomId.value,
@@ -167,7 +167,7 @@ private fun SelectParentSpaceBottomSheet(
                             avatarData = avatarData,
                             avatarType = AvatarType.Space()
                         )
-                    }),
+                    },
                     trailingContent = ListItemContent.RadioButton(
                         selected = selectedSpace == space
                     ),

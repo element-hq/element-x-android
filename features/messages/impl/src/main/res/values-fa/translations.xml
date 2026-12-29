@@ -1,27 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+  <string name="common_unable_to_decrypt">"ناتوان در رمزگشایی"</string>
+  <string name="common_unable_to_decrypt_insecure_device">"ارسال شده از یک دستگاه ناامن"</string>
+  <string name="common_unable_to_decrypt_no_access">"به این پیام دسترسی ندارید"</string>
+  <string name="common_unable_to_decrypt_verification_violation">"هویت دیجیتال تأیید شده فرستنده بازنشانی شد"</string>
+  <string name="crypto_event_authenticity_mismatched_sender">"فرستنده رویداد با صاحب دستگاهی که آن را ارسال کرده است، مطابقت ندارد."</string>
   <string name="crypto_event_authenticity_not_guaranteed">"اعتبار این پیام رمز شده نمی‌تواند روی این افزاره تأیید شود."</string>
   <string name="crypto_event_authenticity_previously_verified">"رمز شده به دست کاربری از پیش تأیید شده."</string>
   <string name="crypto_event_authenticity_sent_in_clear">"رمز نشده."</string>
   <string name="crypto_event_authenticity_unknown_device">"رمز شده به دست افزاره‌ای ناشناخته یا حذف شده."</string>
   <string name="crypto_event_authenticity_unsigned_device">"رمز شده به دست افزاره‌ای که از سوی مالکش تأیید نشده."</string>
   <string name="crypto_event_authenticity_unverified_identity">"رمز شده به دست کاربری تأیید نشده."</string>
-  <string name="emoji_picker_category_activity">"فعّالیت‌ها"</string>
-  <string name="emoji_picker_category_flags">"پرچم‌ها"</string>
-  <string name="emoji_picker_category_foods">"غذا و نوشیدنی"</string>
-  <string name="emoji_picker_category_nature">"حیوانات و طبعیت"</string>
-  <string name="emoji_picker_category_objects">"اشیا"</string>
-  <string name="emoji_picker_category_people">"شکلک‌ها و افراد"</string>
-  <string name="emoji_picker_category_places">"سفر و مکان‌ها"</string>
-  <string name="emoji_picker_category_recent">"شکلک‌های اخیر"</string>
-  <string name="emoji_picker_category_symbols">"نمادها"</string>
+  <string name="crypto_event_key_forwarded_known_profile_dialog_content">"%1$s (%2$s) این پیام را به اشتراک گذاشته است زیرا شما هنگام ارسال آن در اتاق حضور نداشتید."</string>
+  <string name="crypto_event_key_forwarded_unknown_profile_dialog_content">"%1$s این پیام را به اشتراک گذاشت زیرا شما هنگام ارسال آن در اتاق نبودید."</string>
+  <string name="crypto_identity_change_pin_violation_new">"هویت دیجیتال %2$s مربوط به %1$s بازنشانی شد. %3$s"</string>
+  <string name="crypto_identity_change_pin_violation_new_user_id">"(%1$s)"</string>
+  <string name="crypto_identity_change_verification_violation_new">"هویت دیجیتال %2$s مربوط به %1$s بازنشانی شد. %3$s"</string>
+  <string name="dialog_confirm_link_message">"لینک %1$s شما را به سایت دیگری هدایت می‌کند %2$s
+
+آیا مطمئنید که می‌خواهید ادامه دهید؟"</string>
+  <string name="dialog_confirm_link_title">"این پیوند را دوباره بررسی کنید"</string>
+  <string name="dialog_file_too_large_to_upload_subtitle">"حداکثر اندازه فایل مجاز: %1$s"</string>
+  <string name="dialog_file_too_large_to_upload_title">"حجم فایل برای آپلود بسیار زیاد است"</string>
+  <string name="dialog_video_quality_selector_subtitle_file_size">"حداکثر اندازه فایل مجاز: %1$s"</string>
+  <string name="dialog_video_quality_selector_subtitle_no_file_size">"کیفیت ویدیویی که می‌خواهید آپلود کنید را انتخاب کنید."</string>
+  <string name="error_failed_loading_messages">"شکست در بار کردن پیام‌ها"</string>
+  <string name="error_failed_uploading_voice_message">"شکست در بارگذاری پیام صوتیتان."</string>
+  <string name="error_missing_microphone_voice_rationale_android">"%1$s اجازه دسترسی به میکروفون شما را ندارد. دسترسی را برای ضبط پیام صوتی فعال کنید."</string>
+  <string name="screen_image_edition_a11y_flip_image_horizontally">"تصویر را به صورت افقی بچرخانید"</string>
+  <string name="screen_image_edition_a11y_flip_image_horizontally_state_flipped">"به صورت افقی برگردانده شده"</string>
+  <string name="screen_image_edition_a11y_flip_image_horizontally_state_original">"اصلی"</string>
+  <string name="screen_image_edition_a11y_flip_image_vertically">"تصویر را به صورت عمودی بچرخانید"</string>
+  <string name="screen_image_edition_a11y_flip_image_vertically_state_flipped">"به صورت عمودی برگردانده شده"</string>
+  <string name="screen_image_edition_a11y_flip_image_vertically_state_original">"اصلی"</string>
+  <string name="screen_image_edition_a11y_rotate_to_the_left">"تصویر را به سمت چپ بچرخانید"</string>
+  <plurals name="screen_image_edition_a11y_rotation_state">
+    <item quantity="one">"درجه %1$d"</item>
+    <item quantity="other">"درجه‌های %1$d"</item>
+  </plurals>
+  <string name="screen_image_edition_title">"ویرایش عکس"</string>
+  <string name="screen_media_upload_preview_caption_warning">"ممکن است زیرنویس‌ها برای افرادی که از برنامه‌های قدیمی‌تر استفاده می‌کنند قابل مشاهده نباشند."</string>
+  <string name="screen_media_upload_preview_change_video_quality_prompt">"برای تغییر کیفیت آپلود ویدیو، ضربه بزنید"</string>
+  <string name="screen_media_upload_preview_error_could_not_be_uploaded">"فایل قابل آپلود نبود."</string>
   <string name="screen_media_upload_preview_error_failed_processing">"پردازش رسانه برای بارگذاری شکست خورد. لطفاً دوباره تلاش کنید."</string>
   <string name="screen_media_upload_preview_error_failed_sending">"بارگذاری رسانه شکست خورد. لطفاً دوباره تلاش کنید."</string>
+  <string name="screen_media_upload_preview_error_too_large_message">"حداکثر اندازه مجاز فایل %1$s است."</string>
+  <string name="screen_media_upload_preview_error_too_large_title">"فایل برای آپلود خیلی بزرگ است"</string>
+  <string name="screen_media_upload_preview_item_count">"مورد %1$d از %2$d"</string>
+  <string name="screen_media_upload_preview_optimize_image_quality_title">"بهینه سازی کیفیت تصویر"</string>
   <string name="screen_media_upload_preview_processing">"پردازش کردن…"</string>
+  <string name="screen_media_upload_preview_title">"افزودن رسانه"</string>
+  <string name="screen_pinned_timeline_empty_state_description">"روی یک پیام کلیک کنید و «%1$s» را برای گنجاندن در اینجا انتخاب کنید."</string>
+  <string name="screen_pinned_timeline_empty_state_headline">"پیام‌های مهم را سنجاق کنید تا به راحتی قابل مشاهده باشند"</string>
+  <plurals name="screen_pinned_timeline_screen_title">
+    <item quantity="one">"پیام پین شده %1$d"</item>
+    <item quantity="other">"پیام‌های پین‌شده %1$d"</item>
+  </plurals>
+  <string name="screen_pinned_timeline_screen_title_empty">"پیام‌های سنجاق شده"</string>
   <string name="screen_report_content_block_user">"انسداد کاربر"</string>
   <string name="screen_report_content_block_user_hint">"اگر می‌خواهید همه پیام‌های فعلی و آینده را از این کاربر را پنهان کنید، علامت بزنید"</string>
   <string name="screen_report_content_explanation">"این پیام به مدیر کارساز خانگی شما گزارش خواهد شد. آنها قادر به خواندن پیام های رمزگذاری شده نخواهند بود."</string>
   <string name="screen_report_content_hint">"دلیل گزارش این محتوا"</string>
+  <string name="screen_resolve_send_failure_changed_identity_primary_button_title">"تأیید را لغو و ارسال کنید"</string>
+  <string name="screen_resolve_send_failure_changed_identity_subtitle">"شما می‌توانید تأیید خود را پس بگیرید و در هر صورت این پیام را ارسال کنید، یا می‌توانید فعلاً لغو کنید و پس از تأیید مجدد %1$s، بعداً دوباره امتحان کنید."</string>
+  <string name="screen_resolve_send_failure_changed_identity_title">"پیام شما ارسال نشد زیرا هویت دیجیتال تأیید شده %1$s بازنشانی شده است."</string>
+  <string name="screen_resolve_send_failure_unsigned_device_primary_button_title">"فرستادن پیام به هر روی"</string>
+  <string name="screen_resolve_send_failure_unsigned_device_subtitle">"%1$s از یک یا چند دستگاه تأیید نشده استفاده می‌کند. در هر صورت می‌توانید پیام را ارسال کنید، یا می‌توانید فعلاً لغو کنید و بعداً پس از تأیید تمام دستگاه‌های %2$s دوباره امتحان کنید."</string>
+  <string name="screen_resolve_send_failure_unsigned_device_title">"پیام شما ارسال نشد زیرا %1$s همه دستگاه‌ها را تأیید نکرده است."</string>
+  <string name="screen_resolve_send_failure_you_unsigned_device_subtitle">"یک یا چند دستگاه شما تأیید نشده‌اند. در هر صورت می‌توانید پیام را ارسال کنید، یا می‌توانید فعلاً لغو کنید و بعداً پس از تأیید همه دستگاه‌هایتان دوباره امتحان کنید."</string>
+  <string name="screen_resolve_send_failure_you_unsigned_device_title">"پیام شما ارسال نشد زیرا یک یا چند دستگاه خود را تأیید نکرده‌اید"</string>
   <string name="screen_room_attachment_source_camera">"دوربین"</string>
   <string name="screen_room_attachment_source_camera_photo">"عکس گرفتن"</string>
   <string name="screen_room_attachment_source_camera_video">"ضبط ویدیو"</string>
@@ -36,18 +83,37 @@
   <string name="screen_room_invite_again_alert_title">"در این گپ تنهایید"</string>
   <string name="screen_room_mentions_at_room_subtitle">"آگاهی به تمام اتاق"</string>
   <string name="screen_room_mentions_at_room_title">"هرکسی"</string>
+  <string name="screen_room_permalink_same_room_android">"درحال مشاهده این اتاق هستید!"</string>
+  <string name="screen_room_pinned_banner_indicator">"%1$s از %2$s"</string>
+  <string name="screen_room_pinned_banner_indicator_description">"%1$s پیام‌های سنجاق شده"</string>
+  <string name="screen_room_pinned_banner_loading_description">"بار کردن پیام‌ها…"</string>
+  <string name="screen_room_pinned_banner_view_all_button_title">"نمایش همه"</string>
   <string name="screen_room_retry_send_menu_send_again_action">"فرستادن دوباره"</string>
   <string name="screen_room_retry_send_menu_title">"فرستادن پیامتان شکست خورد"</string>
   <string name="screen_room_timeline_add_reaction">"افزودن شکلک"</string>
   <string name="screen_room_timeline_beginning_of_room">"آغاز %1$s است."</string>
   <string name="screen_room_timeline_beginning_of_room_no_name">"این، آغاز گفت‌وگوست."</string>
+  <string name="screen_room_timeline_legacy_call">"تماس پشتیبانی نشده. بپرسید که آیا تماس گیرنده می‌تواند از برنامه جدید Element X استفاده کند یا خیر."</string>
   <string name="screen_room_timeline_less_reactions">"نمایش کم‌تر"</string>
   <string name="screen_room_timeline_message_copied">"پیام رونوشت شد"</string>
   <string name="screen_room_timeline_no_permission_to_post">"اجازهٔ فرستادن به این اتاق را ندارید"</string>
+  <plurals name="screen_room_timeline_reaction_a11y">
+    <item quantity="one">"عضو %1$d با %2$s واکنش نشان داد"</item>
+    <item quantity="other">"اعضای %1$d با %2$s واکنش نشان دادند"</item>
+  </plurals>
+  <plurals name="screen_room_timeline_reaction_including_you_a11y">
+    <item quantity="one">"شما و عضو %1$d با %2$s واکنش نشان دادید"</item>
+    <item quantity="other">"شما و اعضای %1$d با %2$s واکنش نشان دادید"</item>
+  </plurals>
+  <string name="screen_room_timeline_reaction_you_a11y">"شما با %1$s واکنش نشان دادید"</string>
   <string name="screen_room_timeline_reactions_show_less">"نمایش کم‌تر"</string>
   <string name="screen_room_timeline_reactions_show_more">"نمایش بیش‌تر"</string>
   <string name="screen_room_timeline_reactions_show_reactions_summary">"نمایش خلاصهٔ واکنش‌ها"</string>
   <string name="screen_room_timeline_read_marker_title">"جدید"</string>
+  <plurals name="screen_room_timeline_redacted_messages">
+    <item quantity="one">"پیام حذف شده %1$d"</item>
+    <item quantity="other">"پیام‌های حذف شده %1$d"</item>
+  </plurals>
   <plurals name="screen_room_timeline_state_changes">
     <item quantity="one">"%1$dتغییر اتاق"</item>
     <item quantity="other">"%1$dتغییر اتاق"</item>
@@ -65,4 +131,16 @@
     <item quantity="other">"%1$s در حال تایپ هستند"</item>
   </plurals>
   <string name="screen_room_typing_two_members">"%1$s و %2$s"</string>
+  <plurals name="screen_timeline_active_call_joined_count">
+    <item quantity="one">"%1$d عضو شد"</item>
+    <item quantity="other">"%1$d عضو شد"</item>
+  </plurals>
+  <string name="screen_timeline_item_menu_send_failure_changed_identity">"پیام ارسال نشد زیرا هویت دیجیتال تأیید شده %1$s بازنشانی شده است."</string>
+  <string name="screen_timeline_item_menu_send_failure_unsigned_device">"پیام ارسال نشد زیرا %1$s همه دستگاه‌ها را تأیید نکرده است."</string>
+  <string name="screen_timeline_item_menu_send_failure_you_unsigned_device">"پیام ارسال نشد زیرا شما یک یا چند دستگاه خود را تأیید نکرده‌اید."</string>
+  <string name="timeline_decryption_failure_historical_event_no_key_backup">"پیام‌های تاریخی در این دستگاه موجود نیست"</string>
+  <string name="timeline_decryption_failure_historical_event_unverified_device">"برای دسترسی به پیام‌های قدیمی، باید این دستگاه را تأیید کنید"</string>
+  <string name="timeline_decryption_failure_historical_event_user_not_joined">"به این پیام دسترسی ندارید"</string>
+  <string name="timeline_decryption_failure_unable_to_decrypt">"رمزگشایی پیام ممکن نیست"</string>
+  <string name="timeline_decryption_failure_withheld_unverified">"این پیام یا به این دلیل مسدود شده است که شما دستگاه خود را تأیید نکرده‌اید یا به این دلیل که فرستنده باید هویت دیجیتال شما را تأیید کند."</string>
 </resources>

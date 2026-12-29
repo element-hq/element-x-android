@@ -15,9 +15,14 @@ import io.element.android.libraries.matrix.api.core.UserId
 import io.element.android.libraries.matrix.api.room.BaseRoom
 import io.element.android.libraries.matrix.api.room.MessageEventType
 import io.element.android.libraries.matrix.api.room.StateEventType
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 /**
  * Provides information about the permissions of users in a room.
@@ -59,12 +64,16 @@ interface RoomPermissions : AutoCloseable {
     /**
      * Returns true if the current user is able to send a specific message type
      * in the room.
+     *
+     * @param message the kind of message the caller wants to send.
      */
     fun canOwnUserSendMessage(message: MessageEventType): Boolean
 
     /**
      * Returns true if the current user is able to send a specific state event
      * type in the room.
+     *
+     * @param stateEvent the kind of state event the caller wants to send.
      */
     fun canOwnUserSendState(stateEvent: StateEventType): Boolean
 
@@ -77,48 +86,66 @@ interface RoomPermissions : AutoCloseable {
     /**
      * Returns true if the user with the given userId is able to ban in the
      * room.
+     *
+     * @param userId the member whose ability is checked.
      */
     fun canUserBan(userId: UserId): Boolean
 
     /**
      * Returns true if the user with the given userId is able to invite in the
      * room.
+     *
+     * @param userId the member whose ability is checked.
      */
     fun canUserInvite(userId: UserId): Boolean
 
     /**
      * Returns true if the user with the given userId is able to kick in the
      * room.
+     *
+     * @param userId the member whose ability is checked.
      */
     fun canUserKick(userId: UserId): Boolean
 
     /**
      * Returns true if the user with the given userId is able to pin or unpin
      * events in the room.
+     *
+     * @param userId the member whose ability is checked.
      */
     fun canUserPinUnpin(userId: UserId): Boolean
 
     /**
      * Returns true if the user with the given userId is able to redact
      * messages of other users in the room.
+     *
+     * @param userId the member whose ability is checked.
      */
     fun canUserRedactOther(userId: UserId): Boolean
 
     /**
      * Returns true if the user with the given userId is able to redact
      * their own messages in the room.
+     *
+     * @param userId the member whose ability is checked.
      */
     fun canUserRedactOwn(userId: UserId): Boolean
 
     /**
      * Returns true if the user with the given userId is able to send a
      * specific message type in the room.
+     *
+     * @param userId the member whose ability is checked.
+     * @param message the kind of message to check.
      */
     fun canUserSendMessage(userId: UserId, message: MessageEventType): Boolean
 
     /**
      * Returns true if the user with the given userId is able to send a
      * specific state event type in the room.
+     *
+     * @param userId the member whose ability is checked.
+     * @param stateEvent the kind of state event to check.
      */
     fun canUserSendState(userId: UserId, stateEvent: StateEventType): Boolean
 
@@ -127,6 +154,8 @@ interface RoomPermissions : AutoCloseable {
      * notification in the room.
      *
      * The call may fail if there is an error in getting the power levels.
+     *
+     * @param userId the member whose ability is checked.
      */
     fun canUserTriggerRoomNotification(userId: UserId): Boolean
 }
@@ -158,21 +187,30 @@ fun <T> Result<RoomPermissions>.use(default: T, block: (RoomPermissions) -> T): 
     )
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 fun <T> BaseRoom.permissionsFlow(default: T, block: (RoomPermissions) -> T): Flow<T> {
     return roomInfoFlow
-        .map { info ->
-            // If the user is a privileged creator, we return a constant hashcode to avoid recomputing permissions
-            // each time the power levels change (as they have all permissions).
-            if (info.privilegedCreatorRole && info.creators.contains(sessionId)) {
-                Long.MAX_VALUE
+        .map { info -> info.privilegedCreatorRole && sessionId in info.creators }
+        .distinctUntilChanged()
+        .flatMapLatest { isPrivilegedCreator ->
+            if (isPrivilegedCreator) {
+                // Privileged creators have all the permissions, no need to observe the power levels changes.
+                flowOf(Unit)
             } else {
-                info.roomPowerLevels?.hashCode() ?: 0L
+                val roomInfoKeyFlow = roomInfoFlow
+                    // Also recompute when the encryption state changes, since it affects which event type is checked to send messages.
+                    .map { info -> info.roomPowerLevels.hashCode() to info.isEncrypted }
+                    .distinctUntilChanged()
+                // RoomInfo.roomPowerLevels does not contain the power levels required for each event type (e.g. m.room.message),
+                // so also recompute the permissions each time the m.room.power_levels state event is updated.
+                val powerLevelsEventFlow = powerLevelsUpdates.onStart { emit(Unit) }
+                combine(roomInfoKeyFlow, powerLevelsEventFlow) { _, _ -> }
             }
         }
-        .distinctUntilChanged()
         .map {
             roomPermissions().use(default, block)
         }
+        .distinctUntilChanged()
 }
 
 @Composable

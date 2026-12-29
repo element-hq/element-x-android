@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.libraries.designsystem.components.dialogs.ConfirmationDialog
@@ -40,7 +41,7 @@ import kotlinx.collections.immutable.ImmutableList
 @Composable
 fun PollContentView(
     state: PollContentState,
-    onSelectAnswer: (pollStartId: EventId, answerId: String) -> Unit,
+    onSendPollResponse: (pollStartId: EventId, answerIds: List<String>) -> Unit,
     onEditPoll: (pollStartId: EventId) -> Unit,
     onEndPoll: (pollStartId: EventId) -> Unit,
     modifier: Modifier = Modifier,
@@ -50,11 +51,13 @@ fun PollContentView(
         question = state.question,
         answerItems = state.answerItems,
         pollKind = state.pollKind,
+        isMultipleSelection = state.isMultipleSelection,
+        maxSelections = state.maxSelections,
         isPollEditable = state.isPollEditable,
         isPollEnded = state.isPollEnded,
         isMine = state.isMine,
         onEditPoll = onEditPoll,
-        onSelectAnswer = onSelectAnswer,
+        onSendPollResponse = onSendPollResponse,
         onEndPoll = onEndPoll,
         modifier = modifier,
     )
@@ -66,10 +69,12 @@ fun PollContentView(
     question: String,
     answerItems: ImmutableList<PollAnswerItem>,
     pollKind: PollKind,
+    isMultipleSelection: Boolean,
+    maxSelections: ULong,
     isPollEditable: Boolean,
     isPollEnded: Boolean,
     isMine: Boolean,
-    onSelectAnswer: (pollStartId: EventId, answerId: String) -> Unit,
+    onSendPollResponse: (pollStartId: EventId, answerIds: List<String>) -> Unit,
     onEditPoll: (pollStartId: EventId) -> Unit,
     onEndPoll: (pollStartId: EventId) -> Unit,
     modifier: Modifier = Modifier,
@@ -77,7 +82,23 @@ fun PollContentView(
     val votesCount = remember(answerItems) { answerItems.sumOf { it.votesCount } }
 
     fun onSelectAnswer(pollAnswer: PollAnswer) {
-        eventId?.let { onSelectAnswer(it, pollAnswer.id) }
+        eventId?.let { pollEventId ->
+            if (isMultipleSelection) {
+                val newSelections = answerItems.map { item ->
+                    if (item.answer.id == pollAnswer.id) {
+                        item.copy(isSelected = !item.isSelected)
+                    } else {
+                        item
+                    }
+                }.filter { it.isSelected }.map { it.answer.id }
+                // Only send the response if the selection count is within the limit
+                if (newSelections.size <= maxSelections.toInt()) {
+                    onSendPollResponse(pollEventId, newSelections)
+                }
+            } else {
+                onSendPollResponse(pollEventId, listOf(pollAnswer.id))
+            }
+        }
     }
 
     fun onEditPoll() {
@@ -107,7 +128,11 @@ fun PollContentView(
     ) {
         PollTitleView(title = question, isPollEnded = isPollEnded)
 
-        PollAnswers(answerItems = answerItems, onSelectAnswer = ::onSelectAnswer)
+        PollAnswers(
+            answerItems = answerItems,
+            isMultipleSelection = isMultipleSelection,
+            onSelectAnswer = ::onSelectAnswer,
+        )
 
         if (isPollEnded || pollKind == PollKind.Disclosed) {
             DisclosedPollBottomNotice(votesCount = votesCount)
@@ -130,8 +155,10 @@ fun PollContentView(
 @Composable
 private fun PollAnswers(
     answerItems: ImmutableList<PollAnswerItem>,
+    isMultipleSelection: Boolean,
     onSelectAnswer: (PollAnswer) -> Unit,
 ) {
+    val role = if (isMultipleSelection) Role.Checkbox else Role.RadioButton
     Column(
         modifier = Modifier.selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -139,12 +166,13 @@ private fun PollAnswers(
         answerItems.forEach {
             PollAnswerView(
                 answerItem = it,
+                isMultipleSelection = isMultipleSelection,
                 modifier = Modifier
                     .selectable(
                         selected = it.isSelected,
                         enabled = it.isEnabled,
                         onClick = { onSelectAnswer(it.answer) },
-                        role = Role.RadioButton,
+                        role = role,
                     ),
             )
         }
@@ -201,101 +229,10 @@ private fun CreatorView(
 
 @PreviewsDayNight
 @Composable
-internal fun PollContentViewUndisclosedPreview() = ElementPreview {
+internal fun PollContentViewPreview(@PreviewParameter(PollContentStatePreviewParam::class) state: PollContentState) = ElementPreview {
     PollContentView(
-        eventId = EventId("\$anEventId"),
-        question = "What type of food should we have at the party?",
-        answerItems = aPollAnswerItemList(showVotes = false),
-        pollKind = PollKind.Undisclosed,
-        isPollEnded = false,
-        isPollEditable = false,
-        isMine = false,
-        onSelectAnswer = { _, _ -> },
-        onEditPoll = {},
-        onEndPoll = {},
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollContentViewDisclosedPreview() = ElementPreview {
-    PollContentView(
-        eventId = EventId("\$anEventId"),
-        question = "What type of food should we have at the party?",
-        answerItems = aPollAnswerItemList(),
-        pollKind = PollKind.Disclosed,
-        isPollEnded = false,
-        isPollEditable = false,
-        isMine = false,
-        onSelectAnswer = { _, _ -> },
-        onEditPoll = {},
-        onEndPoll = {},
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollContentViewEndedPreview() = ElementPreview {
-    PollContentView(
-        eventId = EventId("\$anEventId"),
-        question = "What type of food should we have at the party?",
-        answerItems = aPollAnswerItemList(isEnded = true),
-        pollKind = PollKind.Disclosed,
-        isPollEnded = true,
-        isPollEditable = false,
-        isMine = false,
-        onSelectAnswer = { _, _ -> },
-        onEditPoll = {},
-        onEndPoll = {},
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollContentViewCreatorEditablePreview() = ElementPreview {
-    PollContentView(
-        eventId = EventId("\$anEventId"),
-        question = "What type of food should we have at the party?",
-        answerItems = aPollAnswerItemList(hasVotes = false, isEnded = false),
-        pollKind = PollKind.Disclosed,
-        isPollEnded = false,
-        isPollEditable = true,
-        isMine = true,
-        onSelectAnswer = { _, _ -> },
-        onEditPoll = {},
-        onEndPoll = {},
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollContentViewCreatorPreview() = ElementPreview {
-    PollContentView(
-        eventId = EventId("\$anEventId"),
-        question = "What type of food should we have at the party?",
-        answerItems = aPollAnswerItemList(isEnded = false),
-        pollKind = PollKind.Disclosed,
-        isPollEnded = false,
-        isPollEditable = false,
-        isMine = true,
-        onSelectAnswer = { _, _ -> },
-        onEditPoll = {},
-        onEndPoll = {},
-    )
-}
-
-@PreviewsDayNight
-@Composable
-internal fun PollContentViewCreatorEndedPreview() = ElementPreview {
-    PollContentView(
-        eventId = EventId("\$anEventId"),
-        question = "What type of food should we have at the party?",
-        answerItems = aPollAnswerItemList(isEnded = true),
-        pollKind = PollKind.Disclosed,
-        isPollEnded = true,
-        isPollEditable = false,
-        isMine = true,
-        onSelectAnswer = { _, _ -> },
+        state = state,
+        onSendPollResponse = { _, _ -> },
         onEditPoll = {},
         onEndPoll = {},
     )

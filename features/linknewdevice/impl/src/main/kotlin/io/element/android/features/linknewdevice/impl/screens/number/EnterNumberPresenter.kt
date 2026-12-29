@@ -7,6 +7,7 @@
 
 package io.element.android.features.linknewdevice.impl.screens.number
 
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -44,8 +45,13 @@ class EnterNumberPresenter(
     @Composable
     override fun present(): EnterNumberState {
         val coroutineScope = rememberCoroutineScope()
-        var number by remember { mutableStateOf("") }
+        val number = remember { TextFieldState() }
         var sendingCode by remember<MutableState<AsyncAction<Unit>>> { mutableStateOf(AsyncAction.Uninitialized) }
+        val numberText = number.text.toString()
+        LaunchedEffect(numberText) {
+            // Reset any previous error when the number is changed
+            sendingCode = AsyncAction.Uninitialized
+        }
 
         // Observe the flow to react on ErrorType.InvalidCheckCode
         val linkMobileStep by linkNewMobileHandler.stepFlow.collectAsState()
@@ -57,17 +63,20 @@ class EnterNumberPresenter(
                 is LinkMobileStep.QrScanned -> {
                     checkCodeSender = step.checkCodeSender
                 }
-                else -> Unit
+                LinkMobileStep.Uninitialized,
+                LinkMobileStep.CreatingQrCode,
+                LinkMobileStep.Starting,
+                is LinkMobileStep.QrReady,
+                LinkMobileStep.QrRotating,
+                is LinkMobileStep.WaitingForAuth,
+                is LinkMobileStep.Error,
+                LinkMobileStep.SyncingSecrets,
+                LinkMobileStep.Done -> Unit
             }
         }
 
         fun handleEvent(event: EnterNumberEvent) {
             when (event) {
-                is EnterNumberEvent.UpdateNumber -> {
-                    sendingCode = AsyncAction.Uninitialized
-                    // Keep only digits as a safety measure
-                    number = event.number.filter { it.isDigit() }
-                }
                 EnterNumberEvent.Continue -> coroutineScope.launch {
                     // Get the current code sender
                     val sender = checkCodeSender
@@ -76,7 +85,8 @@ class EnterNumberPresenter(
                         sendingCode = AsyncAction.Failure(IllegalStateException("No check code sender available"))
                     } else {
                         sendingCode = AsyncAction.Loading
-                        val uByte = number.toUByte()
+                        // Keep only digits as a safety measure
+                        val uByte = number.text.filter { it.isDigit() }.toString().toUByte()
                         val isValid = sender.validate(uByte)
                         if (isValid) {
                             sender.send(uByte)
