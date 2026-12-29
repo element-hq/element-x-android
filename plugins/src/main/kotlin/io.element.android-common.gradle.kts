@@ -24,11 +24,18 @@ plugins {
 }
 
 // The NVD API key is needed to download the vulnerability data. It is provided by the CI, see .github/workflows/nightlyReports.yml.
-// It can be requested at https://nvd.nist.gov/developers/request-an-api-key to run `./gradlew dependencyCheckAnalyze` locally.
+// It can be requested at https://nvd.nist.gov/developers/request-an-api-key to run `./gradlew dependencyCheckAggregate` locally.
 dependencyCheck {
     nvd {
         apiKey = providers.environmentVariable("NVD_API_KEY")
     }
+    // Only check what is shipped to the users: the release runtime classpaths of the application, which include all the
+    // modules it depends on. The other configurations contain the build tooling (Kotlin compiler, detekt, lint, etc.)
+    // and the test dependencies, which are not part of the APK and were most of the reported vulnerabilities.
+    // Note: `dependencyCheckAggregate` uses the configuration of the root project.
+    scanProjects = listOf(":app")
+    scanConfigurations = listOf("gplayReleaseRuntimeClasspath", "fdroidReleaseRuntimeClasspath")
+    suppressionFile = isolated.rootProject.projectDirectory.file("tools/dependencycheck/suppressions.xml").asFile.absolutePath
 }
 
 configureCommonQualityChecks()

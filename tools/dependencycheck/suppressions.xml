@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ~ Copyright (c) 2026 Element Creations Ltd.
+  ~
+  ~ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial.
+  ~ Please see LICENSE files in the repository root for full details.
+  -->
+
+<!--
+  False positives of the OWASP dependency check, see https://dependency-check.github.io/DependencyCheck/general/suppression.html
+
+  Dependency check guesses the CPE (the identifier of a product in the NVD) of each library from its name, which sometimes
+  matches an unrelated product. Each entry below suppresses such a wrong CPE for the given library only, so the vulnerabilities
+  reported for the right CPE of the library are still reported.
+  Before adding an entry, check that the CPE really designates another product.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress>
+        <notes>Our Android libraries (Element Call, emojibase bindings, etc.) are matched to the Element Web/Desktop clients.</notes>
+        <packageUrl regex="true">^pkg:maven/io\.element\.android/.*$</packageUrl>
+        <cpe>cpe:/a:element:element</cpe>
+        <cpe>cpe:/a:matrix:element</cpe>
+    </suppress>
+    <suppress>
+        <notes>The AndroidX SQLite wrappers are matched to the SQLite library. They use the SQLite of the Android system.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*$</packageUrl>
+        <cpe>cpe:/a:sqlite:sqlite</cpe>
+    </suppress>
+    <suppress>
+        <notes>androidx.browser is matched to the old Android Browser application.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.browser/.*$</packageUrl>
+        <cpe>cpe:/a:android:android_browser</cpe>
+    </suppress>
+    <suppress>
+        <notes>CameraX artifacts are matched to the unrelated "Camera Life" and "video" projects.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.camera/.*$</packageUrl>
+        <cpe>cpe:/a:camera_life:camera_life</cpe>
+        <cpe>cpe:/a:video_project:video</cpe>
+    </suppress>
+    <suppress>
+        <notes>Compose and lifecycle runtime artifacts are matched to the JetBrains Runtime (the OpenJDK fork used by the IntelliJ IDEs).</notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.(compose\.runtime|androidx\.lifecycle)/.*$</packageUrl>
+        <cpe>cpe:/a:jetbrains:runtime</cpe>
+    </suppress>
+    <suppress>
+        <notes>The PostHog Android SDK is matched to the PostHog server.</notes>
+        <packageUrl regex="true">^pkg:maven/com\.posthog/.*$</packageUrl>
+        <cpe>cpe:/a:posthog:posthog</cpe>
+    </suppress>
+    <suppress>
+        <notes>JNA is matched to the Sun Java runtime.</notes>
+        <packageUrl regex="true">^pkg:maven/net\.java\.dev\.jna/.*$</packageUrl>
+        <cpe>cpe:/a:sun:java</cpe>
+    </suppress>
+    <suppress>
+        <notes>zxing-cpp, published under io.github, is matched to GitHub.</notes>
+        <packageUrl regex="true">^pkg:maven/io\.github\.zxing-cpp/.*$</packageUrl>
+        <cpe>cpe:/a:github:github</cpe>
+    </suppress>
+    <suppress>
+        <notes>Telephoto is matched to the JavaScript "async" library.</notes>
+        <packageUrl regex="true">^pkg:maven/me\.saket\.telephoto/.*$</packageUrl>
+        <cpe>cpe:/a:async_project:async</cpe>
+    </suppress>
+    <suppress>
+        <notes>kotlinx-coroutines-play-services is matched to an unrelated "tasks" product.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlinx/kotlinx-coroutines-play-services@.*$</packageUrl>
+        <cpe>cpe:/a:tasks:tasks</cpe>
+    </suppress>
+</suppressions>
