@@ -231,6 +231,7 @@ private fun LoginForm(
         }
         Spacer(Modifier.height(20.dp))
         SecureTextField(
+            label = stringResource(CommonStrings.common_password),
             state = state.password,
             enabled = !isLoading,
             modifier = Modifier
