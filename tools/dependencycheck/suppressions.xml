@@ -67,4 +67,28 @@
         <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlinx/kotlinx-coroutines-play-services@.*$</packageUrl>
         <cpe>cpe:/a:tasks:tasks</cpe>
     </suppress>
+    <suppress>
+        <notes>ktxml is matched to the Mini-XML C library.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.kobjects\.ktxml/.*$</packageUrl>
+        <cpe>cpe:/a:mini-xml_project:mini-xml</cpe>
+    </suppress>
+    <!--
+      The entries below suppress a single vulnerability rather than a CPE, because the CPE is right, or may designate a product
+      which is really embedded in the library, so its other vulnerabilities must still be reported.
+    -->
+    <suppress>
+        <notes>CVE-2021-28681 is about Pion WebRTC, a Go implementation of WebRTC.</notes>
+        <packageUrl regex="true">^pkg:maven/io\.element\.android/matrix-rtc-android@.*$</packageUrl>
+        <cve>CVE-2021-28681</cve>
+    </suppress>
+    <suppress>
+        <notes>CVE-2026-53914 is about the build cache of the Kotlin Gradle plugin, which is not part of the application.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-(stdlib|reflect).*$</packageUrl>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
+    <suppress>
+        <notes>CVE-2020-29582 is fixed in Kotlin 1.4.21. The NVD wrongly reports it for all the versions before 2.1.0.</notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-(stdlib|reflect).*$</packageUrl>
+        <cve>CVE-2020-29582</cve>
+    </suppress>
 </suppressions>
