@@ -82,6 +82,7 @@ fun ReportMessageView(
             Spacer(modifier = Modifier.height(20.dp))
 
             TextField(
+                label = stringResource(R.string.screen_report_content_hint),
                 state = state.reason,
                 placeholder = stringResource(R.string.screen_report_content_hint),
                 lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 3),
