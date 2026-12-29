@@ -127,6 +127,7 @@ class LoginPasswordViewTest : RobolectricTest() {
         assertThat(state.password.text.toString()).isEqualTo("ab")
     }
 
+    @Config(qualifiers = "h1024dp")
     @Test
     fun `reveal password makes the password visible`() = runAndroidComposeUiTest {
         val eventsRecorder = EventsRecorder<LoginPasswordEvent>(expectEvents = false)
