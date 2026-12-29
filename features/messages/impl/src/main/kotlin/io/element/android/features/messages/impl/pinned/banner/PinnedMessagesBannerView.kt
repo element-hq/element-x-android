@@ -98,9 +98,9 @@ private fun PinnedMessagesBannerRow(
     val analyticsService = LocalAnalyticsService.current
     val borderColor = ElementTheme.colors.pinnedMessageBannerBorder
     val positionDescription = stringResource(
-        id = CommonStrings.screen_room_pinned_banner_indicator_description,
+        id = R.string.screen_room_pinned_banner_indicator_description,
         stringResource(
-            id = CommonStrings.screen_room_pinned_banner_indicator,
+            id = R.string.screen_room_pinned_banner_indicator,
             state.currentPinnedMessageIndex() + 1,
             state.pinnedMessagesCount(),
         ),
@@ -127,7 +127,7 @@ private fun PinnedMessagesBannerRow(
             .semantics {
                 role = Role.Button
                 contentDescription = bannerContentDescription
-            },
+            }
             .padding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal).asPaddingValues()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
