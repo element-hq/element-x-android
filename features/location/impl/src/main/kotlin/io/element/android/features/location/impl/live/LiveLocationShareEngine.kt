@@ -22,7 +22,6 @@ import io.element.android.libraries.core.coroutine.withPreviousValue
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.di.annotations.AppCoroutineScope
 import io.element.android.libraries.di.annotations.ApplicationContext
-import io.element.android.libraries.matrix.api.MatrixClient
 import io.element.android.libraries.matrix.api.MatrixClientProvider
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.SessionId
@@ -36,13 +35,10 @@ import io.element.android.libraries.sessionstorage.api.observer.SessionObserver
 import io.element.android.services.appnavstate.api.AppForegroundStateService
 import io.element.android.services.toolbox.api.systemclock.SystemClock
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -58,15 +54,12 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -76,14 +69,8 @@ import kotlin.time.Instant
 
 private val THROTTLE_WINDOW = 3.seconds
 private val REMOTE_ECHO_TIMEOUT = 30.seconds
-private const val ACTIVE_CLIENT_ATTEMPTS = 30
-private val ACTIVE_CLIENT_RETRY_DELAY = 1.seconds
 private const val USER_ACTION_ACTIVE_CLIENT_ATTEMPTS = 5
-private val GET_ROOM_TIMEOUT = 30.seconds
 private val RESTORE_RETRY_DELAY = 30.seconds
-
-/** The session has been signed out, it will not get a new client. */
-private class SessionUnavailableException(sessionId: SessionId) : IllegalStateException("Session $sessionId is not available anymore")
 
 /**
  * Owns all the live location shares running on this device, for every session.
@@ -153,36 +140,14 @@ class LiveLocationShareEngine internal constructor(
         val isBeingReplaced: Boolean = false,
     )
 
-    /**
-     * The resources used by the shares of a session. They are bound to the [MatrixClient] of the session,
-     * so they are released when the client is closed.
-     * [generation] is the generation of the session when the runtime has been created, see [sessionGenerations].
-     */
-    private class SessionRuntime(
-        val client: MatrixClient,
-        val generation: Long,
-    ) {
-        val scope = CoroutineScope(
-            client.sessionCoroutineScope.coroutineContext + SupervisorJob(parent = client.sessionCoroutineScope.coroutineContext.job)
-        )
-
-        /** The beacons which have been seen live by this runtime. */
-        val liveBeaconIds = MutableStateFlow<Set<BeaconId>>(emptySet())
-
-        /** Set to true once [scope] has completed. */
-        val isEnded = MutableStateFlow(false)
-        val isActive: Boolean get() = scope.coroutineContext.job.isActive
-    }
-
-    private val runtimesMutex = Mutex()
-    private val runtimes = mutableMapOf<SessionId, SessionRuntime>()
+    private val runtimes = LiveLocationSessionRuntimes(
+        matrixClientProvider = matrixClientProvider,
+        sessionStore = sessionStore,
+        appCoroutineScope = appCoroutineScope,
+        onBeaconInfoUpdate = ::onBeaconInfoUpdate,
+        onRuntimeEnded = ::onRuntimeEnded,
+    )
     private val shares = MutableStateFlow<Map<SessionId, Map<RoomId, ActiveShare>>>(emptyMap())
-
-    /**
-     * Incremented each time a session is deleted. An operation started before the deletion of its session must not
-     * add or persist a share once it completes.
-     */
-    private val sessionGenerations = ConcurrentHashMap<SessionId, Long>()
 
     private val roomLocks = LiveLocationRoomLocks()
 
@@ -379,7 +344,7 @@ class LiveLocationShareEngine internal constructor(
             val generation = generationOf(sessionId)
             if (shareToRestore(sessionId, roomId) == null) return@runCatchingExceptions RestoreResult.Done
             Timber.d("LiveLocationShareEngine restoring share for $sessionId in $roomId")
-            val runtime = getRuntime(sessionId).getOrElse {
+            val runtime = runtimes.getRuntime(sessionId).getOrElse {
                 Timber.e(it, "LiveLocationShareEngine failed to restore session $sessionId")
                 return@runCatchingExceptions onRestoreFailure(sessionId, roomId, it)
             }
@@ -557,7 +522,7 @@ class LiveLocationShareEngine internal constructor(
         Timber.d("LiveLocationShareEngine starting share for $sessionId in $roomId with duration ${duration.inWholeSeconds}s")
         val generation = generationOf(sessionId)
         // The user is waiting for the result, do not wait too long for a new client.
-        val runtime = getRuntime(sessionId, USER_ACTION_ACTIVE_CLIENT_ATTEMPTS).getOrElse { return Result.failure(it) }
+        val runtime = runtimes.getRuntime(sessionId, USER_ACTION_ACTIVE_CLIENT_ATTEMPTS).getOrElse { return Result.failure(it) }
         val room = runtime.client.getJoinedRoomWithTimeout(roomId).getOrElse { return Result.failure(it) }
             ?: return Result.failure(IllegalStateException("No room found for $roomId"))
         // Keep the current share, if any, until the new one is active so that the service is not stopped meanwhile.
@@ -754,7 +719,7 @@ class LiveLocationShareEngine internal constructor(
     }
 
     private suspend fun stopRemoteShare(sessionId: SessionId, roomId: RoomId, activeClientAttempts: Int): Result<Unit> {
-        val client = getActiveClient(sessionId, activeClientAttempts).getOrElse { return Result.failure(it) }
+        val client = runtimes.getActiveClient(sessionId, activeClientAttempts).getOrElse { return Result.failure(it) }
         val room = client.getJoinedRoomWithTimeout(roomId).getOrElse { return Result.failure(it) }
             ?: return Result.failure(
                 if (client.isRoomJoined(roomId)) IllegalStateException("No room found for $roomId") else RoomNotJoinedException(roomId)
@@ -936,7 +901,7 @@ class LiveLocationShareEngine internal constructor(
         Timber.d("LiveLocationShareEngine clear state of $sessionId")
         // Increment the generation first, so that the operations in progress for this session do not add a share afterward,
         // and the shares of the runtime are not moved to a new client.
-        sessionGenerations.merge(sessionId, 1L, Long::plus)
+        runtimes.invalidate(sessionId)
         var removed: Map<RoomId, ActiveShare>? = null
         shares.update { current ->
             removed = current[sessionId]
@@ -944,14 +909,14 @@ class LiveLocationShareEngine internal constructor(
         }
         // Nothing can be restored for a deleted session: do not keep the service running for its pending restorations.
         pendingRestores.update { pending -> pending.filterKeys { (pendingSessionId, _) -> pendingSessionId != sessionId } }
-        runtimesMutex.withLock { runtimes.remove(sessionId) }?.scope?.cancel()
+        runtimes.remove(sessionId)
         removed?.values?.forEach { it.release() }
         expiryStore.clear(sessionId)
     }
 
     private class RoomNotJoinedException(roomId: RoomId) : Exception("Room $roomId is not joined")
 
-    private fun generationOf(sessionId: SessionId): Long = sessionGenerations[sessionId] ?: 0L
+    private fun generationOf(sessionId: SessionId): Long = runtimes.generationOf(sessionId)
 
     private fun hasShares(shares: Map<SessionId, Map<RoomId, ActiveShare>>, pendingRestores: Map<Pair<SessionId, RoomId>, Int>): Boolean {
         return shares.isNotEmpty() || pendingRestores.isNotEmpty()
@@ -972,76 +937,11 @@ class LiveLocationShareEngine internal constructor(
     }
 
     /**
-     * Get the room, without waiting forever: if the room is not known yet, it waits for the room list to be loaded,
-     * which may never happen, for instance when offline.
-     */
-    private suspend fun MatrixClient.getJoinedRoomWithTimeout(roomId: RoomId): Result<JoinedRoom?> {
-        return withTimeoutOrNull(GET_ROOM_TIMEOUT) { runCatchingExceptions { getJoinedRoom(roomId) } }
-            ?: Result.failure(IllegalStateException("Timeout while getting room $roomId"))
-    }
-
-    /**
-     * Whether the room is joined according to the client. If it cannot be known, the room is considered joined.
-     */
-    private suspend fun MatrixClient.isRoomJoined(roomId: RoomId): Boolean {
-        return getJoinedRoomIds().getOrNull()?.contains(roomId) ?: true
-    }
-
-    /**
-     * Get the client of the session, waiting for a new one if the cached client has been closed, for instance after
-     * its cache has been cleared.
-     * Fails with [SessionUnavailableException] if the session is signed out, since no new client will be created.
-     */
-    private suspend fun getActiveClient(sessionId: SessionId, attempts: Int): Result<MatrixClient> {
-        repeat(attempts) { attempt ->
-            // The client is also closed on logout. In this case, the session is invalidated or removed, do not wait for a new client.
-            val session = runCatchingExceptions { sessionStore.getSession(sessionId.value) }.getOrElse { return Result.failure(it) }
-            if (session?.isTokenValid != true) return Result.failure(SessionUnavailableException(sessionId))
-            val client = matrixClientProvider.getOrRestore(sessionId).getOrElse { return Result.failure(it) }
-            if (client.sessionCoroutineScope.isActive) return Result.success(client)
-            Timber.d("LiveLocationShareEngine client of $sessionId is closed, waiting for a new one (attempt ${attempt + 1})")
-            delay(ACTIVE_CLIENT_RETRY_DELAY)
-        }
-        return Result.failure(IllegalStateException("No active client for $sessionId"))
-    }
-
-    private suspend fun getRuntime(sessionId: SessionId, activeClientAttempts: Int = ACTIVE_CLIENT_ATTEMPTS): Result<SessionRuntime> {
-        // Get the client outside of the lock, it may wait for a new client to be created.
-        val client = getActiveClient(sessionId, activeClientAttempts).getOrElse { return Result.failure(it) }
-        return runtimesMutex.withLock { getOrCreateRuntime(client) }
-    }
-
-    private fun getOrCreateRuntime(client: MatrixClient): Result<SessionRuntime> {
-        val sessionId = client.sessionId
-        val existing = runtimes[sessionId]
-        if (existing != null && existing.client === client && existing.isActive) {
-            return Result.success(existing)
-        }
-        Timber.d("LiveLocationShareEngine creating runtime for $sessionId")
-        val runtime = SessionRuntime(client, generationOf(sessionId))
-        // Start collecting right away, so that the echo of a beacon started right after the creation of the runtime is received.
-        runtime.scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            client.ownBeaconInfoUpdates.collect { update -> onBeaconInfoUpdate(runtime, update) }
-        }
-        runtime.scope.coroutineContext.job.invokeOnCompletion {
-            runtime.isEnded.value = true
-            appCoroutineScope.launch { onRuntimeEnded(runtime) }
-        }
-        runtimes[sessionId] = runtime
-        return Result.success(runtime)
-    }
-
-    /**
      * The client of the runtime has been closed, for instance because its cache has been cleared.
      * Move the shares bound to it to the new client of the session.
      */
     private suspend fun onRuntimeEnded(runtime: SessionRuntime) {
         val sessionId = runtime.client.sessionId
-        runtimesMutex.withLock {
-            if (runtimes[sessionId] === runtime) runtimes.remove(sessionId)
-        }
-        // The session has been deleted, there is no new client to move the shares to.
-        if (runtime.generation != generationOf(sessionId)) return
         val roomIds = shares.value[sessionId].orEmpty().filterValues { it.runtime === runtime }.keys
         if (roomIds.isEmpty()) return
         Timber.w("LiveLocationShareEngine client of $sessionId closed, moving ${roomIds.size} share(s) to the new client")
