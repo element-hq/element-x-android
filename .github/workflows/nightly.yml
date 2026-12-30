@@ -19,6 +19,16 @@ jobs:
     timeout-minutes: 60
     if: ${{ github.repository == 'element-hq/element-x-android' }}
     steps:
+      # Increase swapfile size to prevent the runner from being lost ("lost communication with the server") during the build
+      # https://github.com/actions/runner-images/discussions/7188#discussioncomment-6750749
+      - name: Increase swapfile size
+        run: |
+          sudo swapoff -a
+          sudo fallocate -l 8G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          sudo swapon --show
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -28,8 +38,13 @@ jobs:
           free-disk-space: 'true'
           setup-gradle: 'false'
       - name: Build and upload Nightly application
+        # The mapping file is uploaded to Sentry by a second command, once the application is on Firebase, so that a Sentry failure
+        # (it regularly answers with HTTP 503) does not fail the job. The mapping file is also available as an artifact.
+        # sentry-cli retries 5 times by default, waiting at most 5 seconds between two attempts, which is not always enough.
         run: |
-          ./gradlew assembleGplayNightly appDistributionUploadGplayNightly $CI_GRADLE_ARG_PROPERTIES
+          ./gradlew assembleGplayNightly appDistributionUploadGplayNightly -x uploadSentryProguardMappingsGplayNightly $CI_GRADLE_ARG_PROPERTIES
+          SENTRY_HTTP_MAX_RETRIES=20 timeout 15m ./gradlew uploadSentryProguardMappingsGplayNightly $CI_GRADLE_ARG_PROPERTIES \
+            || echo "::warning::Failed to upload the mapping file to Sentry"
         env:
           ELEMENT_ANDROID_MAPTILER_API_KEY: ${{ secrets.MAPTILER_KEY }}
           ELEMENT_ANDROID_MAPTILER_LIGHT_MAP_ID: ${{ secrets.MAPTILER_LIGHT_MAP_ID }}
