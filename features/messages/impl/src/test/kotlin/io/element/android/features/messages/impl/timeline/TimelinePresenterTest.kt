@@ -26,8 +26,10 @@ import io.element.android.features.messages.impl.timeline.protection.aTimelinePr
 import io.element.android.features.messages.impl.timeline.sendfailure.SendFailureDialogState
 import io.element.android.features.messages.impl.typing.aTypingNotificationState
 import io.element.android.features.messages.impl.voicemessages.timeline.FakeRedactedVoiceMessageManager
+import io.element.android.features.messages.impl.voicemessages.timeline.FakeVoiceMessagePlaylistRegistry
 import io.element.android.features.messages.impl.voicemessages.timeline.RedactedVoiceMessageManager
 import io.element.android.features.messages.impl.voicemessages.timeline.aRedactedMatrixTimeline
+import io.element.android.features.messages.impl.voicemessages.timeline.aTimelineVoiceMessagePlaylistFactory
 import io.element.android.features.poll.api.actions.EndPollAction
 import io.element.android.features.poll.api.actions.SendPollResponseAction
 import io.element.android.features.poll.test.actions.FakeEndPollAction
@@ -79,6 +81,7 @@ import io.element.android.libraries.preferences.api.store.MessageTextSize
 import io.element.android.libraries.preferences.test.InMemoryAppPreferencesStore
 import io.element.android.libraries.preferences.test.InMemorySessionPreferencesStore
 import io.element.android.libraries.ui.strings.CommonStrings
+import io.element.android.libraries.voiceplayer.api.VoiceMessagePlaylistRegistry
 import io.element.android.services.analytics.test.FakeAnalyticsService
 import io.element.android.tests.testutils.WarmUpRule
 import io.element.android.tests.testutils.awaitLastSequentialItem
@@ -2047,6 +2050,24 @@ class TimelinePresenterTest {
         canPinUnpin = canPinUnpin,
     )
 
+    @Test
+    fun `present - the voice message playlist is registered while the timeline is displayed`() = runTest {
+        val registry = FakeVoiceMessagePlaylistRegistry()
+        val presenter = createTimelinePresenter(voiceMessagePlaylistRegistry = registry)
+        presenter.test {
+            assertThat(awaitFirstItem().autoPlayedEventId).isNull()
+            val playlist = registry.displayedPlaylist
+            assertThat(playlist).isNotNull()
+            playlist!!.onAutoPlay(AN_EVENT_ID)
+            val state = consumeItemsUntilPredicate { it.autoPlayedEventId != null }.last()
+            assertThat(state.autoPlayedEventId).isEqualTo(AN_EVENT_ID)
+            state.eventSink(TimelineEvent.OnAutoPlayedEventRender)
+            assertThat(consumeItemsUntilPredicate { it.autoPlayedEventId == null }.last().autoPlayedEventId).isNull()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertThat(registry.displayedPlaylist).isNull()
+    }
+
     private fun TestScope.createTimelinePresenter(
         timeline: Timeline = FakeTimeline(),
         room: FakeJoinedRoom = FakeJoinedRoom(
@@ -2076,6 +2097,7 @@ class TimelinePresenterTest {
         clipboardHelper: ClipboardHelper = FakeClipboardHelper(),
         toastHelper: ToastHelper = FakeToastHelper(),
         appPreferencesStore: AppPreferencesStore = InMemoryAppPreferencesStore(),
+        voiceMessagePlaylistRegistry: VoiceMessagePlaylistRegistry = FakeVoiceMessagePlaylistRegistry(),
     ): TimelinePresenter {
         return TimelinePresenter(
             timelineItemsFactoryCreator = aTimelineItemsFactoryCreator(),
@@ -2106,6 +2128,8 @@ class TimelinePresenterTest {
                 clipboardHelper = clipboardHelper,
             toastHelper = toastHelper,
             appPreferencesStore = appPreferencesStore,
+            voiceMessagePlaylistRegistry = voiceMessagePlaylistRegistry,
+            voiceMessagePlaylistFactory = aTimelineVoiceMessagePlaylistFactory(),
         )
     }
 }

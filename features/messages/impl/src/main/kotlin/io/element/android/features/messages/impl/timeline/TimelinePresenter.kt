@@ -9,6 +9,7 @@
 package io.element.android.features.messages.impl.timeline
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
@@ -42,6 +43,7 @@ import io.element.android.features.messages.impl.timeline.sendfailure.SendFailur
 import io.element.android.features.messages.impl.typing.TypingNotificationState
 import io.element.android.features.messages.impl.userEventPermissionsAsState
 import io.element.android.features.messages.impl.voicemessages.timeline.RedactedVoiceMessageManager
+import io.element.android.features.messages.impl.voicemessages.timeline.TimelineVoiceMessagePlaylist
 import io.element.android.features.poll.api.actions.EndPollAction
 import io.element.android.features.poll.api.actions.SendPollResponseAction
 import io.element.android.features.roomcall.api.RoomCallState
@@ -67,6 +69,7 @@ import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.libraries.preferences.api.store.MessageTextSize
 import io.element.android.libraries.preferences.api.store.SessionPreferencesStore
 import io.element.android.libraries.ui.strings.CommonStrings
+import io.element.android.libraries.voiceplayer.api.VoiceMessagePlaylistRegistry
 import io.element.android.services.analytics.api.AnalyticsLongRunningTransaction.DisplayFirstTimelineItems
 import io.element.android.services.analytics.api.AnalyticsLongRunningTransaction.NotificationToMessage
 import io.element.android.services.analytics.api.AnalyticsLongRunningTransaction.OpenRoom
@@ -118,6 +121,8 @@ class TimelinePresenter(
     private val clipboardHelper: ClipboardHelper,
     private val toastHelper: ToastHelper,
     private val appPreferencesStore: AppPreferencesStore,
+    private val voiceMessagePlaylistRegistry: VoiceMessagePlaylistRegistry,
+    voiceMessagePlaylistFactory: TimelineVoiceMessagePlaylist.Factory,
 ) : Presenter<TimelineState> {
     private val tag = "TimelinePresenter"
 
@@ -145,6 +150,20 @@ class TimelinePresenter(
      * this timeline being stashed while another screen (i.e. the forward screen) is on top of it.
      */
     private val selectionState: MutableState<SelectionState> = mutableStateOf(SelectionState.Disabled)
+
+    private val autoPlayedEventId: MutableState<EventId?> = mutableStateOf(null)
+
+    /**
+     * Held by the presenter instance, so that the auto-play continues if the user leaves this timeline and comes back before the end of a voice message.
+     */
+    private val voiceMessagePlaylist = voiceMessagePlaylistFactory.create(
+        loadMore = {
+            // Paginating forwards in thread mode is not supported
+            timelineController.mainTimelineMode() !is Timeline.Mode.Thread &&
+                timelineController.paginate(Timeline.PaginationDirection.FORWARDS).isSuccess
+        },
+        onAutoPlayed = { autoPlayedEventId.value = it },
+    )
 
     /**
      * Exit the selection mode. Can be called from outside the composition, see [TimelineSelectionOwner].
@@ -279,6 +298,9 @@ class TimelinePresenter(
                 is TimelineEvent.ClearFocusRequestState -> {
                     focusRequestState.value = FocusRequestState.None
                 }
+                is TimelineEvent.OnAutoPlayedEventRender -> {
+                    autoPlayedEventId.value = null
+                }
                 is TimelineEvent.JumpToLive -> {
                     timelineController.focusOnLive()
                 }
@@ -379,6 +401,11 @@ class TimelinePresenter(
             }
         }
 
+        DisposableEffect(Unit) {
+            voiceMessagePlaylistRegistry.register(voiceMessagePlaylist)
+            onDispose { voiceMessagePlaylistRegistry.unregister(voiceMessagePlaylist) }
+        }
+
         LaunchedEffect(Unit) {
             timelineItemsFactory.timelineItems
                 .map { newTimelineItems ->
@@ -387,6 +414,7 @@ class TimelinePresenter(
                 .flowOn(dispatchers.computation)
                 .onEach { (newTimelineItems, newStructureVersion) ->
                     timelineItems = newTimelineItems
+                    voiceMessagePlaylist.onTimelineItems(newTimelineItems)
                     timelineItemsStructureVersion = newStructureVersion
                     analyticsService.run {
                         finishLongRunningTransaction(DisplayFirstTimelineItems)
@@ -525,6 +553,7 @@ class TimelinePresenter(
             newEventState = newEventState.value,
             isLive = isLive,
             focusRequestState = focusRequestState.value,
+            autoPlayedEventId = autoPlayedEventId.value,
             messageShieldDialogData = messageShieldDialogData.value,
             resolveVerifiedUserSendFailureState = resolveVerifiedUserSendFailureState,
             sendFailureDialogState = sendFailureDialogState,

@@ -23,6 +23,7 @@ sealed interface TimelineEvent {
     data class FocusOnEvent(val eventId: EventId, val debounce: Duration = Duration.ZERO) : TimelineEvent
     data object ClearFocusRequestState : TimelineEvent
     data object OnFocusEventRender : TimelineEvent
+    data object OnAutoPlayedEventRender : TimelineEvent
     data object JumpToLive : TimelineEvent
 
     data object HideShieldDialog : TimelineEvent

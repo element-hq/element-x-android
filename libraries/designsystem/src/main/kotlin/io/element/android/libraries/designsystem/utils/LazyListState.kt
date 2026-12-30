@@ -73,3 +73,15 @@ suspend fun LazyListState.animateScrollToItemCenter(index: Int) {
         animateScrollToItem(index, offset)
     }
 }
+
+/**
+ * Scrolls to the item at [index], only if it is not already fully visible.
+ */
+suspend fun LazyListState.animateScrollToItemIfNotFullyVisible(index: Int) {
+    val isFullyVisible = with(layoutInfo) {
+        visibleItemsInfo.any { it.index == index && it.offset >= 0 && it.offset + it.size <= viewportEndOffset - afterContentPadding }
+    }
+    if (!isFullyVisible) {
+        animateScrollToItemCenter(index)
+    }
+}

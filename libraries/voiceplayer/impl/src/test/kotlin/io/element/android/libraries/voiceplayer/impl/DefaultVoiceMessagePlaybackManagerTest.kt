@@ -18,7 +18,9 @@ import io.element.android.libraries.matrix.test.AN_EVENT_ID
 import io.element.android.libraries.matrix.test.AN_EVENT_ID_2
 import io.element.android.libraries.mediaplayer.api.MediaPlayer
 import io.element.android.libraries.mediaplayer.test.FakeMediaPlayer
+import io.element.android.libraries.voiceplayer.api.VoiceMessage
 import io.element.android.libraries.voiceplayer.api.VoiceMessageException
+import io.element.android.libraries.voiceplayer.api.VoiceMessagePlaylistRegistry
 import io.element.android.libraries.voicerecorder.api.VoiceRecorder
 import io.element.android.libraries.voicerecorder.api.VoiceRecorderState
 import io.element.android.libraries.voicerecorder.test.FakeVoiceRecorder
@@ -288,11 +290,14 @@ internal fun TestScope.createVoiceMessagePlaybackManager(
     voiceMessageMediaRepoFactory: VoiceMessageMediaRepo.Factory = VoiceMessageMediaRepo.Factory { _, _, _ -> FakeVoiceMessageMediaRepo() },
     analyticsService: AnalyticsService = FakeAnalyticsService(),
     voicePlayerStore: VoicePlayerStore = InMemoryVoicePlayerStore(),
+    playlistRegistry: VoiceMessagePlaylistRegistry = DefaultVoiceMessagePlaylistRegistry(),
 ) = DefaultVoiceMessagePlaybackManager(
     mediaPlayer = mediaPlayer,
     voiceRecorder = voiceRecorder,
     voiceMessageMediaRepoFactory = voiceMessageMediaRepoFactory,
     analyticsService = analyticsService,
     voicePlayerStore = voicePlayerStore,
+    playlistRegistry = playlistRegistry,
+    cueProvider = { "cue" },
     roomCoroutineScope = backgroundScope,
 )

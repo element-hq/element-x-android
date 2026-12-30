@@ -33,6 +33,8 @@ data class TimelineState(
     val newEventState: NewEventState,
     val isLive: Boolean,
     val focusRequestState: FocusRequestState,
+    // If not null, the voice message which has just been auto-played, to scroll to it if needed
+    val autoPlayedEventId: EventId?,
     // If not null, info will be rendered in a dialog
     val messageShieldDialogData: MessageShieldData?,
     val resolveVerifiedUserSendFailureState: ResolveVerifiedUserSendFailureState,

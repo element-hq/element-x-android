@@ -82,6 +82,7 @@ fun aTimelineState(
         newEventState = newEventState,
         isLive = isLive,
         focusRequestState = focusRequestState,
+        autoPlayedEventId = null,
         messageShieldDialogData = messageShield?.let { MessageShieldData(it) },
         resolveVerifiedUserSendFailureState = resolveVerifiedUserSendFailureState,
         sendFailureDialogState = sendFailureDialogState,
