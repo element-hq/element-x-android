@@ -101,4 +101,7 @@ interface EnterpriseService {
      * @param sessionId the session whose channel is requested.
      */
     fun getNoisyNotificationChannelId(sessionId: SessionId): String?
+
+    /** Whether the deployment lets users keep their recovery key in a password manager. */
+    fun isRecoveryKeyPasswordManagerAllowed(): Boolean
 }

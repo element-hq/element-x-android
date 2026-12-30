@@ -81,6 +81,14 @@ interface SessionPreferencesStore {
     /** The video compression preset; defaults to [VideoCompressionPreset.STANDARD], including when the stored value is unreadable. */
     fun getVideoCompressionPreset(): Flow<VideoCompressionPreset>
 
+    /**
+     * @param isSaved true once this account's recovery key was saved to, or filled from, a password manager.
+     */
+    suspend fun setRecoveryKeySavedToPasswordManager(isSaved: Boolean)
+
+    /** Whether this account's recovery key is in a password manager, so a new key should replace it; defaults to `false`. */
+    fun isRecoveryKeySavedToPasswordManager(): Flow<Boolean>
+
     /** Erases every preference of this session, so they all fall back to their defaults. */
     suspend fun clear()
 }

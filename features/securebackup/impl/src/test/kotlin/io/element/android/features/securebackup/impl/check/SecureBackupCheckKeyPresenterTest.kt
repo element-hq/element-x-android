@@ -12,6 +12,10 @@ import app.cash.molecule.RecompositionMode
 import app.cash.molecule.moleculeFlow
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import io.element.android.features.securebackup.impl.passwordmanager.FakeRecoveryKeyPasswordManager
+import io.element.android.features.securebackup.impl.passwordmanager.PasswordManagerError
+import io.element.android.features.securebackup.impl.passwordmanager.RecoveryKeyPasswordManager
+import io.element.android.features.securebackup.impl.passwordmanager.RecoveryKeyPasswordManagerException
 import io.element.android.features.securebackup.impl.setup.views.RecoveryKeyUserStory
 import io.element.android.features.securebackup.impl.tools.RecoveryKeyTools
 import io.element.android.libraries.matrix.api.encryption.EncryptionService
@@ -123,6 +127,81 @@ class SecureBackupCheckKeyPresenterTest {
         }
     }
 
+    @Test
+    fun `present - password manager disabled`() = runTest {
+        val presenter = createPresenter(passwordManager = FakeRecoveryKeyPasswordManager(isEnabled = false))
+        moleculeFlow(RecompositionMode.Immediate) {
+            presenter.present()
+        }.test {
+            assertThat(awaitItem().canFillFromPasswordManager).isFalse()
+        }
+    }
+
+    @Test
+    fun `present - fill from password manager checks the key straight away`() = runTest {
+        val presenter = createPresenter(
+            passwordManager = FakeRecoveryKeyPasswordManager(fetchRecoveryKeyResult = { Result.success(A_FORMATTED_RECOVERY_KEY) }),
+        )
+        moleculeFlow(RecompositionMode.Immediate) {
+            presenter.present()
+        }.test {
+            val initialState = awaitItem()
+            assertThat(initialState.canFillFromPasswordManager).isTrue()
+            initialState.eventSink(SecureBackupCheckKeyEvent.FillFromPasswordManager)
+            val filledState = awaitItem()
+            assertThat(filledState.recoveryKeyViewState.formattedRecoveryKey).isEqualTo(A_FORMATTED_RECOVERY_KEY.replace(" ", ""))
+            assertThat(filledState.recoveryKeyViewState.inProgress).isTrue()
+            assertThat(awaitItem().isCompleted).isTrue()
+        }
+    }
+
+    @Test
+    fun `present - fill from password manager with a wrong key shows it is incorrect`() = runTest {
+        val presenter = createPresenter(
+            encryptionService = FakeEncryptionService().apply { givenRecoverFailure(AN_EXCEPTION) },
+            passwordManager = FakeRecoveryKeyPasswordManager(fetchRecoveryKeyResult = { Result.success("1234") }),
+        )
+        moleculeFlow(RecompositionMode.Immediate) {
+            presenter.present()
+        }.test {
+            awaitItem().eventSink(SecureBackupCheckKeyEvent.FillFromPasswordManager)
+            assertThat(awaitItem().recoveryKeyViewState.formattedRecoveryKey).isEqualTo("1234")
+            assertThat(awaitItem().isKeyIncorrect).isTrue()
+        }
+    }
+
+    @Test
+    fun `present - fill from password manager failure shows an error that can be dismissed`() = runTest {
+        val presenter = createPresenter(
+            passwordManager = FakeRecoveryKeyPasswordManager(
+                fetchRecoveryKeyResult = { Result.failure(RecoveryKeyPasswordManagerException.CredentialForAnotherAccount()) },
+            ),
+        )
+        moleculeFlow(RecompositionMode.Immediate) {
+            presenter.present()
+        }.test {
+            awaitItem().eventSink(SecureBackupCheckKeyEvent.FillFromPasswordManager)
+            val errorState = awaitItem()
+            assertThat(errorState.passwordManagerError).isEqualTo(PasswordManagerError.CredentialForAnotherAccount)
+            assertThat(errorState.recoveryKeyViewState.formattedRecoveryKey).isEmpty()
+            errorState.eventSink(SecureBackupCheckKeyEvent.DismissPasswordManagerError)
+            assertThat(awaitItem().passwordManagerError).isNull()
+        }
+    }
+
+    @Test
+    fun `present - cancelling the password manager changes nothing`() = runTest {
+        val presenter = createPresenter(
+            passwordManager = FakeRecoveryKeyPasswordManager(fetchRecoveryKeyResult = { Result.failure(RecoveryKeyPasswordManagerException.Cancelled()) }),
+        )
+        moleculeFlow(RecompositionMode.Immediate) {
+            presenter.present()
+        }.test {
+            awaitItem().eventSink(SecureBackupCheckKeyEvent.FillFromPasswordManager)
+            expectNoEvents()
+        }
+    }
+
     private companion object {
         const val A_FORMATTED_RECOVERY_KEY = "EsTM njec uHYA yHmh dQdW Nj4o bNRU 9jMN XGMc KUNM UFr5 R8GY"
     }
@@ -139,8 +218,10 @@ class SecureBackupCheckKeyPresenterTest {
 
     private fun createPresenter(
         encryptionService: EncryptionService = FakeEncryptionService(),
+        passwordManager: RecoveryKeyPasswordManager = FakeRecoveryKeyPasswordManager(),
     ) = SecureBackupCheckKeyPresenter(
         encryptionService = encryptionService,
         recoveryKeyTools = RecoveryKeyTools(),
+        passwordManager = passwordManager,
     )
 }

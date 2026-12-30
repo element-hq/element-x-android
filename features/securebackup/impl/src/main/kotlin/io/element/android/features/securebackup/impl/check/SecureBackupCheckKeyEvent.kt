@@ -10,4 +10,6 @@ package io.element.android.features.securebackup.impl.check
 sealed interface SecureBackupCheckKeyEvent {
     data class ChangeRecoveryKeyFieldContentsVisibility(val visible: Boolean) : SecureBackupCheckKeyEvent
     data object Submit : SecureBackupCheckKeyEvent
+    data object FillFromPasswordManager : SecureBackupCheckKeyEvent
+    data object DismissPasswordManagerError : SecureBackupCheckKeyEvent
 }

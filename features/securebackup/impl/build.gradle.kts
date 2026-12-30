@@ -36,9 +36,15 @@ dependencies {
     implementation(projects.libraries.designsystem)
     implementation(projects.libraries.uiStrings)
     implementation(projects.libraries.testtags)
+    implementation(projects.libraries.preferences.api)
+    implementation(projects.libraries.featureflag.api)
+    implementation(libs.androidx.credentials)
     api(libs.statemachine)
     api(projects.features.securebackup.api)
 
     testCommonDependencies(libs, true)
     testImplementation(projects.libraries.matrix.test)
+    testImplementation(projects.libraries.preferences.test)
+    testImplementation(projects.libraries.featureflag.test)
+    testImplementation(projects.features.enterprise.test)
 }

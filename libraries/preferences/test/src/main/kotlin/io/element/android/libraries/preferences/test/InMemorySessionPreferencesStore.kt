@@ -22,6 +22,7 @@ class InMemorySessionPreferencesStore(
     isSessionVerificationSkipped: Boolean = false,
     doesCompressMedia: Boolean = true,
     videoCompressionPreset: VideoCompressionPreset = VideoCompressionPreset.STANDARD,
+    isRecoveryKeySavedToPasswordManager: Boolean = false,
 ) : SessionPreferencesStore {
     private val isSharePresenceEnabled = MutableStateFlow(isSharePresenceEnabled)
     private val isSendPublicReadReceiptsEnabled = MutableStateFlow(isSendPublicReadReceiptsEnabled)
@@ -31,6 +32,7 @@ class InMemorySessionPreferencesStore(
     private val isSessionVerificationSkipped = MutableStateFlow(isSessionVerificationSkipped)
     private val doesCompressMedia = MutableStateFlow(doesCompressMedia)
     private val videoCompressionPreset = MutableStateFlow(videoCompressionPreset)
+    private val isRecoveryKeySavedToPasswordManager = MutableStateFlow(isRecoveryKeySavedToPasswordManager)
     var clearCallCount = 0
         private set
 
@@ -83,6 +85,12 @@ class InMemorySessionPreferencesStore(
     override fun getVideoCompressionPreset(): Flow<VideoCompressionPreset> {
         return videoCompressionPreset
     }
+
+    override suspend fun setRecoveryKeySavedToPasswordManager(isSaved: Boolean) {
+        isRecoveryKeySavedToPasswordManager.value = isSaved
+    }
+
+    override fun isRecoveryKeySavedToPasswordManager(): Flow<Boolean> = isRecoveryKeySavedToPasswordManager
 
     override suspend fun clear() {
         clearCallCount++

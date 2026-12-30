@@ -10,6 +10,7 @@ package io.element.android.features.securebackup.impl.enter
 
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
+import io.element.android.features.securebackup.impl.passwordmanager.PasswordManagerError
 import io.element.android.features.securebackup.impl.setup.views.RecoveryKeyViewState
 import io.element.android.libraries.architecture.AsyncAction
 
@@ -20,5 +21,7 @@ data class SecureBackupEnterRecoveryKeyState(
     val recoveryKeyViewState: RecoveryKeyViewState,
     val isSubmitEnabled: Boolean,
     val submitAction: AsyncAction<Unit>,
+    val canFillFromPasswordManager: Boolean,
+    val passwordManagerError: PasswordManagerError?,
     val eventSink: (SecureBackupEnterRecoveryKeyEvent) -> Unit
 )
