@@ -114,6 +114,28 @@ class SecureBackupGenerateKeyViewTest : RobolectricTest() {
         }
     }
 
+    @Test
+    fun `tapping on Save to password manager - emits the expected event`() = runAndroidComposeUiTest {
+        val recorder = EventsRecorder<SecureBackupGenerateKeyEvent>()
+        setSecureBackupGenerateKeyView(aSecureBackupGenerateKeyState(canSaveToPasswordManager = true, eventSink = recorder))
+        clickOn(R.string.screen_recovery_key_save_to_password_manager_action)
+        recorder.assertSingle(SecureBackupGenerateKeyEvent.SaveToPasswordManager)
+    }
+
+    @Test
+    fun `password manager disabled - hides Save to password manager`() = runAndroidComposeUiTest {
+        setSecureBackupGenerateKeyView(aSecureBackupGenerateKeyState(canSaveToPasswordManager = false))
+        assertNoNodeWithText(R.string.screen_recovery_key_save_to_password_manager_action)
+    }
+
+    @Test
+    fun `a failure to save to the password manager - is reported and can be dismissed`() = runAndroidComposeUiTest {
+        val recorder = EventsRecorder<SecureBackupGenerateKeyEvent>()
+        setSecureBackupGenerateKeyView(aSecureBackupGenerateKeyState(showPasswordManagerError = true, eventSink = recorder))
+        clickOn(CommonStrings.action_ok)
+        recorder.assertSingle(SecureBackupGenerateKeyEvent.DismissPasswordManagerError)
+    }
+
     private fun AndroidComposeUiTest<ComponentActivity>.setSecureBackupGenerateKeyView(
         state: SecureBackupGenerateKeyState,
         onDone: () -> Unit = EnsureNeverCalled(),

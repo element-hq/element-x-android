@@ -9,4 +9,5 @@
     <string name="screen_recovery_key_fill_from_password_manager_action">"Fill from password manager"</string>
     <string name="screen_recovery_key_password_manager_error_not_found">"Your password manager has no recovery key saved for this account."</string>
     <string name="screen_recovery_key_password_manager_error_wrong_account">"The password you chose isn’t the recovery key for this account."</string>
+    <string name="screen_recovery_key_save_to_password_manager_action">"Save to password manager"</string>
 </resources>

@@ -26,6 +26,12 @@ open class SecureBackupSetupStatePreviewParam : PreviewParameterProvider<SecureB
             ),
             aSecureBackupSetupState(setupState = SetupState.Error(SetupErrorType.Unknown)),
             aSecureBackupSetupState(setupState = SetupState.Error(SetupErrorType.Network)),
+            aSecureBackupSetupState(setupState = SetupState.Created(A_FORMATTED_RECOVERY_KEY), canSaveToPasswordManager = true),
+            aSecureBackupSetupState(
+                setupState = SetupState.Created(A_FORMATTED_RECOVERY_KEY),
+                canSaveToPasswordManager = true,
+                showPasswordManagerError = true,
+            ),
             // Add other states here
         )
 }
@@ -33,12 +39,19 @@ open class SecureBackupSetupStatePreviewParam : PreviewParameterProvider<SecureB
 fun aSecureBackupSetupState(
     setupState: SetupState = SetupState.Init,
     showSaveConfirmationDialog: Boolean = false,
+    canSaveToPasswordManager: Boolean = false,
+    showPasswordManagerError: Boolean = false,
+    isFinished: Boolean = false,
+    eventSink: (SecureBackupSetupEvent) -> Unit = {},
 ) = SecureBackupSetupState(
     isChangeRecoveryKeyUserStory = false,
     setupState = setupState,
     showSaveConfirmationDialog = showSaveConfirmationDialog,
+    canSaveToPasswordManager = canSaveToPasswordManager,
+    showPasswordManagerError = showPasswordManagerError,
+    isFinished = isFinished,
     recoveryKeyViewState = setupState.toRecoveryKeyViewState(),
-    eventSink = {}
+    eventSink = eventSink
 )
 
 private fun SetupState.toRecoveryKeyViewState(): RecoveryKeyViewState {

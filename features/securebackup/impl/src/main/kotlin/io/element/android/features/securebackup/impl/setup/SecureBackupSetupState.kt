@@ -15,6 +15,9 @@ data class SecureBackupSetupState(
     val recoveryKeyViewState: RecoveryKeyViewState,
     val showSaveConfirmationDialog: Boolean,
     val setupState: SetupState,
+    val canSaveToPasswordManager: Boolean,
+    val showPasswordManagerError: Boolean,
+    val isFinished: Boolean,
     val eventSink: (SecureBackupSetupEvent) -> Unit
 )
 

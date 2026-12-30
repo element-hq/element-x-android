@@ -10,6 +10,8 @@ package io.element.android.features.securebackup.impl.generate
 sealed interface SecureBackupGenerateKeyEvent {
     data object CopyRecoveryKey : SecureBackupGenerateKeyEvent
 
+    data object SaveToPasswordManager : SecureBackupGenerateKeyEvent
+
     /** The user wants to carry on, which asks them to confirm that they have saved the key. */
     data object Continue : SecureBackupGenerateKeyEvent
 
@@ -19,4 +21,6 @@ sealed interface SecureBackupGenerateKeyEvent {
     data object DismissConfirmation : SecureBackupGenerateKeyEvent
 
     data object DismissError : SecureBackupGenerateKeyEvent
+
+    data object DismissPasswordManagerError : SecureBackupGenerateKeyEvent
 }

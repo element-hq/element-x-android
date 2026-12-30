@@ -101,6 +101,14 @@ fun SecureBackupGenerateKeyView(
         is AsyncAction.Confirming,
         is AsyncAction.Success -> Unit
     }
+
+    if (state.showPasswordManagerError) {
+        ErrorDialog(
+            title = stringResource(id = CommonStrings.common_something_went_wrong),
+            content = stringResource(id = CommonStrings.common_something_went_wrong_message),
+            onSubmit = { state.eventSink(SecureBackupGenerateKeyEvent.DismissPasswordManagerError) },
+        )
+    }
 }
 
 @Composable
@@ -178,6 +186,14 @@ private fun ColumnScope.Buttons(
                 )
             },
         )
+        if (state.canSaveToPasswordManager) {
+            OutlinedButton(
+                text = stringResource(id = R.string.screen_recovery_key_save_to_password_manager_action),
+                leadingIcon = IconSource.Vector(CompoundIcons.Key()),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { state.eventSink(SecureBackupGenerateKeyEvent.SaveToPasswordManager) },
+            )
+        }
         Button(
             text = stringResource(id = CommonStrings.action_continue),
             modifier = Modifier.fillMaxWidth(),

@@ -11,6 +11,7 @@
 package io.element.android.features.securebackup.impl.setup
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,8 @@ import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import io.element.android.features.securebackup.impl.R
 import io.element.android.features.securebackup.impl.loggerTagSetup
+import io.element.android.features.securebackup.impl.passwordmanager.RecoveryKeyPasswordManager
+import io.element.android.features.securebackup.impl.passwordmanager.RecoveryKeyPasswordManagerException
 import io.element.android.features.securebackup.impl.setup.views.RecoveryKeyUserStory
 import io.element.android.features.securebackup.impl.setup.views.RecoveryKeyViewState
 import io.element.android.libraries.androidutils.clipboard.ClipboardHelper
@@ -44,6 +47,7 @@ class SecureBackupSetupPresenter(
     private val encryptionService: EncryptionService,
     private val clipboardHelper: ClipboardHelper,
     private val toastHelper: ToastHelper,
+    private val passwordManager: RecoveryKeyPasswordManager,
 ) : Presenter<SecureBackupSetupState> {
     @AssistedFactory
     interface Factory {
@@ -52,12 +56,39 @@ class SecureBackupSetupPresenter(
 
     @Composable
     override fun present(): SecureBackupSetupState {
+        val isPasswordManagerEnabled by passwordManager.isEnabled.collectAsState()
         val coroutineScope = rememberCoroutineScope()
         val stateAndDispatch = stateMachine.rememberStateAndDispatch()
         val setupState by remember {
             derivedStateOf { stateAndDispatch.state.value.toSetupState() }
         }
         var showSaveConfirmationDialog by remember { mutableStateOf(false) }
+        var showPasswordManagerError by remember { mutableStateOf(false) }
+        var hasSavedNewKeyToPasswordManager by remember { mutableStateOf(false) }
+        var isFinishing by remember { mutableStateOf(false) }
+        var isFinished by remember { mutableStateOf(false) }
+        val passwordManagerClient = passwordManager.rememberClient()
+
+        fun saveToPasswordManager(recoveryKey: String) = coroutineScope.launch {
+            passwordManagerClient.saveRecoveryKey(recoveryKey).fold(
+                onSuccess = {
+                    hasSavedNewKeyToPasswordManager = true
+                    stateAndDispatch.dispatchAction(SecureBackupSetupStateMachine.Event.UserSavedKey)
+                },
+                onFailure = {
+                    showPasswordManagerError = it !is RecoveryKeyPasswordManagerException.Cancelled
+                }
+            )
+        }
+
+        fun finish(recoveryKey: String) = coroutineScope.launch {
+            // Replace the key the user saved before, as it no longer works.
+            if (passwordManager.isEnabled.value && !hasSavedNewKeyToPasswordManager && passwordManager.hasSavedRecoveryKey()) {
+                // The new key is already active, so a failure only matters to the logs, which the client writes.
+                passwordManagerClient.saveRecoveryKey(recoveryKey)
+            }
+            isFinished = true
+        }
 
         fun handleEvent(event: SecureBackupSetupEvent) {
             when (event) {
@@ -73,12 +104,24 @@ class SecureBackupSetupPresenter(
                     }
                     stateAndDispatch.dispatchAction(SecureBackupSetupStateMachine.Event.UserSavedKey)
                 }
+                SecureBackupSetupEvent.SaveToPasswordManager -> {
+                    val recoveryKey = setupState.recoveryKey() ?: return
+                    saveToPasswordManager(recoveryKey)
+                }
                 SecureBackupSetupEvent.DismissDialog -> {
                     showSaveConfirmationDialog = false
+                    showPasswordManagerError = false
                     stateAndDispatch.dispatchAction(SecureBackupSetupStateMachine.Event.ClearError)
                 }
                 SecureBackupSetupEvent.Done -> {
                     showSaveConfirmationDialog = true
+                }
+                SecureBackupSetupEvent.Finish -> {
+                    val recoveryKey = setupState.recoveryKey() ?: return
+                    if (isFinishing) return
+                    isFinishing = true
+                    showSaveConfirmationDialog = false
+                    finish(recoveryKey)
                 }
             }
         }
@@ -95,6 +138,9 @@ class SecureBackupSetupPresenter(
             recoveryKeyViewState = recoveryKeyViewState,
             setupState = setupState,
             showSaveConfirmationDialog = showSaveConfirmationDialog,
+            canSaveToPasswordManager = isPasswordManagerEnabled,
+            showPasswordManagerError = showPasswordManagerError,
+            isFinished = isFinished,
             eventSink = ::handleEvent,
         )
     }

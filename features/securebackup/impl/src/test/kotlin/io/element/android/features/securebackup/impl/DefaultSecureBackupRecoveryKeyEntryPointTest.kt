@@ -46,6 +46,7 @@ class DefaultSecureBackupRecoveryKeyEntryPointTest {
                         encryptionService = FakeEncryptionService(),
                         clipboardHelper = FakeClipboardHelper(),
                         toastHelper = FakeToastHelper(),
+                        passwordManager = FakeRecoveryKeyPasswordManager(),
                     )
                 },
             )
