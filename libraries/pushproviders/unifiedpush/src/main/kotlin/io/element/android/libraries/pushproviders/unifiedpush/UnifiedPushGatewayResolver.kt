@@ -15,10 +15,12 @@ import io.element.android.libraries.core.data.tryOrNull
 import io.element.android.libraries.core.log.logger.LoggerTag
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.HttpException
 import timber.log.Timber
 import java.net.HttpURLConnection
 import java.net.URL
+import kotlin.time.Duration.Companion.seconds
 
 sealed interface UnifiedPushGatewayResolverResult {
     data class Success(val gateway: String) : UnifiedPushGatewayResolverResult
@@ -56,8 +58,12 @@ class DefaultUnifiedPushGatewayResolver(
             return withContext(coroutineDispatchers.io) {
                 val api = unifiedPushApiFactory.create(customBase)
                 try {
-                    val discoveryResponse = api.discover()
-                    if (discoveryResponse.unifiedpush.gateway == "matrix") {
+                    // Must be shorter than the registration timeout, else an unreachable push server makes the whole registration fail
+                    val discoveryResponse = withTimeoutOrNull(DISCOVERY_TIMEOUT) { api.discover() }
+                    if (discoveryResponse == null) {
+                        Timber.tag(loggerTag.value).w("Timeout when checking for UnifiedPush endpoint")
+                        UnifiedPushGatewayResolverResult.Error(customUrl)
+                    } else if (discoveryResponse.unifiedpush.gateway == "matrix") {
                         Timber.tag(loggerTag.value).d("The endpoint seems to be a valid UnifiedPush gateway")
                         UnifiedPushGatewayResolverResult.Success(customUrl)
                     } else {
@@ -82,6 +88,8 @@ class DefaultUnifiedPushGatewayResolver(
     }
 
     companion object {
+        private val DISCOVERY_TIMEOUT = 10.seconds
+
         private val NoMatrixGatewayResp = listOf<Int>(
             HttpURLConnection.HTTP_UNAUTHORIZED,
             HttpURLConnection.HTTP_FORBIDDEN,

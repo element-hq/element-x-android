@@ -13,7 +13,10 @@ import io.element.android.libraries.matrix.test.AN_EXCEPTION
 import io.element.android.libraries.pushproviders.unifiedpush.network.DiscoveryResponse
 import io.element.android.libraries.pushproviders.unifiedpush.network.DiscoveryUnifiedPush
 import io.element.android.tests.testutils.testCoroutineDispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Test
@@ -37,6 +40,7 @@ internal val invalidDiscoveryResponse = {
     )
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DefaultUnifiedPushGatewayResolverTest {
     @Test
     fun `when a custom url provide a correct matrix gateway, the custom url is returned`() = runTest {
@@ -101,6 +105,19 @@ class DefaultUnifiedPushGatewayResolverTest {
         val result = sut.getGateway("http://custom.url")
         assertThat(unifiedPushApiFactory.baseUrlParameter).isEqualTo("http://custom.url")
         assertThat(result).isEqualTo(UnifiedPushGatewayResolverResult.Error("http://custom.url/_matrix/push/v1/notify"))
+    }
+
+    @Test
+    fun `when a custom url does not answer, Error is returned before the registration times out`() = runTest {
+        val sut = createDefaultUnifiedPushGatewayResolver(
+            unifiedPushApiFactory = FakeUnifiedPushApiFactory(
+                discoveryResponse = { awaitCancellation() }
+            )
+        )
+        val result = sut.getGateway("http://custom.url")
+        assertThat(result).isEqualTo(UnifiedPushGatewayResolverResult.Error("http://custom.url/_matrix/push/v1/notify"))
+        // The registration timeout is 30 seconds, see DefaultRegisterUnifiedPushUseCase
+        assertThat(currentTime).isLessThan(30_000)
     }
 
     @Test

@@ -12,7 +12,7 @@ import io.element.android.libraries.pushproviders.unifiedpush.network.DiscoveryR
 import io.element.android.libraries.pushproviders.unifiedpush.network.UnifiedPushApi
 
 class FakeUnifiedPushApiFactory(
-    private val discoveryResponse: () -> DiscoveryResponse
+    private val discoveryResponse: suspend () -> DiscoveryResponse
 ) : UnifiedPushApiFactory {
     var baseUrlParameter: String? = null
         private set
@@ -24,7 +24,7 @@ class FakeUnifiedPushApiFactory(
 }
 
 class FakeUnifiedPushApi(
-    private val discoveryResponse: () -> DiscoveryResponse
+    private val discoveryResponse: suspend () -> DiscoveryResponse
 ) : UnifiedPushApi {
     override suspend fun discover(): DiscoveryResponse {
         return discoveryResponse()
