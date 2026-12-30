@@ -58,7 +58,7 @@ internal fun ringingCallNotificationChannelId(version: Int): String =
     versionedChannelId(RINGING_CALL_NOTIFICATION_CHANNEL_ID_BASE, version)
 
 /**
- * on devices >= android O, we need to define a channel for each notifications.
+ * on devices >= android O, we need to define a channel for each notification.
  *
  * Extends [NotificationSoundUpdater] so consumers can re-create the noisy and ringing-call
  * channels when the user picks a new sound URI in settings.

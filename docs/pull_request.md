@@ -44,7 +44,7 @@ This document gives some clue about how to efficiently manage Pull Requests (PR)
 
 ## Who should read this document?
 
-Every pull request reviewers, but also probably every ones who submit PRs.
+Every pull request reviewer, but also probably everyone who submits PRs.
 
 ## Submitting PR
 
@@ -70,7 +70,7 @@ Also, draft PR should not stay indefinitely in this state. It may be removed if 
 
 ##### Base branch
 
-The `develop` branch is generally the base branch for every PRs.
+The `develop` branch is generally the base branch for every PR.
 
 Exceptions can occur:
 
@@ -162,7 +162,7 @@ More info can be found in the file [analytics.md](./analytics.md)
 
 ### Who can review pull requests?
 
-As an open source project, every one can review each others PR. Of course an approval from internal developer is mandatory for a PR to be merged.
+As an open source project, everyone can review each other's PR. Of course an approval from internal developer is mandatory for a PR to be merged.
 But comment in PR from the community are always appreciated!
 
 ### What to have in mind when reviewing a PR
