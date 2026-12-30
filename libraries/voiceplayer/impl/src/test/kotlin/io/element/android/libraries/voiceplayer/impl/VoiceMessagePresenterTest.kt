@@ -16,7 +16,6 @@ import io.element.android.libraries.mediaplayer.test.FakeMediaPlayer
 import io.element.android.libraries.voiceplayer.api.VoiceMessageEvent
 import io.element.android.libraries.voiceplayer.api.VoiceMessageException
 import io.element.android.libraries.voiceplayer.api.VoiceMessageState
-import io.element.android.libraries.voicerecorder.test.FakeVoiceRecorder
 import io.element.android.services.analytics.api.AnalyticsService
 import io.element.android.services.analytics.test.FakeAnalyticsService
 import io.element.android.tests.testutils.test
@@ -61,15 +60,13 @@ class VoiceMessagePresenterTest {
                 assertThat(it.progress).isEqualTo(0f)
                 assertThat(it.time).isEqualTo("0:02")
             }
-            awaitItem().also {
-                assertThat(it.buttonType).isEqualTo(VoiceMessageState.ButtonType.Downloading)
-                assertThat(it.progress).isEqualTo(0f)
-                assertThat(it.time).isEqualTo("0:00")
-            }
-            awaitItem().also {
-                assertThat(it.buttonType).isEqualTo(VoiceMessageState.ButtonType.Pause)
-                assertThat(it.progress).isEqualTo(0.5f)
-                assertThat(it.time).isEqualTo("0:01")
+            // The second item is emitted when the preparation is marked as done, nothing changes for the user
+            repeat(2) {
+                awaitItem().also {
+                    assertThat(it.buttonType).isEqualTo(VoiceMessageState.ButtonType.Pause)
+                    assertThat(it.progress).isEqualTo(0.5f)
+                    assertThat(it.time).isEqualTo("0:01")
+                }
             }
         }
     }
@@ -276,18 +273,20 @@ fun TestScope.createVoiceMessagePresenter(
     mimeType: String = MimeTypes.Ogg,
     mediaSource: MediaSource = MediaSource(contentUri),
 ) = VoiceMessagePresenter(
-    analyticsService = analyticsService,
-    sessionCoroutineScope = this,
-    player = DefaultVoiceMessagePlayer(
-        mediaPlayer = mediaPlayer,
-        voiceRecorder = FakeVoiceRecorder(),
-        voiceMessageMediaRepoFactory = { _, _, _ -> voiceMessageMediaRepo },
-        eventId = eventId,
-        mediaSource = mediaSource,
-        mimeType = mimeType,
-        filename = filename
-    ),
     voicePlayerStore = voicePlayerStore,
-    eventId = eventId,
+    playbackManager = createVoiceMessagePlaybackManager(
+        mediaPlayer = mediaPlayer,
+        voiceMessageMediaRepoFactory = { _, _, _ -> voiceMessageMediaRepo },
+        analyticsService = analyticsService,
+        voicePlayerStore = voicePlayerStore,
+    ),
+    voiceMessage = eventId?.let {
+        VoiceMessage(
+            eventId = it,
+            mediaSource = mediaSource,
+            mimeType = mimeType,
+            filename = filename,
+        )
+    },
     duration = duration,
 )
