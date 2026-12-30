@@ -22,6 +22,7 @@ import io.element.android.features.messages.impl.timeline.components.customreact
 import io.element.android.features.messages.impl.timeline.components.reactionsummary.ReactionSummaryState
 import io.element.android.features.messages.impl.timeline.model.TimelineItem
 import io.element.android.features.messages.impl.timeline.protection.TimelineProtectionState
+import io.element.android.libraries.matrix.api.core.EventId
 import kotlinx.collections.immutable.ImmutableList
 
 @Immutable
@@ -34,6 +35,8 @@ sealed interface PinnedMessagesListState {
         val timelineProtectionState: TimelineProtectionState,
         val userEventPermissions: UserEventPermissions,
         val timelineItems: ImmutableList<TimelineItem>,
+        // If not null, the voice message which has just been auto-played, to scroll to it if needed
+        val autoPlayedEventId: EventId?,
         val actionListState: ActionListState,
         val linkState: LinkState,
         val customReactionState: CustomReactionState,

@@ -34,6 +34,7 @@ import io.element.android.features.messages.impl.link.LinkEvent
 import io.element.android.features.messages.impl.link.LinkView
 import io.element.android.features.messages.impl.timeline.ComposeLocalTimelineEventRendererConfig
 import io.element.android.features.messages.impl.timeline.ProvideTimelineEventRendererConfig
+import io.element.android.features.messages.impl.timeline.ScrollToAutoPlayedEventEffect
 import io.element.android.features.messages.impl.timeline.TimelineEvent
 import io.element.android.features.messages.impl.timeline.components.TimelineItemRow
 import io.element.android.features.messages.impl.timeline.components.customreaction.CustomReactionBottomSheet
@@ -250,10 +251,17 @@ private fun PinnedMessagesListLoaded(
             fontScale = state.timelineFontScale,
         )
     }
+    val lazyListState = rememberLazyListState()
+    ScrollToAutoPlayedEventEffect(
+        eventId = state.autoPlayedEventId,
+        timelineItems = state.timelineItems,
+        lazyListState = lazyListState,
+        onEventRender = { state.eventSink(PinnedMessagesListEvent.OnAutoPlayedEventRender) },
+    )
     ProvideTimelineEventRendererConfig(rendererConfig) {
         LazyColumn(
             modifier = modifier.fillMaxSize(),
-            state = rememberLazyListState(),
+            state = lazyListState,
             reverseLayout = true,
             contentPadding = lazyColumnContentPadding + PaddingValues(vertical = 8.dp),
         ) {
