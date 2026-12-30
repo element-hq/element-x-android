@@ -52,6 +52,9 @@ internal fun rememberSmoothPlaybackProgressState(
  * elapsed since then and the playback speed. Each new player sample or user seek becomes the new start point, so the progress
  * cannot drift away from the player, and a seek is shown immediately without waiting for the player to report it.
  *
+ * When playback starts or resumes, the progress does not move until the player position advances, since the audio output can start
+ * later than the player, especially with Bluetooth devices.
+ *
  * If the system disables animations, the progress only follows the player samples and seeks, and the extrapolation restarts when
  * they are enabled again. Other animator duration scales are ignored, since the cursor tracks the audio.
  */
@@ -67,9 +70,15 @@ internal class SmoothPlaybackProgressState(initialProgress: Float) {
     private var startProgress = initialProgress
     private var startTimeMs: Long? = null
 
+    private var wasPlaying = false
+
+    // True from the start of the playback until the player position advances.
+    private var isWaitingForPlayer = false
+
     /** Restarts from a new player sample. A sample equal to the previous one is ignored, so it does not undo a seek. */
     fun onPlayerProgress(playbackProgress: Float) {
         if (playbackProgress == lastPlayerProgress) return
+        if (playbackProgress > lastPlayerProgress) isWaitingForPlayer = false
         lastPlayerProgress = playbackProgress
         restartFrom(playbackProgress)
     }
@@ -83,6 +92,8 @@ internal class SmoothPlaybackProgressState(initialProgress: Float) {
     suspend fun animate(isPlaying: Boolean, durationMs: Long, playbackSpeed: Float) {
         // Restart from the displayed progress, so that time spent paused, or at a previous speed, is not counted.
         restartFrom(progress)
+        isWaitingForPlayer = isPlaying && (isWaitingForPlayer || !wasPlaying)
+        wasPlaying = isPlaying
         if (!isPlaying || durationMs <= 0L) return
         val motionDurationScale = currentCoroutineContext()[MotionDurationScale]
         snapshotFlow { motionDurationScale?.scaleFactor != 0f }.collectLatest { animationsEnabled ->
@@ -99,6 +110,7 @@ internal class SmoothPlaybackProgressState(initialProgress: Float) {
     private suspend fun extrapolateOnEachFrame(durationMs: Long, playbackSpeed: Float): Nothing {
         while (true) {
             withFrameMillis { frameTimeMs ->
+                if (isWaitingForPlayer) return@withFrameMillis
                 val startTimeMs = startTimeMs ?: frameTimeMs.also { startTimeMs = it }
                 progress = extrapolatePlaybackProgress(
                     progress = startProgress,
