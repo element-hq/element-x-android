@@ -63,8 +63,8 @@ internal class SessionRuntime(
 /**
  * Provides the active client of each session, and the [SessionRuntime] bound to it.
  *
- * @param onBeaconInfoUpdate called with the updates of the beacons of the user received by a runtime, as long as it is active.
- * @param onRuntimeEnded called when the client of a runtime has been closed, for instance because its cache has been cleared,
+ * [onBeaconInfoUpdate] is called with the updates of the beacons of the user received by a runtime, as long as it is active.
+ * [onRuntimeEnded] is called when the client of a runtime has been closed, for instance because its cache has been cleared,
  * unless its session has been deleted meanwhile.
  */
 internal class LiveLocationSessionRuntimes(

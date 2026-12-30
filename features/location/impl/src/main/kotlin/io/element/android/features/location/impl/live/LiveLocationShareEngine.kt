@@ -18,7 +18,6 @@ import io.element.android.features.location.impl.common.userlocation.hasLocation
 import io.element.android.features.location.impl.live.service.LiveLocationSharingService
 import io.element.android.libraries.core.coroutine.DerivedStateFlow
 import io.element.android.libraries.core.coroutine.mapState
-import io.element.android.libraries.core.coroutine.withPreviousValue
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.di.annotations.AppCoroutineScope
 import io.element.android.libraries.di.annotations.ApplicationContext
@@ -35,10 +34,8 @@ import io.element.android.libraries.sessionstorage.api.observer.SessionObserver
 import io.element.android.services.appnavstate.api.AppForegroundStateService
 import io.element.android.services.toolbox.api.systemclock.SystemClock
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -51,12 +48,9 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
@@ -71,6 +65,26 @@ private val THROTTLE_WINDOW = 3.seconds
 private val REMOTE_ECHO_TIMEOUT = 30.seconds
 private const val USER_ACTION_ACTIVE_CLIENT_ATTEMPTS = 5
 private val RESTORE_RETRY_DELAY = 30.seconds
+
+/**
+ * A live location share started on this device.
+ * @param beaconId the id of the beacon, or null if the share has been restored from a version which did not persist it.
+ * In this case it is set when the first live beacon of the room is received.
+ * @param expiresAt the time at which the share ends.
+ * @param runtime the runtime of the client the share is bound to.
+ * @param room the room handle used to send the locations, closed when the share ends.
+ * @param timeoutJob the job stopping the share when it expires.
+ * @param isBeingReplaced true while a new share is being started in the same room. The share is kept until the new one
+ * is active, so that the service keeps running, but it is not used anymore.
+ */
+internal data class ActiveShare(
+    val beaconId: MutableStateFlow<BeaconId?>,
+    val expiresAt: Instant,
+    val runtime: SessionRuntime,
+    val room: JoinedRoom,
+    val timeoutJob: Job,
+    val isBeingReplaced: Boolean = false,
+)
 
 /**
  * Owns all the live location shares running on this device, for every session.
@@ -120,26 +134,6 @@ class LiveLocationShareEngine internal constructor(
         hasLocationPermission = { context.hasLocationPermission() },
     )
 
-    /**
-     * A live location share started on this device.
-     * @param beaconId the id of the beacon, or null if the share has been restored from a version which did not persist it.
-     * In this case it is set when the first live beacon of the room is received.
-     * @param expiresAt the time at which the share ends.
-     * @param runtime the runtime of the client the share is bound to.
-     * @param room the room handle used to send the locations, closed when the share ends.
-     * @param timeoutJob the job stopping the share when it expires.
-     * @param isBeingReplaced true while a new share is being started in the same room. The share is kept until the new one
-     * is active, so that the service keeps running, but it is not used anymore.
-     */
-    private data class ActiveShare(
-        val beaconId: MutableStateFlow<BeaconId?>,
-        val expiresAt: Instant,
-        val runtime: SessionRuntime,
-        val room: JoinedRoom,
-        val timeoutJob: Job,
-        val isBeingReplaced: Boolean = false,
-    )
-
     private val runtimes = LiveLocationSessionRuntimes(
         matrixClientProvider = matrixClientProvider,
         sessionStore = sessionStore,
@@ -151,16 +145,34 @@ class LiveLocationShareEngine internal constructor(
 
     private val roomLocks = LiveLocationRoomLocks()
 
-    /**
-     * The shares whose restoration has failed and is being retried, see [scheduleRestore].
-     * The value is the number of times a retry has been requested, so that a request received while a retry completes is not lost.
-     */
-    private val pendingRestores = MutableStateFlow<Map<Pair<SessionId, RoomId>, Int>>(emptyMap())
+    private val restorer = LiveLocationShareRestorer(
+        sessionStore = sessionStore,
+        expiryStore = expiryStore,
+        runtimes = runtimes,
+        roomLocks = roomLocks,
+        clock = clock,
+        appCoroutineScope = appCoroutineScope,
+        shares = shares,
+        callbacks = object : LiveLocationShareRestorer.Callbacks {
+            override suspend fun addShare(
+                runtime: SessionRuntime,
+                generation: Long,
+                roomId: RoomId,
+                room: JoinedRoom,
+                beaconId: BeaconId?,
+                expiresAt: Instant,
+            ) = this@LiveLocationShareEngine.addShare(runtime, generation, roomId, room, beaconId, expiresAt)
 
-    private val restorationMutex = Mutex()
+            override suspend fun dropShare(sessionId: SessionId, roomId: RoomId) = this@LiveLocationShareEngine.dropShare(sessionId, roomId)
 
-    /** The restoration of the shares done at startup, see [restore]. Guarded by [restorationMutex]. */
-    private var restoration: Deferred<Boolean>? = null
+            override fun forgetShare(sessionId: SessionId, roomId: RoomId) = this@LiveLocationShareEngine.forgetShare(sessionId, roomId)
+
+            override suspend fun sendLastKnownLocation(sessionId: SessionId, roomId: RoomId) =
+                this@LiveLocationShareEngine.sendLastKnownLocation(sessionId, roomId)
+
+            override fun onSharingStarted() = this@LiveLocationShareEngine.onSharingStarted()
+        },
+    )
 
     /** The job stopping all the shares because the location permission is missing, see [ensureServiceStarted]. */
     @Volatile
@@ -175,8 +187,8 @@ class LiveLocationShareEngine internal constructor(
      * again once the share is restored, for instance when the app is in background.
      */
     val isSharing: StateFlow<Boolean> = DerivedStateFlow(
-        getValue = { hasShares(shares.value, pendingRestores.value) },
-        flow = combine(shares, pendingRestores, ::hasShares),
+        getValue = { hasShares(shares.value, restorer.pendingRestores.value) },
+        flow = combine(shares, restorer.pendingRestores, ::hasShares),
     )
 
     private val sessionListener = object : SessionListener {
@@ -187,7 +199,7 @@ class LiveLocationShareEngine internal constructor(
 
     init {
         sessionObserver.addListener(sessionListener)
-        observeAvailableSessions()
+        restorer.observeAvailableSessions()
         // The service is started when the first share is added, see [onSharingStarted]. It stops itself, see LiveLocationSharingService.
         isSharing
             .dropWhile { isSharing -> !isSharing }
@@ -245,262 +257,14 @@ class LiveLocationShareEngine internal constructor(
     }
 
     /**
-     * Restore the shares persisted for every session, for instance after the process has been killed.
-     * The shares which have not expired are resumed, the other ones are stopped on the server.
-     * The restoration is only done once, the next calls wait for it to complete. If it has failed, it is done again.
-     * The shares of a session which becomes available later, for instance once signed in again, are restored at this time.
+     * Restore the shares persisted for every session, see [LiveLocationShareRestorer.restore].
      */
-    suspend fun restore() {
-        val deferred = restorationMutex.withLock {
-            restoration?.takeUnless { it.hasFailed() }
-                ?: appCoroutineScope.async {
-                    runCatchingExceptions { restoreShares() }.getOrElse {
-                        Timber.e(it, "LiveLocationShareEngine failed to restore the shares")
-                        false
-                    }
-                }.also { restoration = it }
-        }
-        deferred.await()
-    }
+    suspend fun restore() = restorer.restore()
 
     /**
      * Start the restoration of the shares without waiting for it, see [restore].
      */
-    fun restoreInBackground() {
-        appCoroutineScope.launch { restore() }
-    }
-
-    private suspend fun Deferred<Boolean>.hasFailed(): Boolean = isCompleted && !await()
-
-    /**
-     * Restore the shares of every session. Returns false if they cannot be read, so that the restoration can be done again.
-     */
-    private suspend fun restoreShares(): Boolean {
-        val sessions = runCatchingExceptions { sessionStore.getAllSessions() }.getOrElse {
-            Timber.e(it, "LiveLocationShareEngine failed to get the sessions, cannot restore the shares")
-            return false
-        }
-        // Restore the shares concurrently, so that a share waiting for its client or its room does not delay the other ones.
-        // coroutineScope only returns once all the launched restorations have completed.
-        coroutineScope {
-            sessions.forEach { sessionData ->
-                launch { restoreSessionShares(SessionId(sessionData.userId)) }
-            }
-        }
-        return true
-    }
-
-    private suspend fun restoreSessionShares(sessionId: SessionId) = coroutineScope {
-        val roomIds = runCatchingExceptions { expiryStore.getShares(sessionId).keys }.getOrElse {
-            Timber.e(it, "LiveLocationShareEngine failed to get the shares of $sessionId")
-            return@coroutineScope
-        }
-        roomIds.forEach { roomId ->
-            launch { restoreShare(sessionId, roomId) }
-        }
-    }
-
-    /**
-     * Restore the shares of the sessions which become available after the start, for instance when signed in again: their
-     * restoration has been skipped, see [SessionUnavailableException]. The sessions available at startup are handled by [restore].
-     */
-    private fun observeAvailableSessions() {
-        sessionStore.sessionsFlow()
-            .map { sessions -> sessions.filter { it.isTokenValid }.map { SessionId(it.userId) }.toSet() }
-            .distinctUntilChanged()
-            .withPreviousValue()
-            .onEach { (previous, sessionIds) ->
-                if (previous == null) return@onEach
-                (sessionIds - previous).forEach { sessionId ->
-                    Timber.d("LiveLocationShareEngine session $sessionId is available, restoring its shares")
-                    appCoroutineScope.launch { restoreSessionShares(sessionId) }
-                }
-            }
-            .catch { Timber.e(it, "LiveLocationShareEngine failed to observe the sessions") }
-            .launchIn(appCoroutineScope)
-    }
-
-    /**
-     * Restore the share of the room, see [tryRestoreShare]. If it cannot be restored yet, for instance because no client is
-     * available, the restoration is retried later.
-     */
-    private suspend fun restoreShare(sessionId: SessionId, roomId: RoomId) {
-        if (tryRestoreShare(sessionId, roomId) == RestoreResult.Retry) {
-            scheduleRestore(sessionId, roomId)
-        }
-    }
-
-    private enum class RestoreResult { Done, Retry }
-
-    /**
-     * Resume the share persisted for the room if it has not expired, or stop it on the server.
-     * Nothing is done if the share is already running on an active client.
-     *
-     * The client and the room are retrieved without holding the lock of the room: it may take a while, and the user must be able
-     * to start or stop the share meanwhile. The state of the share is checked again once the lock is acquired.
-     */
-    private suspend fun tryRestoreShare(sessionId: SessionId, roomId: RoomId): RestoreResult = withContext(NonCancellable) {
-        runCatchingExceptions {
-            val generation = generationOf(sessionId)
-            if (shareToRestore(sessionId, roomId) == null) return@runCatchingExceptions RestoreResult.Done
-            Timber.d("LiveLocationShareEngine restoring share for $sessionId in $roomId")
-            val runtime = runtimes.getRuntime(sessionId).getOrElse {
-                Timber.e(it, "LiveLocationShareEngine failed to restore session $sessionId")
-                return@runCatchingExceptions onRestoreFailure(sessionId, roomId, it)
-            }
-            val room = runtime.client.getJoinedRoomWithTimeout(roomId).getOrElse {
-                Timber.e(it, "LiveLocationShareEngine failed to get room $roomId to restore the share of $sessionId")
-                return@runCatchingExceptions onRestoreFailure(sessionId, roomId, it)
-            }
-            var isResumed = false
-            val result = withRoomLock(sessionId, roomId) {
-                // The share may have been started, stopped or restored meanwhile.
-                val persisted = shareToRestore(sessionId, roomId)
-                when {
-                    persisted == null -> {
-                        room?.close()
-                        RestoreResult.Done
-                    }
-                    // The room factory is destroyed before the client scope is cancelled, so a null room may only mean that the client
-                    // is closing: only forget the share if the client confirms that the room is not joined.
-                    room == null -> when {
-                        !runtime.isActive -> {
-                            Timber.w("LiveLocationShareEngine client of $sessionId closed while restoring the share in $roomId")
-                            RestoreResult.Retry
-                        }
-                        !runtime.client.isRoomJoined(roomId) -> {
-                            Timber.w("LiveLocationShareEngine room $roomId is not joined anymore, forget the share")
-                            dropShare(sessionId, roomId)
-                            RestoreResult.Done
-                        }
-                        persisted.isExpired() -> {
-                            // The room cannot be retrieved from the active client, so the share cannot be stopped on the server.
-                            // It has expired there too: do not retry forever.
-                            Timber.w("LiveLocationShareEngine cannot stop expired share for $sessionId in $roomId, forget it")
-                            dropShare(sessionId, roomId)
-                            RestoreResult.Done
-                        }
-                        else -> {
-                            Timber.w("LiveLocationShareEngine room $roomId of $sessionId not available while restoring the share")
-                            RestoreResult.Retry
-                        }
-                    }
-                    persisted.isExpired() -> {
-                        Timber.d("LiveLocationShareEngine stopping expired share for $sessionId in $roomId")
-                        try {
-                            room.stopLiveLocationShare().onFailure {
-                                Timber.e(it, "LiveLocationShareEngine failed to stop share for $sessionId in $roomId")
-                            }
-                        } finally {
-                            room.close()
-                        }
-                        dropShare(sessionId, roomId)
-                        RestoreResult.Done
-                    }
-                    else -> {
-                        Timber.d("LiveLocationShareEngine resuming share for $sessionId in $roomId")
-                        // The beacon was live when the share was persisted, after its start: a non live update received from now on
-                        // means that it has been stopped, for instance from another device.
-                        persisted.beaconId?.let { beaconId -> runtime.liveBeaconIds.update { it + beaconId } }
-                        // The share is already started on the server, only start it locally.
-                        addShare(runtime, generation, roomId, room, beaconId = persisted.beaconId, expiresAt = persisted.expiresAt)
-                        isResumed = true
-                        RestoreResult.Done
-                    }
-                }
-            }
-            if (isResumed) {
-                // Send the last known location right away: with the minimum distance between updates, a user who does not move
-                // may not receive a new location for a while.
-                lastKnownLocation.load()?.let { location ->
-                    sendLocation(sessionId, roomId, location)
-                }
-            }
-            result
-        }.getOrElse {
-            Timber.e(it, "LiveLocationShareEngine failed to restore share for $sessionId in $roomId")
-            RestoreResult.Done
-        }
-    }
-
-    /**
-     * The client or the room needed to restore the share cannot be retrieved.
-     */
-    private suspend fun onRestoreFailure(sessionId: SessionId, roomId: RoomId, error: Throwable): RestoreResult {
-        return withRoomLock(sessionId, roomId) {
-            val persisted = shareToRestore(sessionId, roomId) ?: return@withRoomLock RestoreResult.Done
-            when {
-                persisted.isExpired() -> {
-                    // The share cannot be stopped on the server, it will expire there too.
-                    Timber.w("LiveLocationShareEngine cannot stop expired share for $sessionId in $roomId, forget it")
-                    dropShare(sessionId, roomId)
-                    RestoreResult.Done
-                }
-                error is SessionUnavailableException -> {
-                    // The session is signed out, the share can neither be resumed nor stopped on the server. Forget the local share,
-                    // if any, and keep the persisted one: it is restored if the session becomes available again, stopped on a next
-                    // start once expired, or cleared with the session.
-                    forgetShare(sessionId, roomId)
-                    RestoreResult.Done
-                }
-                // The share is still live on the server. Keep the local share, if any, so that it is still displayed and can be
-                // stopped by the user, and try again later.
-                else -> RestoreResult.Retry
-            }
-        }
-    }
-
-    /**
-     * The share of the room which needs to be restored, if any: the share is persisted, but is not running on an active client.
-     * Fallback to the share bound to a closed client, in case its expiry could not be persisted.
-     */
-    private suspend fun shareToRestore(sessionId: SessionId, roomId: RoomId): PersistedLiveLocationShare? {
-        val current = shares.value[sessionId]?.get(roomId)
-        if (current != null && current.runtime.isActive) return null
-        return expiryStore.getShares(sessionId)[roomId]
-            ?: current?.let { PersistedLiveLocationShare(expiresAt = it.expiresAt, beaconId = it.beaconId.value) }
-    }
-
-    private fun PersistedLiveLocationShare.isExpired(): Boolean = expiresAt.toEpochMilliseconds() <= clock.epochMillis()
-
-    /**
-     * Retry to restore the share of the room later. The retries stop once the share is resumed, stopped, or expired.
-     * While retrying, the service keeps running, see [isSharing].
-     */
-    private fun scheduleRestore(sessionId: SessionId, roomId: RoomId) {
-        val key = sessionId to roomId
-        var isAlreadyScheduled = false
-        var wasSharing = false
-        pendingRestores.update { pending ->
-            isAlreadyScheduled = key in pending
-            wasSharing = hasShares(shares.value, pending)
-            pending + (key to (pending[key] ?: 0) + 1)
-        }
-        if (!wasSharing) onSharingStarted()
-        if (isAlreadyScheduled) return
-        appCoroutineScope.launch {
-            do {
-                Timber.w("LiveLocationShareEngine retrying to restore the share for $sessionId in $roomId in $RESTORE_RETRY_DELAY")
-                delay(RESTORE_RETRY_DELAY)
-                val requests = pendingRestores.value[key]
-                val isDone = tryRestoreShare(sessionId, roomId) == RestoreResult.Done && removePendingRestore(key, requests)
-            } while (!isDone)
-        }
-    }
-
-    /**
-     * Remove the pending restoration, unless another retry has been requested since [requests] were counted: it may have failed
-     * for another reason, so the share must be restored again.
-     * Returns true if the pending restoration has been removed.
-     */
-    private fun removePendingRestore(key: Pair<SessionId, RoomId>, requests: Int?): Boolean {
-        var isRemoved = false
-        pendingRestores.update { pending ->
-            isRemoved = pending[key] == requests
-            if (isRemoved) pending - key else pending
-        }
-        return isRemoved
-    }
+    fun restoreInBackground() = restorer.restoreInBackground()
 
     /** The rooms in which the given session is sharing its live location from this device. */
     fun sharingRoomIds(sessionId: SessionId): StateFlow<Set<RoomId>> {
@@ -512,9 +276,7 @@ class LiveLocationShareEngine internal constructor(
             startShareLocked(sessionId, roomId, duration)
         }.onSuccess {
             // Send the last known location right away, so that the share does not wait for the next location update.
-            lastKnownLocation.load()?.let { location ->
-                sendLocation(sessionId, roomId, location)
-            }
+            sendLastKnownLocation(sessionId, roomId)
         }
     }
 
@@ -672,7 +434,7 @@ class LiveLocationShareEngine internal constructor(
             shares.value.forEach { (sessionId, sessionShares) ->
                 sessionShares.keys.forEach { roomId -> add(sessionId to roomId) }
             }
-            addAll(pendingRestores.value.keys)
+            addAll(restorer.pendingRestores.value.keys)
             addAll(persistedSharesOfAvailableSessions())
         }
         coroutineScope {
@@ -701,6 +463,12 @@ class LiveLocationShareEngine internal constructor(
                 }
                 roomIds.map { roomId -> sessionId to roomId }
             }
+    }
+
+    private suspend fun sendLastKnownLocation(sessionId: SessionId, roomId: RoomId) {
+        lastKnownLocation.load()?.let { location ->
+            sendLocation(sessionId, roomId, location)
+        }
     }
 
     private suspend fun sendLocation(sessionId: SessionId, roomId: RoomId, location: Location) {
@@ -757,7 +525,7 @@ class LiveLocationShareEngine internal constructor(
         var previous: ActiveShare? = null
         var wasSharing = false
         shares.update { current ->
-            wasSharing = hasShares(current, pendingRestores.value)
+            wasSharing = hasShares(current, restorer.pendingRestores.value)
             val sessionShares = current[sessionId].orEmpty()
             previous = sessionShares[roomId]
             current + (sessionId to sessionShares + (roomId to share))
@@ -782,7 +550,7 @@ class LiveLocationShareEngine internal constructor(
                     forgetShare(sessionId, roomId, expected = share)
                     expiryStore.removeExpiry(sessionId, roomId)
                 } else {
-                    appCoroutineScope.launch { restoreShare(sessionId, roomId) }
+                    appCoroutineScope.launch { restorer.restoreShare(sessionId, roomId) }
                 }
             }
             else -> {
@@ -908,7 +676,7 @@ class LiveLocationShareEngine internal constructor(
             current - sessionId
         }
         // Nothing can be restored for a deleted session: do not keep the service running for its pending restorations.
-        pendingRestores.update { pending -> pending.filterKeys { (pendingSessionId, _) -> pendingSessionId != sessionId } }
+        restorer.clearSession(sessionId)
         runtimes.remove(sessionId)
         removed?.values?.forEach { it.release() }
         expiryStore.clear(sessionId)
@@ -947,7 +715,7 @@ class LiveLocationShareEngine internal constructor(
         Timber.w("LiveLocationShareEngine client of $sessionId closed, moving ${roomIds.size} share(s) to the new client")
         coroutineScope {
             roomIds.forEach { roomId ->
-                launch { restoreShare(sessionId, roomId) }
+                launch { restorer.restoreShare(sessionId, roomId) }
             }
         }
     }
