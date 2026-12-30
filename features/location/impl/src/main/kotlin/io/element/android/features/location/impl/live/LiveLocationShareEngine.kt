@@ -174,15 +174,6 @@ class LiveLocationShareEngine internal constructor(
         val isActive: Boolean get() = scope.coroutineContext.job.isActive
     }
 
-    /**
-     * A lock serializing the operations done on the share of a room, see [withRoomLock].
-     * [users] is the number of coroutines holding or waiting for the lock, guarded by [roomLocks].
-     */
-    private class RoomLock {
-        val mutex = Mutex()
-        var users = 0
-    }
-
     private val runtimesMutex = Mutex()
     private val runtimes = mutableMapOf<SessionId, SessionRuntime>()
     private val shares = MutableStateFlow<Map<SessionId, Map<RoomId, ActiveShare>>>(emptyMap())
@@ -193,8 +184,7 @@ class LiveLocationShareEngine internal constructor(
      */
     private val sessionGenerations = ConcurrentHashMap<SessionId, Long>()
 
-    /** Only contains the locks currently in use, guarded by itself. */
-    private val roomLocks = mutableMapOf<Pair<SessionId, RoomId>, RoomLock>()
+    private val roomLocks = LiveLocationRoomLocks()
 
     /**
      * The shares whose restoration has failed and is being retried, see [scheduleRestore].
@@ -978,18 +968,7 @@ class LiveLocationShareEngine internal constructor(
      * Serialize the operations done on the share of a room (start, stop, restore), so that they cannot interleave.
      */
     private suspend fun <T> withRoomLock(sessionId: SessionId, roomId: RoomId, block: suspend () -> T): T {
-        val key = sessionId to roomId
-        val lock = synchronized(roomLocks) {
-            roomLocks.getOrPut(key) { RoomLock() }.also { it.users++ }
-        }
-        try {
-            return lock.mutex.withLock { block() }
-        } finally {
-            synchronized(roomLocks) {
-                lock.users--
-                if (lock.users == 0) roomLocks.remove(key)
-            }
-        }
+        return roomLocks.withLock(sessionId, roomId, block)
     }
 
     /**
