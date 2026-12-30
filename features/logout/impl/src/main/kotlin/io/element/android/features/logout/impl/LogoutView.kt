@@ -79,13 +79,10 @@ fun LogoutView(
                 showCancelButton = true,
                 onDismissRequest = onDismiss,
             )
-            LogoutConfirmation.OtherVerifiedDevice -> ConfirmationDialog(
-                title = stringResource(id = R.string.screen_signout_other_verified_device_dialog_title),
-                content = stringResource(id = R.string.screen_signout_other_verified_device_dialog_content),
-                submitText = stringResource(id = CommonStrings.action_remove),
-                destructiveSubmit = true,
-                onSubmitClick = onLogoutClick,
+            LogoutConfirmation.OtherVerifiedDevice -> OtherVerifiedDeviceSheet(
+                currentUser = state.currentUser,
                 onDismiss = onDismiss,
+                onLogoutClick = onLogoutClick,
             )
             LogoutConfirmation.KeyBackupDisabled -> ConfirmationDialog(
                 title = stringResource(id = R.string.screen_signout_key_backup_disabled_title),
@@ -120,6 +117,52 @@ fun LogoutView(
                 onLogoutClick = onLogoutClick,
                 onGenerateRecoveryKeyClick = { onGenerateRecoveryKeyClick(false) },
                 onLearnMoreClick = onLearnMoreClick,
+            )
+        }
+    }
+}
+
+/**
+ * Ref: https://www.figma.com/design/hDUT4q0pynhkbmB5s56GN8/ER-162--Recovery-Key-Usability---Management?node-id=2024-8528
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OtherVerifiedDeviceSheet(
+    currentUser: MatrixUser,
+    onDismiss: () -> Unit,
+    onLogoutClick: () -> Unit,
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        scrollable = true,
+        // Skip the partially expanded state, which would hide the buttons below the fold.
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+    ) {
+        IconTitleSubtitleMolecule(
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+            title = stringResource(id = R.string.screen_signout_other_verified_device_dialog_title),
+            subTitle = stringResource(id = R.string.screen_signout_other_verified_device_dialog_content),
+            iconStyle = BigIcon.Style.Default(CompoundIcons.InfoSolid()),
+        )
+        CurrentAccountInfo(currentUser)
+        ButtonColumnMolecule(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+        ) {
+            Button(
+                text = stringResource(id = CommonStrings.action_remove),
+                destructive = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(TestTags.signOut),
+                onClick = onLogoutClick,
+            )
+            TextButton(
+                text = stringResource(id = CommonStrings.action_cancel),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onDismiss,
             )
         }
     }
