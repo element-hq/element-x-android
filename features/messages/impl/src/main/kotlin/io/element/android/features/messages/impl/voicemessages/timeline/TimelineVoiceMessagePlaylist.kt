@@ -63,6 +63,8 @@ class TimelineVoiceMessagePlaylist(
                 when (next) {
                     is NextVoiceMessage.Found -> next.voiceMessage.takeIf { it.isValid() }
                     NextVoiceMessage.NotLoaded -> {
+                        // The result is not needed: a new value is emitted when the items are received.
+                        @Suppress("RETURN_VALUE_NOT_USED")
                         loadMore()
                         null
                     }
