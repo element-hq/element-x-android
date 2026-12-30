@@ -91,7 +91,7 @@ class LiveLocationSharingService : Service() {
                 FOREGROUND_SERVICE_TYPE_LOCATION,
             )
             startLocationUpdatesListener()
-            stopWhenNothingToShare()
+            observeAndStopWhenNothingToShare()
         }.onFailure {
             Timber.e(it, "Failed to start live location sharing service")
             if (appForegroundStateService.isInForeground.value) {
@@ -113,7 +113,7 @@ class LiveLocationSharingService : Service() {
      * The service is only stopped if no start command has been received since [startId]: a share started meanwhile starts
      * the service again, and must not be stopped by this check.
      */
-    private fun stopIfNothingToShare(startId: Int) {
+    private fun restoreAndStopIfNothingToShare(startId: Int) {
         // Use the application scope: the service may be destroyed before the restoration starts, for instance when it cannot
         // start in background, and the shares must still be restored.
         appCoroutineScope.launch {
@@ -129,13 +129,13 @@ class LiveLocationSharingService : Service() {
      * Stop the service once nothing is shared anymore. The engine does not stop the service itself: it could stop it before
      * startForeground has been called, which crashes the app. Here startForeground has been called.
      */
-    private fun stopWhenNothingToShare() {
+    private fun observeAndStopWhenNothingToShare() {
         engine.isSharing
             .filter { isSharing -> !isSharing }
             .onEach {
                 // Until the first start command is received, nothing has been restored yet: let the start command check it.
                 val startId = lastStartId
-                if (startId != 0) stopIfNothingToShare(startId)
+                if (startId != 0) restoreAndStopIfNothingToShare(startId)
             }
             .launchIn(coroutineScope)
     }
@@ -201,7 +201,7 @@ class LiveLocationSharingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Timber.d("LiveLocationSharingService onStartCommand startId=$startId")
         lastStartId = startId
-        stopIfNothingToShare(startId)
+        restoreAndStopIfNothingToShare(startId)
         return START_STICKY
     }
 

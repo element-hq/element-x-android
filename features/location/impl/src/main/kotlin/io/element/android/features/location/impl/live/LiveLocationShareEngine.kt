@@ -18,6 +18,7 @@ import io.element.android.features.location.impl.common.userlocation.hasLocation
 import io.element.android.features.location.impl.live.service.LiveLocationSharingService
 import io.element.android.libraries.core.coroutine.DerivedStateFlow
 import io.element.android.libraries.core.coroutine.mapState
+import io.element.android.libraries.core.coroutine.withPreviousValue
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.di.annotations.AppCoroutineScope
 import io.element.android.libraries.di.annotations.ApplicationContext
@@ -307,6 +308,13 @@ class LiveLocationShareEngine internal constructor(
         deferred.await()
     }
 
+    /**
+     * Start the restoration of the shares without waiting for it, see [restore].
+     */
+    fun restoreInBackground() {
+        appCoroutineScope.launch { restore() }
+    }
+
     private suspend fun Deferred<Boolean>.hasFailed(): Boolean = isCompleted && !await()
 
     /**
@@ -318,6 +326,7 @@ class LiveLocationShareEngine internal constructor(
             return false
         }
         // Restore the shares concurrently, so that a share waiting for its client or its room does not delay the other ones.
+        // coroutineScope only returns once all the launched restorations have completed.
         coroutineScope {
             sessions.forEach { sessionData ->
                 launch { restoreSessionShares(SessionId(sessionData.userId)) }
@@ -341,13 +350,11 @@ class LiveLocationShareEngine internal constructor(
      * restoration has been skipped, see [SessionUnavailableException]. The sessions available at startup are handled by [restore].
      */
     private fun observeAvailableSessions() {
-        var availableSessionIds: Set<SessionId>? = null
         sessionStore.sessionsFlow()
             .map { sessions -> sessions.filter { it.isTokenValid }.map { SessionId(it.userId) }.toSet() }
             .distinctUntilChanged()
-            .onEach { sessionIds ->
-                val previous = availableSessionIds
-                availableSessionIds = sessionIds
+            .withPreviousValue()
+            .onEach { (previous, sessionIds) ->
                 if (previous == null) return@onEach
                 (sessionIds - previous).forEach { sessionId ->
                     Timber.d("LiveLocationShareEngine session $sessionId is available, restoring its shares")
