@@ -85,6 +85,7 @@ class LogoutViewTest : RobolectricTest() {
     }
 
     @Test
+    @Config(qualifiers = "h1024dp")
     fun `recovery key only - the key can be checked`() = runAndroidComposeUiTest {
         ensureCalledOnce { callback ->
             setLogoutView(

@@ -160,7 +160,7 @@ private fun OtherVerifiedDeviceSheet(
         )
         CurrentAccountInfo(currentUser)
         ButtonColumnMolecule(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp),
         ) {
             Button(
                 text = stringResource(id = CommonStrings.action_remove),
@@ -210,7 +210,7 @@ private fun RecoveryKeyOnlySheet(
         )
         CurrentAccountInfo(currentUser)
         ButtonColumnMolecule(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp),
         ) {
             Button(
                 text = stringResource(id = R.string.screen_signout_save_recovery_key_action_continue),
@@ -270,7 +270,7 @@ private fun NoRecoverySheet(
         )
         CurrentAccountInfo(currentUser)
         ButtonColumnMolecule(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp),
         ) {
             Button(
                 text = stringResource(id = R.string.screen_chat_backup_recovery_action_setup),
