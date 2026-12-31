@@ -9,65 +9,44 @@
 package io.element.android.libraries.voiceplayer.impl
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import io.element.android.libraries.architecture.AsyncData
 import io.element.android.libraries.architecture.Presenter
-import io.element.android.libraries.architecture.runUpdatingState
-import io.element.android.libraries.core.extensions.flatMap
-import io.element.android.libraries.core.extensions.runCatchingExceptions
-import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.ui.utils.time.formatShort
+import io.element.android.libraries.voiceplayer.api.VoiceMessage
 import io.element.android.libraries.voiceplayer.api.VoiceMessageEvent
-import io.element.android.libraries.voiceplayer.api.VoiceMessageException
 import io.element.android.libraries.voiceplayer.api.VoiceMessageState
-import io.element.android.services.analytics.api.AnalyticsService
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
 class VoiceMessagePresenter(
-    private val analyticsService: AnalyticsService,
-    private val sessionCoroutineScope: CoroutineScope,
     private val voicePlayerStore: VoicePlayerStore,
-    private val player: VoiceMessagePlayer,
-    private val eventId: EventId?,
+    private val playbackManager: VoiceMessagePlaybackManager,
+    private val voiceMessage: VoiceMessage?,
     private val duration: Duration,
 ) : Presenter<VoiceMessageState> {
-    private val play = mutableStateOf<AsyncData<Unit>>(AsyncData.Uninitialized)
-
     @Composable
     override fun present(): VoiceMessageState {
         val localCoroutineScope = rememberCoroutineScope()
-        val playerState by player.state.collectAsState(
-            VoiceMessagePlayer.State(
-                isReady = false,
-                isPlaying = false,
-                isEnded = false,
-                currentPosition = 0L,
-                duration = null
-            )
-        )
+        val playerState by remember {
+            voiceMessage?.let { playbackManager.stateOf(it.eventId) } ?: MutableStateFlow(VoiceMessagePlaybackManager.State.Initial)
+        }.collectAsState()
 
         val playbackSpeedIndex by voicePlayerStore.playBackSpeedIndex().collectAsState(0)
-
-        LaunchedEffect(playbackSpeedIndex) {
-            player.setPlaybackSpeed(VoicePlayerConfig.availablePlaybackSpeeds[playbackSpeedIndex])
-        }
 
         val buttonType by remember {
             derivedStateOf {
                 when {
-                    eventId == null -> VoiceMessageState.ButtonType.Disabled
+                    voiceMessage == null -> VoiceMessageState.ButtonType.Disabled
                     playerState.isPlaying -> VoiceMessageState.ButtonType.Pause
-                    play.value is AsyncData.Loading -> VoiceMessageState.ButtonType.Downloading
-                    play.value is AsyncData.Failure -> VoiceMessageState.ButtonType.Retry
+                    playerState.preparation is AsyncData.Loading -> VoiceMessageState.ButtonType.Downloading
+                    playerState.preparation is AsyncData.Failure -> VoiceMessageState.ButtonType.Retry
                     else -> VoiceMessageState.ButtonType.Play
                 }
             }
@@ -93,36 +72,17 @@ class VoiceMessagePresenter(
         // has ended), or after a seek before the first playback.
         val showCursor by remember {
             derivedStateOf {
-                !play.value.isUninitialized() || playerState.currentPosition > 0
+                !playerState.preparation.isUninitialized() || playerState.currentPosition > 0
             }
         }
 
         fun handleEvent(event: VoiceMessageEvent) {
             when (event) {
                 is VoiceMessageEvent.PlayPause -> {
-                    if (playerState.isPlaying) {
-                        player.pause()
-                    } else if (playerState.isReady) {
-                        player.play()
-                    } else {
-                        sessionCoroutineScope.launch {
-                            play.runUpdatingState(
-                                errorTransform = {
-                                    analyticsService.trackError(
-                                        VoiceMessageException.PlayMessageError("Error while trying to play voice message", it)
-                                    )
-                                    it
-                                },
-                            ) {
-                                player.prepare().flatMap {
-                                    runCatchingExceptions { player.play() }
-                                }
-                            }
-                        }
-                    }
+                    voiceMessage?.let { playbackManager.playPause(it) }
                 }
                 is VoiceMessageEvent.Seek -> {
-                    player.seekTo((event.percentage * duration).toLong())
+                    voiceMessage?.let { playbackManager.seekTo(it.eventId, (event.percentage * duration).toLong()) }
                 }
                 is VoiceMessageEvent.ChangePlaybackSpeed -> localCoroutineScope.launch {
                     voicePlayerStore.setPlayBackSpeedIndex(

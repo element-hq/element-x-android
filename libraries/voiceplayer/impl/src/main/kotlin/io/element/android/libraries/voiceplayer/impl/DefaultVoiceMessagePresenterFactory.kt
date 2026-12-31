@@ -11,21 +11,16 @@ package io.element.android.libraries.voiceplayer.impl
 import dev.zacsweers.metro.ContributesBinding
 import io.element.android.libraries.architecture.Presenter
 import io.element.android.libraries.di.RoomScope
-import io.element.android.libraries.di.annotations.SessionCoroutineScope
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.media.MediaSource
+import io.element.android.libraries.voiceplayer.api.VoiceMessage
 import io.element.android.libraries.voiceplayer.api.VoiceMessagePresenterFactory
 import io.element.android.libraries.voiceplayer.api.VoiceMessageState
-import io.element.android.services.analytics.api.AnalyticsService
-import kotlinx.coroutines.CoroutineScope
 import kotlin.time.Duration
 
 @ContributesBinding(RoomScope::class)
 class DefaultVoiceMessagePresenterFactory(
-    private val analyticsService: AnalyticsService,
-    @SessionCoroutineScope
-    private val sessionCoroutineScope: CoroutineScope,
-    private val voiceMessagePlayerFactory: VoiceMessagePlayer.Factory,
+    private val playbackManager: VoiceMessagePlaybackManager,
     private val voicePlayerStore: VoicePlayerStore,
 ) : VoiceMessagePresenterFactory {
     override fun createVoiceMessagePresenter(
@@ -35,19 +30,17 @@ class DefaultVoiceMessagePresenterFactory(
         filename: String?,
         duration: Duration,
     ): Presenter<VoiceMessageState> {
-        val player = voiceMessagePlayerFactory.create(
-            eventId = eventId,
-            mediaSource = mediaSource,
-            mimeType = mimeType,
-            filename = filename,
-        )
-
         return VoiceMessagePresenter(
-            analyticsService = analyticsService,
-            sessionCoroutineScope = sessionCoroutineScope,
             voicePlayerStore = voicePlayerStore,
-            player = player,
-            eventId = eventId,
+            playbackManager = playbackManager,
+            voiceMessage = eventId?.let {
+                VoiceMessage(
+                    eventId = it,
+                    mediaSource = mediaSource,
+                    mimeType = mimeType,
+                    filename = filename,
+                )
+            },
             duration = duration,
         )
     }

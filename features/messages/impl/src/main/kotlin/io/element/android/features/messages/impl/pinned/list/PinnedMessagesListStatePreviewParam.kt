@@ -108,6 +108,7 @@ fun aLoadedPinnedMessagesListState(
     timelineProtectionState = timelineProtectionState,
     linkState = linkState,
     timelineItems = timelineItems.toImmutableList(),
+    autoPlayedEventId = null,
     actionListState = actionListState,
     customReactionState = customReactionState,
     reactionSummaryState = reactionSummaryState,

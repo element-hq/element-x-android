@@ -19,6 +19,8 @@ import io.element.android.features.messages.impl.link.aLinkState
 import io.element.android.features.messages.impl.pinned.DefaultPinnedEventsTimelineProvider
 import io.element.android.features.messages.impl.timeline.model.TimelineItem
 import io.element.android.features.messages.impl.timeline.protection.aTimelineProtectionState
+import io.element.android.features.messages.impl.voicemessages.timeline.FakeVoiceMessagePlaylistRegistry
+import io.element.android.features.messages.impl.voicemessages.timeline.aTimelineVoiceMessagePlaylistFactory
 import io.element.android.features.messages.test.timeline.FakeHtmlConverterProvider
 import io.element.android.libraries.designsystem.utils.snackbar.SnackbarDispatcher
 import io.element.android.libraries.featureflag.test.FakeFeatureFlagService
@@ -45,6 +47,7 @@ import io.element.android.libraries.matrix.test.timeline.FakeTimeline
 import io.element.android.libraries.matrix.test.timeline.aMessageContent
 import io.element.android.libraries.matrix.test.timeline.anEventTimelineItem
 import io.element.android.libraries.preferences.test.InMemoryAppPreferencesStore
+import io.element.android.libraries.voiceplayer.api.VoiceMessagePlaylistRegistry
 import io.element.android.services.analytics.api.AnalyticsService
 import io.element.android.services.analytics.test.FakeAnalyticsService
 import io.element.android.tests.testutils.consumeItemsUntilPredicate
@@ -381,12 +384,39 @@ class PinnedMessagesListPresenterTest {
         canPinUnpin = canPinUnpin,
     )
 
+    @Test
+    fun `present - the voice message playlist is registered while the list is displayed`() = runTest {
+        val registry = FakeVoiceMessagePlaylistRegistry()
+        val pinnedEventsTimeline = createPinnedMessagesTimeline()
+        val room = FakeJoinedRoom(
+            baseRoom = FakeBaseRoom(
+                roomPermissions = roomPermissions(),
+            ).apply {
+                givenRoomInfo(aRoomInfo(pinnedEventIds = listOf(AN_EVENT_ID)))
+            },
+            createTimelineResult = { Result.success(pinnedEventsTimeline) },
+        )
+        val presenter = createPinnedMessagesListPresenter(room = room, voiceMessagePlaylistRegistry = registry)
+        presenter.test {
+            skipItems(3)
+            assertThat((awaitItem() as PinnedMessagesListState.Filled).autoPlayedEventId).isNull()
+            registry.displayedPlaylist!!.onAutoPlay(AN_EVENT_ID)
+            val state = awaitItem() as PinnedMessagesListState.Filled
+            assertThat(state.autoPlayedEventId).isEqualTo(AN_EVENT_ID)
+            state.eventSink(PinnedMessagesListEvent.OnAutoPlayedEventRender)
+            assertThat((awaitItem() as PinnedMessagesListState.Filled).autoPlayedEventId).isNull()
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertThat(registry.displayedPlaylist).isNull()
+    }
+
     private fun TestScope.createPinnedMessagesListPresenter(
         navigator: PinnedMessagesListNavigator = FakePinnedMessagesListNavigator(),
         room: JoinedRoom = FakeJoinedRoom(),
         syncService: SyncService = FakeSyncService(),
         analyticsService: AnalyticsService = FakeAnalyticsService(),
         featureFlagService: FakeFeatureFlagService = FakeFeatureFlagService(),
+        voiceMessagePlaylistRegistry: VoiceMessagePlaylistRegistry = FakeVoiceMessagePlaylistRegistry(),
     ): PinnedMessagesListPresenter {
         val timelineProvider = DefaultPinnedEventsTimelineProvider(
             room = room,
@@ -410,6 +440,8 @@ class PinnedMessagesListPresenterTest {
             featureFlagService = featureFlagService,
             sessionCoroutineScope = this,
             htmlConverterProvider = FakeHtmlConverterProvider(),
+            voiceMessagePlaylistRegistry = voiceMessagePlaylistRegistry,
+            voiceMessagePlaylistFactory = aTimelineVoiceMessagePlaylistFactory(),
         )
     }
 }

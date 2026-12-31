@@ -9,7 +9,9 @@
 package io.element.android.features.messages.impl.pinned.list
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -38,6 +40,7 @@ import io.element.android.features.messages.impl.timeline.model.TimelineItem
 import io.element.android.features.messages.impl.timeline.protection.TimelineProtectionState
 import io.element.android.features.messages.impl.typing.TypingNotificationState
 import io.element.android.features.messages.impl.userEventPermissionsAsState
+import io.element.android.features.messages.impl.voicemessages.timeline.TimelineVoiceMessagePlaylist
 import io.element.android.features.roomcall.api.aStandByCallState
 import io.element.android.libraries.architecture.AsyncData
 import io.element.android.libraries.architecture.Presenter
@@ -46,11 +49,13 @@ import io.element.android.libraries.designsystem.utils.snackbar.SnackbarMessage
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
 import io.element.android.libraries.featureflag.api.FeatureFlagService
 import io.element.android.libraries.featureflag.api.FeatureFlags
+import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.room.JoinedRoom
 import io.element.android.libraries.matrix.api.timeline.item.event.EventOrTransactionId
 import io.element.android.libraries.preferences.api.store.AppPreferencesStore
 import io.element.android.libraries.preferences.api.store.MessageTextSize
 import io.element.android.libraries.ui.strings.CommonStrings
+import io.element.android.libraries.voiceplayer.api.VoiceMessagePlaylistRegistry
 import io.element.android.services.analytics.api.AnalyticsService
 import io.element.android.services.analyticsproviders.api.trackers.captureInteraction
 import kotlinx.collections.immutable.ImmutableList
@@ -81,6 +86,8 @@ class PinnedMessagesListPresenter(
     private val featureFlagService: FeatureFlagService,
     private val appPreferencesStore: AppPreferencesStore,
     private val htmlConverterProvider: HtmlConverterProvider,
+    private val voiceMessagePlaylistRegistry: VoiceMessagePlaylistRegistry,
+    voiceMessagePlaylistFactory: TimelineVoiceMessagePlaylist.Factory,
 ) : Presenter<PinnedMessagesListState> {
     @AssistedFactory
     interface Factory {
@@ -95,6 +102,11 @@ class PinnedMessagesListPresenter(
             computeReadReceipts = false,
             computeReactions = true,
         )
+    )
+
+    private val autoPlayedEventId: MutableState<EventId?> = mutableStateOf(null)
+    private val voiceMessagePlaylist = voiceMessagePlaylistFactory.create(
+        onAutoPlayed = { autoPlayedEventId.value = it },
     )
 
     @Composable
@@ -145,14 +157,20 @@ class PinnedMessagesListPresenter(
         PinnedMessagesListEffect(
             onItemsChange = { newItems ->
                 pinnedMessageItems = newItems
+                voiceMessagePlaylist.onTimelineItems(newItems.dataOrNull().orEmpty())
             }
         )
+        DisposableEffect(Unit) {
+            voiceMessagePlaylistRegistry.register(voiceMessagePlaylist)
+            onDispose { voiceMessagePlaylistRegistry.unregister(voiceMessagePlaylist) }
+        }
 
         fun handleEvent(event: PinnedMessagesListEvent) {
             when (event) {
                 is PinnedMessagesListEvent.HandleAction -> sessionCoroutineScope.handleTimelineAction(event.action, event.event)
                 is PinnedMessagesListEvent.OpenThread -> navigator.navigateToThread(event.threadRootId)
                 is PinnedMessagesListEvent.ToggleReaction -> sessionCoroutineScope.toggleReaction(event.emoji, event.eventOrTransactionId)
+                PinnedMessagesListEvent.OnAutoPlayedEventRender -> autoPlayedEventId.value = null
             }
         }
 
@@ -286,6 +304,7 @@ class PinnedMessagesListPresenter(
                         linkState = linkState,
                         userEventPermissions = userEventPermissions,
                         timelineItems = timelineItems.data,
+                        autoPlayedEventId = autoPlayedEventId.value,
                         actionListState = actionListState,
                         customReactionState = customReactionState,
                         reactionSummaryState = reactionSummaryState,

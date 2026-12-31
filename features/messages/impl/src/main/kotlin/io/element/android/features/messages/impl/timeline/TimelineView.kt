@@ -330,6 +330,13 @@ fun TimelineView(
                 onPaginate = { direction -> state.eventSink(TimelineEvent.LoadMore(direction)) },
             )
 
+            ScrollToAutoPlayedEventEffect(
+                eventId = state.autoPlayedEventId,
+                timelineItems = state.timelineItems,
+                lazyListState = lazyListState,
+                onEventRender = { state.eventSink(TimelineEvent.OnAutoPlayedEventRender) },
+            )
+
             TimelineScrollHelper(
                 hasAnyEvent = state.hasAnyEvent,
                 lazyListState = lazyListState,
