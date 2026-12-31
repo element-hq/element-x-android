@@ -17,16 +17,11 @@ import kotlinx.coroutines.flow.update
 import kotlin.time.Duration
 
 class FakeActiveLiveLocationShareManager(
-    val setupLambda: () -> Unit = { lambdaError() },
     val startShareLambda: (roomId: RoomId, duration: Duration) -> Result<Unit> = { _, _ -> lambdaError() },
     val stopShareLambda: (roomId: RoomId) -> Result<Unit> = { _ -> lambdaError() },
 ) : ActiveLiveLocationShareManager {
     private val _sharingRoomIds = MutableStateFlow(emptySet<RoomId>())
     override val sharingRoomIds: StateFlow<Set<RoomId>> = _sharingRoomIds
-
-    override suspend fun setup() {
-        setupLambda()
-    }
 
     override suspend fun startShare(roomId: RoomId, duration: Duration): Result<Unit> = simulateLongTask {
         startShareLambda(roomId, duration).onSuccess {

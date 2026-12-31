@@ -13,18 +13,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Duration
 
 /**
- * Owns the live location shares running on this device, across every room, and the foreground service that feeds them GPS updates.
+ * Gives access to the live location shares running on this device for the current session, across every room.
+ * The shares outlive the session UI: switching account does not stop them.
  */
 interface ActiveLiveLocationShareManager {
     /** All rooms currently sharing live location on this device. */
     val sharingRoomIds: StateFlow<Set<RoomId>>
-
-    /**
-     * Initializes the manager.
-     * This will restart or stop current location sharing and set the listener on the SDK
-     * and the session manager.
-     */
-    suspend fun setup()
 
     /**
      * Starts live location sharing in the given room.

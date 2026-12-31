@@ -123,6 +123,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -257,6 +258,8 @@ class RustMatrixClient(
         analyticsService = analyticsService,
     )
 
+    // Subscribe once, when the client is created: a collector receives the updates as soon as it has started to collect,
+    // without waiting for a new subscription to be registered, which could miss the echo of a beacon started right after.
     override val ownBeaconInfoUpdates = mxCallbackFlow {
         val listener = object : BeaconInfoListener {
             override fun onUpdate(update: BeaconInfoUpdate) {
@@ -264,7 +267,7 @@ class RustMatrixClient(
             }
         }
         innerClient.subscribeToOwnBeaconInfoUpdates(listener)
-    }
+    }.shareIn(sessionCoroutineScope, SharingStarted.Eagerly)
 
     override val sessionVerificationService = RustSessionVerificationService(
         client = innerClient,
