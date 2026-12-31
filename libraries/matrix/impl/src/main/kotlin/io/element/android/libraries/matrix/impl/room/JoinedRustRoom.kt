@@ -12,6 +12,7 @@ import io.element.android.appconfig.TimelineConfig
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.core.coroutine.childScope
 import io.element.android.libraries.core.extensions.mapFailure
+import io.element.android.libraries.core.extensions.rethrowCancellation
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.featureflag.api.FeatureFlagService
 import io.element.android.libraries.featureflag.api.FeatureFlags
@@ -91,7 +92,6 @@ import timber.log.Timber
 import uniffi.matrix_sdk.RoomPowerLevelChanges
 import uniffi.matrix_sdk_ui.TimelineEventFocusThreadMode
 import uniffi.matrix_sdk_ui.TimelineReadReceiptTracking
-import kotlin.coroutines.cancellation.CancellationException
 import org.matrix.rustcomponents.sdk.IdentityStatusChange as RustIdentityStateChange
 import org.matrix.rustcomponents.sdk.KnockRequest as InnerKnockRequest
 import org.matrix.rustcomponents.sdk.Timeline as InnerTimeline
@@ -286,11 +286,7 @@ class JoinedRustRoom(
                 CreateTimelineParams.MediaOnly,
                 CreateTimelineParams.PinnedOnly -> it
             }
-        }.onFailure {
-            if (it is CancellationException) {
-                throw it
-            }
-        }
+        }.rethrowCancellation()
     }
 
     override suspend fun editMessage(

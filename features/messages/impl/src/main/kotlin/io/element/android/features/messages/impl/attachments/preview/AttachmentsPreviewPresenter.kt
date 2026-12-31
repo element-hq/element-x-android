@@ -39,6 +39,7 @@ import io.element.android.libraries.androidutils.hash.hash
 import io.element.android.libraries.architecture.Presenter
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.core.coroutine.firstInstanceOf
+import io.element.android.libraries.core.extensions.rethrowCancellation
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.core.mimetype.MimeTypes.isMimeTypeVideo
 import io.element.android.libraries.di.annotations.SessionCoroutineScope
@@ -490,19 +491,15 @@ class AttachmentsPreviewPresenter(
                         into = into.newChild(),
                         mimeType = attachment.localMedia.info.mimeType,
                         mediaOptimizationConfig = mediaOptimizationConfigs[index],
-                    ).fold(
+                    ).rethrowCancellation().fold(
                         onSuccess = { mediaUploadInfo ->
                             Timber.d("Media ${mediaUploadInfo.file.path.orEmpty().hash()} finished processing")
                             mediaUploadInfos.add(mediaUploadInfo)
                         },
                         onFailure = {
                             Timber.e(it, "Failed to pre-process media")
-                            if (it is CancellationException) {
-                                throw it
-                            } else {
-                                sendActionState.value = SendActionState.Failure(it, emptyList())
-                                return
-                            }
+                            sendActionState.value = SendActionState.Failure(it, emptyList())
+                            return
                         }
                     )
                 }

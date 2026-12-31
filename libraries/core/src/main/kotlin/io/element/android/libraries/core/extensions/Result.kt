@@ -96,6 +96,14 @@ inline fun <R, T> Result<T>.flatMapCatching(transform: (T) -> Result<R>): Result
 }
 
 /**
+ * Throws the exception if this [Result] is a failure caused by a [CancellationException], else returns this [Result].
+ *
+ * To be used on a [Result] which can wrap a [CancellationException], so that the cancellation is not handled as an error.
+ * There is no need for it on the [Result] of [runCatchingExceptions], which already rethrows this exception.
+ */
+fun <T> Result<T>.rethrowCancellation(): Result<T> = onFailure { if (it is CancellationException) throw it }
+
+/**
  * Can be used to execute a block of code after the [Result] has been processed, regardless of whether it was successful or not.
  * The block receives the exception if there was one, or `null` if the result was successful.
  */
