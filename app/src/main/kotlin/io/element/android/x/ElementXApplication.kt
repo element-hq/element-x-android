@@ -27,6 +27,7 @@ import io.element.android.x.di.ApplicationBindings
 import io.element.android.x.initializer.CacheCleanerInitializer
 import io.element.android.x.initializer.CrashInitializer
 import io.element.android.x.initializer.PlatformInitializer
+import kotlinx.coroutines.asExecutor
 
 // The private constructor is there so the native call screen's host can be a delegate: Android instantiates
 // the Application through the public no-arg one.
@@ -42,6 +43,10 @@ class ElementXApplication private constructor(
 
     override val workManagerConfiguration: Configuration = Configuration.Builder()
         .setWorkerFactory(MetroWorkerFactory(graph.workerProviders))
+        // Keep WorkManager's internal database queries off Dispatchers.Default so they cannot
+        // starve or deadlock with CPU-bound coroutines and Compose work (WorkManager 2.12+ defaults
+        // its task executor to Dispatchers.Default).
+        .setTaskExecutor(graph.coroutineDispatchers.io.asExecutor())
         .build()
 
     @Inject lateinit var applicationInfoLogger: ApplicationInfoLogger

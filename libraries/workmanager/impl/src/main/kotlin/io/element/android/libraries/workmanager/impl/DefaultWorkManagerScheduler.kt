@@ -22,6 +22,7 @@ import io.element.android.libraries.workmanager.api.WorkManagerRequestType
 import io.element.android.libraries.workmanager.api.WorkManagerScheduler
 import io.element.android.libraries.workmanager.api.WorkManagerWorkerType
 import io.element.android.libraries.workmanager.api.workManagerTag
+import kotlinx.coroutines.guava.await
 import timber.log.Timber
 
 @ContributesBinding(AppScope::class)
@@ -63,8 +64,8 @@ class DefaultWorkManagerScheduler(
         )
     }
 
-    override fun hasPendingWork(sessionId: SessionId, requestType: WorkManagerRequestType): Boolean {
-        val workInfos = workManager.getWorkInfosByTag(workManagerTag(sessionId, requestType)).get().orEmpty()
+    override suspend fun hasPendingWork(sessionId: SessionId, requestType: WorkManagerRequestType): Boolean {
+        val workInfos = workManager.getWorkInfosByTag(workManagerTag(sessionId, requestType)).await()
         return workInfos.any { info ->
             val isPeriodic = info.periodicityInfo != null
             val isCancelled = info.state == WorkInfo.State.CANCELLED

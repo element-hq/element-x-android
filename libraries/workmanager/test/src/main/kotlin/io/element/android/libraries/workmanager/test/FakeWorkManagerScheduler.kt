@@ -23,7 +23,7 @@ class FakeWorkManagerScheduler(
         submitLambda(workManagerRequestBuilder)
     }
 
-    override fun hasPendingWork(sessionId: SessionId, requestType: WorkManagerRequestType): Boolean {
+    override suspend fun hasPendingWork(sessionId: SessionId, requestType: WorkManagerRequestType): Boolean {
         return hasPendingWorkLambda(sessionId, requestType)
     }
 

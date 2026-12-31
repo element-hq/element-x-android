@@ -62,7 +62,7 @@ class DefaultSyncPendingNotificationsRequestBuilder(
     override suspend fun build(): Result<List<WorkManagerRequestWrapper>> {
         val type = WorkManagerWorkerType.Unique(
             name = workManagerTag(sessionId = sessionId, requestType = WorkManagerRequestType.NOTIFICATION_SYNC),
-            policy = ExistingWorkPolicy.APPEND_OR_REPLACE,
+            policy = ExistingWorkPolicy.KEEP,
         )
 
         val networkRequestBuilder = NetworkRequest.Builder()
