@@ -31,11 +31,15 @@ import io.element.android.appnav.session.MatrixSessionCache
 import io.element.android.appnav.verification.IncomingVerificationRequestObserver
 import io.element.android.features.announcement.test.FakeAnnouncementService
 import io.element.android.features.login.api.LoginEntryPoint
+import io.element.android.features.login.api.LoginLinkAction
+import io.element.android.features.login.api.LoginLinkActionResolver
+import io.element.android.features.login.api.LoginLinkError
+import io.element.android.features.login.api.LoginLinkErrorEntryPoint
 import io.element.android.features.login.api.LoginParams
-import io.element.android.features.login.api.accesscontrol.AccountProviderAccessControl
 import io.element.android.features.login.test.FakeLoginEntryPoint
 import io.element.android.features.login.test.FakeLoginIntentResolver
-import io.element.android.features.login.test.accesscontrol.FakeAccountProviderAccessControl
+import io.element.android.features.login.test.FakeLoginLinkActionResolver
+import io.element.android.features.login.test.FakeLoginLinkErrorEntryPoint
 import io.element.android.features.migration.test.FakeAppMigrationRunner
 import io.element.android.features.preferences.test.FakeCacheService
 import io.element.android.features.rageshake.test.FakeBugReportEntryPoint
@@ -45,8 +49,6 @@ import io.element.android.features.signedout.api.SignedOutEntryPoint
 import io.element.android.features.signedout.test.FakeSignedOutEntryPoint
 import io.element.android.libraries.accountselect.test.FakeAccountSelectEntryPoint
 import io.element.android.libraries.architecture.AssistedNodeFactory
-import io.element.android.libraries.featureflag.api.FeatureFlagService
-import io.element.android.libraries.featureflag.api.FeatureFlags
 import io.element.android.libraries.featureflag.test.FakeFeatureFlagService
 import io.element.android.libraries.matrix.api.core.RoomIdOrAlias
 import io.element.android.libraries.matrix.api.core.SessionId
@@ -146,49 +148,40 @@ class RootFlowNodeTest : RobolectricTest() {
     }
 
     @Test
-    fun `given a session matching the login hint and multi account enabled, when a login link is handled, then the session becomes the latest one`() = runTest {
+    fun `when a login link resolves to switching session, then the session becomes the latest one`() = runTest {
         val setLatestSessionResult = lambdaRecorder<String, Unit> { }
-        val rootFlowNode = createRootFlowNode(
-            loginEntryPoint = FakeLoginEntryPoint(),
-            sessionStore = InMemorySessionStore(
-                initialList = listOf(
-                    aSessionData(sessionId = "@bob:example.com"),
-                    aSessionData(sessionId = "@alice:example.com"),
-                ),
-                setLatestSessionResult = setLatestSessionResult,
-            ),
-            featureFlagService = FakeFeatureFlagService(mapOf(FeatureFlags.MultiAccount.key to true)),
-        )
-        rootFlowNode.parentNodeTestHelper()
-        rootFlowNode.handleIntent(aLoginIntent())
-        setLatestSessionResult.assertions().isCalledOnce().with(value("@alice:example.com"))
-        assertThat(rootFlowNode.backstack.activeElement).isNotEqualTo(RootFlowNode.NavTarget.NotLoggedInFlow(A_LOGIN_PARAMS))
-    }
-
-    @Test
-    fun `given a session and multi account disabled, when a login link is handled, then the login link is ignored`() = runTest {
+        val resolveResult = lambdaRecorder<LoginParams, LoginLinkAction> { LoginLinkAction.SwitchToSession(SessionId("@alice:example.com")) }
         val rootFlowNode = createRootFlowNode(
             loginEntryPoint = FakeLoginEntryPoint(),
             sessionStore = InMemorySessionStore(
                 initialList = listOf(aSessionData(sessionId = "@alice:example.com")),
+                setLatestSessionResult = setLatestSessionResult,
             ),
-            featureFlagService = FakeFeatureFlagService(mapOf(FeatureFlags.MultiAccount.key to false)),
+            loginLinkActionResolver = FakeLoginLinkActionResolver(resolveResult),
         )
         rootFlowNode.parentNodeTestHelper()
         rootFlowNode.handleIntent(aLoginIntent())
+        resolveResult.assertions().isCalledOnce().with(value(A_LOGIN_PARAMS))
+        setLatestSessionResult.assertions().isCalledOnce().with(value("@alice:example.com"))
         assertThat(rootFlowNode.backstack.activeElement).isNotEqualTo(RootFlowNode.NavTarget.NotLoggedInFlow(A_LOGIN_PARAMS))
+        assertThat(rootFlowNode.backstack.activeElement).isNotInstanceOf(RootFlowNode.NavTarget.LoginLinkErrorScreen::class.java)
     }
 
     @Test
-    fun `given no session, when a login link to a not allowed account provider is handled, then the login link is ignored`() = runTest {
+    fun `given no session, when a login link resolves to an error, then the error is shown`() = runTest {
+        val error = LoginLinkError.UnauthorizedAccountProvider(
+            accountProviderTitle = "example.org",
+            allowedAccountProviderTitles = listOf("element.io"),
+        )
         val rootFlowNode = createRootFlowNode(
             loginEntryPoint = FakeLoginEntryPoint { buildContext, _ -> node(buildContext) {} },
-            accountProviderAccessControl = FakeAccountProviderAccessControl { false },
+            loginLinkActionResolver = FakeLoginLinkActionResolver { LoginLinkAction.ShowError(error = error, latestSessionId = null) },
+            loginLinkErrorEntryPoint = FakeLoginLinkErrorEntryPoint { buildContext, _ -> node(buildContext) {} },
         )
         rootFlowNode.parentNodeTestHelper()
         rootFlowNode.handleIntent(aLoginIntent())
         runCurrent()
-        assertThat(rootFlowNode.backstack.activeElement).isEqualTo(RootFlowNode.NavTarget.NotLoggedInFlow(null))
+        assertThat(rootFlowNode.backstack.activeElement).isEqualTo(RootFlowNode.NavTarget.LoginLinkErrorScreen(error))
     }
 
     @Test
@@ -342,8 +335,8 @@ class RootFlowNodeTest : RobolectricTest() {
     private fun TestScope.createRootFlowNode(
         loginEntryPoint: LoginEntryPoint,
         sessionStore: SessionStore = InMemorySessionStore(),
-        featureFlagService: FeatureFlagService = FakeFeatureFlagService(),
-        accountProviderAccessControl: AccountProviderAccessControl = FakeAccountProviderAccessControl { true },
+        loginLinkActionResolver: LoginLinkActionResolver = FakeLoginLinkActionResolver { LoginLinkAction.Login },
+        loginLinkErrorEntryPoint: LoginLinkErrorEntryPoint = FakeLoginLinkErrorEntryPoint(),
         loginIntentResolverResult: (String) -> LoginParams? = { A_LOGIN_PARAMS },
         permalinkParser: PermalinkParser = FakePermalinkParser(),
         permalinkSessionResolver: PermalinkSessionResolver = FakePermalinkSessionResolver(),
@@ -380,7 +373,6 @@ class RootFlowNodeTest : RobolectricTest() {
             ),
             plugins = emptyList(),
             sessionStore = sessionStore,
-            accountProviderAccessControl = accountProviderAccessControl,
             navStateFlowFactory = RootNavStateFlowFactory(
                 sessionStore = sessionStore,
                 cacheService = FakeCacheService(),
@@ -399,6 +391,8 @@ class RootFlowNodeTest : RobolectricTest() {
             bugReportEntryPoint = FakeBugReportEntryPoint(),
             signedOutEntryPoint = signedOutEntryPoint,
             accountSelectEntryPoint = FakeAccountSelectEntryPoint(),
+            loginLinkErrorEntryPoint = loginLinkErrorEntryPoint,
+            loginLinkActionResolver = loginLinkActionResolver,
             intentResolver = IntentResolver(
                 deeplinkParser = { null },
                 loginIntentResolver = FakeLoginIntentResolver(loginIntentResolverResult),
@@ -408,7 +402,6 @@ class RootFlowNodeTest : RobolectricTest() {
             ),
             permalinkSessionResolver = permalinkSessionResolver,
             oAuthActionFlow = FakeOAuthActionFlow(),
-            featureFlagService = featureFlagService,
             announcementService = FakeAnnouncementService(),
             analyticsService = FakeAnalyticsService(),
             analyticsColdStartWatcher = FakeAnalyticsColdStartWatcher(),

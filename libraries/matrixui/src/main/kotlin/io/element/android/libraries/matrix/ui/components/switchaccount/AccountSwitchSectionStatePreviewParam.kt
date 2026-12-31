@@ -19,6 +19,7 @@ internal data class AccountSwitchSectionState(
     val otherAccounts: ImmutableList<OtherAccount>,
     val isExpanded: Boolean,
     val canAddAccount: Boolean,
+    val addAccountSupportingText: String?,
 )
 
 internal class AccountSwitchSectionStatePreviewParam : PreviewParameterProvider<AccountSwitchSectionState> {
@@ -30,21 +31,25 @@ internal class AccountSwitchSectionStatePreviewParam : PreviewParameterProvider<
                     otherAccounts = otherAccounts,
                     isExpanded = false,
                     canAddAccount = true,
+                    addAccountSupportingText = null,
                 ),
                 AccountSwitchSectionState(
                     otherAccounts = otherAccounts,
                     isExpanded = true,
                     canAddAccount = true,
+                    addAccountSupportingText = null,
                 ),
                 AccountSwitchSectionState(
                     otherAccounts = otherAccounts,
                     isExpanded = true,
                     canAddAccount = false,
+                    addAccountSupportingText = null,
                 ),
                 AccountSwitchSectionState(
                     otherAccounts = persistentListOf(),
                     isExpanded = false,
                     canAddAccount = true,
+                    addAccountSupportingText = null,
                 ),
                 AccountSwitchSectionState(
                     otherAccounts = aMatrixUserList().drop(1).take(3).zip(listOf(3, 0, 120)) { user, unreadCount ->
@@ -52,6 +57,13 @@ internal class AccountSwitchSectionStatePreviewParam : PreviewParameterProvider<
                     }.toImmutableList(),
                     isExpanded = true,
                     canAddAccount = true,
+                    addAccountSupportingText = null,
+                ),
+                AccountSwitchSectionState(
+                    otherAccounts = otherAccounts,
+                    isExpanded = true,
+                    canAddAccount = true,
+                    addAccountSupportingText = "Maximum 5 accounts",
                 ),
             )
         }
