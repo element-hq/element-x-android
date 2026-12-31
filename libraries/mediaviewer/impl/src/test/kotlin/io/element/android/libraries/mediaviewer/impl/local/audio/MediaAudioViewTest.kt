@@ -10,19 +10,25 @@
 package io.element.android.libraries.mediaviewer.impl.local.audio
 
 import android.net.Uri
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import com.bumble.appyx.core.node.LocalNodeTargetVisibility
+import com.google.common.truth.Truth.assertThat
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.libraries.designsystem.components.media.WaveFormSamples
 import io.element.android.libraries.mediaviewer.api.MediaInfo
 import io.element.android.libraries.mediaviewer.api.anAudioMediaInfo
+import io.element.android.libraries.mediaviewer.impl.local.player.ExoPlayerForPreview
 import io.element.android.libraries.mediaviewer.impl.local.rememberLocalMediaViewState
 import io.element.android.libraries.mediaviewer.test.viewer.aLocalMedia
 import io.element.android.tests.testutils.robolectric.RobolectricTest
@@ -70,6 +76,36 @@ class MediaAudioViewTest : RobolectricTest() {
         )
         waitForIdle()
     }
+
+    @Test
+    fun `the screen is kept on only while the audio is playing`() = runAndroidComposeUiTest {
+        val exoPlayer = FakeExoPlayer()
+        lateinit var view: View
+        setSafeContent {
+            view = LocalView.current
+            CompositionLocalProvider(
+                LocalInspectionMode provides true,
+                LocalNodeTargetVisibility provides true,
+            ) {
+                ElementTheme {
+                    ExoPlayerMediaAudioView(
+                        isDisplayed = true,
+                        localMediaViewState = rememberLocalMediaViewState(),
+                        bottomPaddingInPixels = 0,
+                        exoPlayer = exoPlayer,
+                        localMedia = null,
+                        info = anAudioMediaInfo(),
+                        audioFocus = null,
+                    )
+                }
+            }
+        }
+        runOnIdle { assertThat(view.keepScreenOn).isFalse() }
+        runOnUiThread { exoPlayer.simulateIsPlayingChanged(true) }
+        runOnIdle { assertThat(view.keepScreenOn).isTrue() }
+        runOnUiThread { exoPlayer.simulateIsPlayingChanged(false) }
+        runOnIdle { assertThat(view.keepScreenOn).isFalse() }
+    }
 }
 
 private fun AndroidComposeUiTest<ComponentActivity>.setMediaAudioView(
@@ -94,5 +130,33 @@ private fun AndroidComposeUiTest<ComponentActivity>.setMediaAudioView(
                 )
             }
         }
+    }
+}
+
+/**
+ * [ExoPlayer] whose playing state is controlled by the test, with all other behavior delegated to [ExoPlayerForPreview].
+ */
+private class FakeExoPlayer(
+    private val delegate: ExoPlayer = ExoPlayerForPreview(),
+) : ExoPlayer by delegate {
+    private val listeners = mutableListOf<Player.Listener>()
+    private var isPlaying = false
+
+    override fun addListener(listener: Player.Listener) {
+        listeners.add(listener)
+    }
+
+    override fun removeListener(listener: Player.Listener) {
+        listeners.remove(listener)
+    }
+
+    override fun isPlaying() = isPlaying
+
+    // Kotlin's 'by' delegation does not propagate default methods defined on Java interfaces.
+    override fun getAudioSessionId() = delegate.audioSessionId
+
+    fun simulateIsPlayingChanged(isPlaying: Boolean) {
+        this.isPlaying = isPlaying
+        listeners.forEach { it.onIsPlayingChanged(isPlaying) }
     }
 }

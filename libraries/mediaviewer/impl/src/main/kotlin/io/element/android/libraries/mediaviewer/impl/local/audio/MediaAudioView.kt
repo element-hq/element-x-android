@@ -12,6 +12,7 @@ import android.annotation.SuppressLint
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +64,7 @@ import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.text.toDp
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.Text
+import io.element.android.libraries.designsystem.utils.KeepScreenOn
 import io.element.android.libraries.designsystem.utils.OnLifecycleEvent
 import io.element.android.libraries.mediaviewer.api.MediaInfo
 import io.element.android.libraries.mediaviewer.api.helper.formatFileExtensionAndSize
@@ -103,8 +105,9 @@ fun MediaAudioView(
 }
 
 @SuppressLint("UnsafeOptInUsageError")
+@VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
 @Composable
-private fun ExoPlayerMediaAudioView(
+internal fun ExoPlayerMediaAudioView(
     isDisplayed: Boolean,
     localMediaViewState: LocalMediaViewState,
     bottomPaddingInPixels: Int,
@@ -224,6 +227,7 @@ private fun ExoPlayerMediaAudioView(
             exoPlayer.setMediaItems(emptyList())
         }
     }
+    KeepScreenOn(mediaPlayerControllerState.isPlaying)
     val context = LocalContext.current
     val waveform = info?.waveform
     Box(
