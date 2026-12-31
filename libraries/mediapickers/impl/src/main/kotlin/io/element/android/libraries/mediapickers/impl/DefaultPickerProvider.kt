@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.core.content.FileProvider
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
+import io.element.android.libraries.androidutils.file.FallbackFileNames
 import io.element.android.libraries.di.annotations.ApplicationContext
 import io.element.android.libraries.mediapickers.api.ComposePickerLauncher
 import io.element.android.libraries.mediapickers.api.NoOpPickerLauncher
@@ -145,7 +146,7 @@ class DefaultPickerProvider(
         return if (LocalInspectionMode.current) {
             NoOpPickerLauncher { onResult(null) }
         } else {
-            val tmpFile = remember { getTemporaryFile("photo.jpg") }
+            val tmpFile = remember { getTemporaryFile("${FallbackFileNames.PHOTO}.jpg") }
             val tmpFileUri = remember(tmpFile) { getTemporaryUri(tmpFile) }
             rememberPickerLauncher(type = PickerType.Camera.Photo(tmpFileUri)) { success ->
                 onResult(if (success) tmpFileUri else null)
@@ -162,7 +163,7 @@ class DefaultPickerProvider(
         return if (LocalInspectionMode.current) {
             NoOpPickerLauncher { onResult(null) }
         } else {
-            val tmpFile = remember { getTemporaryFile("video.mp4") }
+            val tmpFile = remember { getTemporaryFile("${FallbackFileNames.VIDEO}.mp4") }
             val tmpFileUri = remember(tmpFile) { getTemporaryUri(tmpFile) }
             rememberPickerLauncher(type = PickerType.Camera.Video(tmpFileUri)) { success ->
                 // Execute callback

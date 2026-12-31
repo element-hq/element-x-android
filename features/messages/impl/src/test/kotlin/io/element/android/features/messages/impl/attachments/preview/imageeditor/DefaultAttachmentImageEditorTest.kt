@@ -21,4 +21,21 @@ class DefaultAttachmentImageEditorTest {
     fun `exported mime type normalizes non-png images to jpeg`() {
         assertThat(exportedMimeTypeFor("image/heic")).isEqualTo(MimeTypes.Jpeg)
     }
+
+    @Test
+    fun `edited file name keeps the base name and uses the exported extension`() {
+        assertThat(editedFileName("photo.jpg", "jpeg")).isEqualTo("photo.jpeg")
+        assertThat(editedFileName("IMG_1234.heic", "jpeg")).isEqualTo("IMG_1234.jpeg")
+        assertThat(editedFileName("a.b.png", "png")).isEqualTo("a.b.png")
+        assertThat(editedFileName("noext", "png")).isEqualTo("noext.png")
+        assertThat(editedFileName("foo.v2/photo", "jpeg")).isEqualTo("photo.jpeg")
+        assertThat(editedFileName("foo.v2/photo.heic", "jpeg")).isEqualTo("photo.jpeg")
+    }
+
+    @Test
+    fun `edited file name falls back to image when there is no usable base name`() {
+        assertThat(editedFileName("", "jpeg")).isEqualTo("image.jpeg")
+        assertThat(editedFileName(".jpg", "jpeg")).isEqualTo("image.jpeg")
+        assertThat(editedFileName("  ", "png")).isEqualTo("image.png")
+    }
 }
