@@ -16,6 +16,7 @@ import io.element.android.features.enterprise.api.EnterpriseService
 import io.element.android.libraries.androidutils.crypto.ClientSecret
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.core.extensions.mapFailure
+import io.element.android.libraries.core.extensions.rethrowCancellation
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.featureflag.api.FeatureFlagService
 import io.element.android.libraries.featureflag.api.FeatureFlags
@@ -166,12 +167,9 @@ class RustMatrixAuthenticationService(
                 currentClient = client
 
                 client.homeserverLoginDetails().map()
-            }.onFailure { throwable ->
+            }.onFailure {
                 discardPendingSession()
-                if (throwable is CancellationException) {
-                    throw throwable
-                }
-            }.mapFailure { failure ->
+            }.rethrowCancellation().mapFailure { failure ->
                 Timber.e(failure, "Failed to set homeserver to $homeserver")
                 failure.mapAuthenticationException()
             }
@@ -399,12 +397,10 @@ class RustMatrixAuthenticationService(
                     is HumanQrLoginException -> QrErrorMapper.map(it)
                     else -> it
                 }
-            }.onFailure { throwable ->
+            }.onFailure {
                 // A QR code login always builds its own client, so it can be disposed of on failure, with its data.
                 discardPendingSession()
-                if (throwable is CancellationException) {
-                    throw throwable
-                }
+            }.rethrowCancellation().onFailure { throwable ->
                 Timber.e(throwable, "Failed to login with QR code")
             }
         }

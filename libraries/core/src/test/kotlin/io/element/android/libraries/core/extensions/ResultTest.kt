@@ -9,7 +9,9 @@
 package io.element.android.libraries.core.extensions
 
 import com.google.common.truth.Truth.assertThat
+import org.junit.Assert.assertThrows
 import org.junit.Test
+import kotlin.coroutines.cancellation.CancellationException
 
 class ResultTest {
     @Test
@@ -55,5 +57,20 @@ class ResultTest {
         assertThat(mapErrorToSuccess.exceptionOrNull()?.message).isEqualTo("initial error")
         assertThat(mapErrorToError.exceptionOrNull()?.message).isEqualTo("initial error")
         assertThat(mapErrorAndCatch.exceptionOrNull()?.message).isEqualTo("initial error")
+    }
+
+    @Test
+    fun `rethrowCancellation - throws the CancellationException`() {
+        assertThrows(CancellationException::class.java) {
+            Result.failure<Unit>(CancellationException()).rethrowCancellation()
+        }
+    }
+
+    @Test
+    fun `rethrowCancellation - keeps other results unchanged`() {
+        val success = Result.success(1)
+        assertThat(success.rethrowCancellation()).isEqualTo(success)
+        val failure = Result.failure<Int>(IllegalStateException())
+        assertThat(failure.rethrowCancellation()).isEqualTo(failure)
     }
 }

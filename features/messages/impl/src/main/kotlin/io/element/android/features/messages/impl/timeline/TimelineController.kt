@@ -11,6 +11,7 @@ package io.element.android.features.messages.impl.timeline
 import io.element.android.features.messages.impl.timeline.di.LiveTimeline
 import io.element.android.libraries.core.coroutine.CoroutineDispatchers
 import io.element.android.libraries.core.coroutine.childScope
+import io.element.android.libraries.core.extensions.rethrowCancellation
 import io.element.android.libraries.di.annotations.RoomCoroutineScope
 import io.element.android.libraries.matrix.api.core.EventId
 import io.element.android.libraries.matrix.api.core.ThreadId
@@ -20,7 +21,6 @@ import io.element.android.libraries.matrix.api.timeline.MatrixTimelineItem
 import io.element.android.libraries.matrix.api.timeline.Timeline
 import io.element.android.libraries.matrix.api.timeline.item.SendTarget
 import io.element.android.libraries.matrix.api.timeline.item.event.EventOrTransactionId
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -80,11 +80,7 @@ class TimelineController(
             Result.success(EventFocusResult.IsInThread(threadRootId))
         } else {
             room.createTimeline(CreateTimelineParams.Focused(eventId))
-                .onFailure {
-                    if (it is CancellationException) {
-                        throw it
-                    }
-                }
+                .rethrowCancellation()
                 .map { newDetachedTimeline ->
                     // If the coroutine scope is not active anymore, we don't want to keep the newly created detached timeline open.
                     if (!coroutineScope.isActive) {
