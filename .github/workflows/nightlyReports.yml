@@ -3,7 +3,7 @@ name: Nightly reports
 on:
   workflow_dispatch:
   schedule:
-    # Every nights at 5
+    # Every night at 5
     - cron: "0 5 * * *"
 
 permissions: {}

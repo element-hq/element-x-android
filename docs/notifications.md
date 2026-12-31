@@ -259,7 +259,7 @@ Also Google's recommended background processing method cannot be applied. This i
 
 Only solution left is to use `AlarmManager`, that offers new API to allow launching some process even if the App is in IDLE modes.
 
-Notice that these alarms, due to their potential impact on battery life, can still be restricted by the system. Documentation says that they will not be triggered more than every minutes under normal system operation, and when in low power mode about every 15 mn.
+Notice that these alarms, due to their potential impact on battery life, can still be restricted by the system. Documentation says that they will not be triggered more than every minute under normal system operation, and when in low power mode about every 15 mn.
 
 These restrictions can be relaxed by requiring the app to be white listed from battery optimization.
 
