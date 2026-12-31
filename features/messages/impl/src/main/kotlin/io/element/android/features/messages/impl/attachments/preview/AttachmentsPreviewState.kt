@@ -11,6 +11,7 @@ package io.element.android.features.messages.impl.attachments.preview
 import androidx.compose.runtime.Immutable
 import io.element.android.features.messages.impl.attachments.Attachment
 import io.element.android.features.messages.impl.attachments.preview.imageeditor.AttachmentImageEditorState
+import io.element.android.features.messages.impl.attachments.preview.markup.AttachmentMarkupState
 import io.element.android.features.messages.impl.attachments.video.MediaOptimizationSelectorState
 import io.element.android.libraries.mediaupload.api.MediaUploadInfo
 import io.element.android.libraries.textcomposer.model.TextEditorState
@@ -18,7 +19,7 @@ import kotlinx.collections.immutable.ImmutableList
 
 data class AttachmentsPreviewState(
     val attachments: ImmutableList<Attachment>,
-    val imageEditorState: AttachmentImageEditorState?,
+    val editorSession: EditorSession?,
     val canEditImage: Boolean,
     val isApplyingImageEdits: Boolean,
     val displayImageEditError: Boolean,
@@ -29,6 +30,9 @@ data class AttachmentsPreviewState(
     val currentIndex: Int,
     val eventSink: (AttachmentsPreviewEvent) -> Unit,
 ) {
+    val imageEditorState: AttachmentImageEditorState? get() = (editorSession as? EditorSession.Crop)?.state
+    val markupState: AttachmentMarkupState? get() = (editorSession as? EditorSession.Markup)?.state
+
     val isGallery: Boolean get() = attachments.size > 1
     val totalCount: Int get() = attachments.size
 }

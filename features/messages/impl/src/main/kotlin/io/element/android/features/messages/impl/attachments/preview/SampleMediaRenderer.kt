@@ -10,6 +10,9 @@ package io.element.android.features.messages.impl.attachments.preview
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import io.element.android.libraries.designsystem.utils.CommonDrawables
@@ -22,11 +25,13 @@ import io.element.android.libraries.mediaviewer.api.local.LocalMediaRenderer
  */
 internal class SampleMediaRenderer : LocalMediaRenderer {
     @Composable
-    override fun Render(localMedia: LocalMedia) {
+    override fun Render(localMedia: LocalMedia, onDisplay: (LocalMedia) -> Unit) {
+        val currentOnDisplay by rememberUpdatedState(onDisplay)
         Image(
             painter = painterResource(id = CommonDrawables.sample_background),
             modifier = Modifier.fillMaxSize(),
             contentDescription = null,
         )
+        LaunchedEffect(localMedia.uri) { currentOnDisplay(localMedia) }
     }
 }

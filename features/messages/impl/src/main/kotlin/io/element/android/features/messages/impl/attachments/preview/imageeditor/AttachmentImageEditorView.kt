@@ -7,6 +7,8 @@
 
 package io.element.android.features.messages.impl.attachments.preview.imageeditor
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -15,14 +17,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +35,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -49,8 +54,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -62,16 +65,19 @@ import coil3.compose.AsyncImagePainter
 import io.element.android.compound.theme.ElementTheme
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.messages.impl.R
-import io.element.android.libraries.designsystem.components.button.BackButton
+import io.element.android.features.messages.impl.attachments.preview.MediaEditorBottomBarHeight
+import io.element.android.features.messages.impl.attachments.preview.animateEditorChrome
+import io.element.android.features.messages.impl.attachments.preview.sharedEditorImage
 import io.element.android.libraries.designsystem.preview.ElementPreviewDark
 import io.element.android.libraries.designsystem.text.toPx
+import io.element.android.libraries.designsystem.theme.components.ButtonSize
 import io.element.android.libraries.designsystem.theme.components.Icon
 import io.element.android.libraries.designsystem.theme.components.IconButton
 import io.element.android.libraries.designsystem.theme.components.Scaffold
-import io.element.android.libraries.designsystem.theme.components.Text
 import io.element.android.libraries.designsystem.theme.components.TextButton
 import io.element.android.libraries.designsystem.theme.components.TopAppBar
 import io.element.android.libraries.designsystem.utils.CommonDrawables
+import io.element.android.libraries.markup.MarkupImage
 import io.element.android.libraries.ui.strings.CommonStrings
 import kotlin.math.min
 
@@ -92,6 +98,8 @@ fun AttachmentImageEditorView(
     onCancelClick: () -> Unit,
     onDoneClick: () -> Unit,
     modifier: Modifier = Modifier,
+    sharedTransitionScope: SharedTransitionScope? = null,
+    animatedVisibilityScope: AnimatedVisibilityScope? = null,
 ) {
     val rotateContentDescription = stringResource(R.string.screen_image_edition_a11y_rotate_to_the_left)
     val rotationStateDescription = pluralStringResource(
@@ -115,112 +123,106 @@ fun AttachmentImageEditorView(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
+                title = {},
                 navigationIcon = {
-                    BackButton(
-                        imageVector = CompoundIcons.Close(),
-                        onClick = onCancelClick,
-                    )
-                },
-                title = {
-                    Text(
-                        modifier = Modifier.semantics {
-                            heading()
-                        },
-                        text = stringResource(R.string.screen_image_edition_title),
+                    TextButton(
+                        text = stringResource(CommonStrings.action_reset),
+                        size = ButtonSize.Medium,
+                        enabled = state.edits.hasTransformChanges,
+                        destructive = state.edits.hasTransformChanges,
+                        onClick = onResetClick,
                     )
                 },
             )
-        }
-    ) { paddingValues ->
-        Column(
+        },
+        bottomBar = {
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .background(ElementTheme.colors.bgCanvasDefault)
-                .padding(paddingValues)
+                .animateEditorChrome(animatedVisibilityScope)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(all = 16.dp)
+                .height(MediaEditorBottomBarHeight),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
-                modifier = Modifier.weight(1f),
-                contentAlignment = Alignment.Center,
-            ) {
-                CropEditorCanvas(
-                    state = state,
-                    onCropRectChange = onCropRectChange,
+            IconButton(onClick = onCancelClick) {
+                Icon(
+                    imageVector = CompoundIcons.Close(),
+                    contentDescription = stringResource(CommonStrings.action_cancel),
                 )
             }
             Row(
                 modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .widthIn(max = 360.dp)
-                    .navigationBarsPadding()
-                    .padding(start = 20.dp, top = 18.dp, end = 20.dp, bottom = 18.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                    .clip(RoundedCornerShape(99.dp))
+                    .background(ElementTheme.colors.bgSubtlePrimary)
+                    .padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterStart,
+                IconButton(
+                    onClick = onFlipHorizontallyClick,
+                    modifier = Modifier
+                        .clearAndSetSemantics {
+                            contentDescription = flipHorizontalLabel
+                            stateDescription = flipHorizontalState
+                        }
                 ) {
-                    TextButton(
-                        text = stringResource(CommonStrings.action_reset),
-                        destructive = true,
-                        onClick = onResetClick,
+                    Icon(
+                        imageVector = CompoundIcons.FlipHorizontal(),
+                        contentDescription = null,
                     )
                 }
-                Row(
-                    modifier = Modifier.weight(2f),
-                    // Center the content horizontally
-                    horizontalArrangement = Arrangement.Center,
+                IconButton(
+                    onClick = onRotateClick,
+                    modifier = Modifier
+                        .clearAndSetSemantics {
+                            contentDescription = rotateContentDescription
+                            stateDescription = rotationStateDescription
+                        }
                 ) {
-                    IconButton(
-                        onClick = onFlipHorizontallyClick,
-                        modifier = Modifier
-                            .clearAndSetSemantics {
-                                contentDescription = flipHorizontalLabel
-                                stateDescription = flipHorizontalState
-                            }
-                    ) {
-                        Icon(
-                            imageVector = CompoundIcons.FlipHorizontal(),
-                            contentDescription = null,
-                        )
-                    }
-                    IconButton(
-                        onClick = onRotateClick,
-                        modifier = Modifier
-                            .clearAndSetSemantics {
-                                contentDescription = rotateContentDescription
-                                stateDescription = rotationStateDescription
-                            }
-                    ) {
-                        Icon(
-                            imageVector = CompoundIcons.RotateLeft(),
-                            contentDescription = null,
-                        )
-                    }
-                    IconButton(
-                        onClick = onFlipVerticallyClick,
-                        modifier = Modifier
-                            .clearAndSetSemantics {
-                                contentDescription = flipVerticalLabel
-                                stateDescription = flipVerticalState
-                            }
-                    ) {
-                        Icon(
-                            imageVector = CompoundIcons.FlipVertical(),
-                            contentDescription = null,
-                        )
-                    }
+                    Icon(
+                        imageVector = CompoundIcons.RotateLeft(),
+                        contentDescription = null,
+                    )
                 }
-                Box(
-                    modifier = Modifier.weight(1f),
-                    contentAlignment = Alignment.CenterEnd,
+                IconButton(
+                    onClick = onFlipVerticallyClick,
+                    modifier = Modifier
+                        .clearAndSetSemantics {
+                            contentDescription = flipVerticalLabel
+                            stateDescription = flipVerticalState
+                        }
                 ) {
-                    TextButton(
-                        text = stringResource(CommonStrings.action_save),
-                        onClick = onDoneClick,
+                    Icon(
+                        imageVector = CompoundIcons.FlipVertical(),
+                        contentDescription = null,
                     )
                 }
             }
+            IconButton(onClick = onDoneClick) {
+                Icon(
+                    imageVector = CompoundIcons.Check(),
+                    contentDescription = stringResource(CommonStrings.action_done),
+                )
+            }
+        }
+        },
+        // The bars apply their own insets; content must not add them a second time.
+        contentWindowInsets = WindowInsets(0),
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(ElementTheme.colors.bgCanvasDefault)
+                .padding(paddingValues)
+                .sharedEditorImage(sharedTransitionScope, animatedVisibilityScope),
+            contentAlignment = Alignment.Center,
+        ) {
+            CropEditorCanvas(
+                state = state,
+                onCropRectChange = onCropRectChange,
+            )
         }
     }
 }
@@ -230,7 +232,8 @@ private fun BoxScope.CropEditorCanvas(
     state: AttachmentImageEditorState,
     onCropRectChange: (NormalizedCropRect) -> Unit,
 ) {
-    var imageSize by remember(state.localMedia.uri) { mutableStateOf(IntSize.Zero) }
+    // Seeded from the state so the crop frame opens at the photo's shape, not a square.
+    var imageSize by remember(state.localMedia.uri) { mutableStateOf(state.imageSize ?: IntSize.Zero) }
     val rotationQuarterTurns = state.edits.normalizedRotationQuarterTurns
     val flipScaleX = if (state.edits.isFlippedHorizontally) -1f else 1f
     val flipScaleY = if (state.edits.isFlippedVertically) -1f else 1f
@@ -295,26 +298,38 @@ private fun BoxScope.CropEditorCanvas(
                     contentScale = ContentScale.Fit,
                 )
             } else {
-                AsyncImage(
-                    model = state.localMedia.uri,
-                    contentDescription = stringResource(CommonStrings.common_image),
-                    modifier = Modifier
-                        .requiredSize(imageLayoutWidthDp, imageLayoutHeightDp)
-                        .graphicsLayer {
-                            scaleX = flipScaleX
-                            scaleY = flipScaleY
-                        }
-                        .graphicsLayer { rotationZ = rotationQuarterTurns * 90f },
-                    contentScale = ContentScale.Fit,
-                    onState = { painterState ->
-                        if (painterState is AsyncImagePainter.State.Success) {
-                            imageSize = IntSize(
-                                width = painterState.result.image.width,
-                                height = painterState.result.image.height,
-                            )
-                        }
+                val imageModifier = Modifier
+                    .requiredSize(imageLayoutWidthDp, imageLayoutHeightDp)
+                    .graphicsLayer {
+                        scaleX = flipScaleX
+                        scaleY = flipScaleY
                     }
-                )
+                    .graphicsLayer { rotationZ = rotationQuarterTurns * 90f }
+                // Strokes live in the edits until export, so without this the crop preview shows an
+                // unmarked photo and you can crop a drawing away without seeing it.
+                if (state.image != null) {
+                    MarkupImage(
+                        image = state.image,
+                        strokes = state.edits.strokes,
+                        contentDescription = stringResource(CommonStrings.common_image),
+                        modifier = imageModifier,
+                    )
+                } else {
+                    AsyncImage(
+                        model = state.localMedia.uri,
+                        contentDescription = stringResource(CommonStrings.common_image),
+                        modifier = imageModifier,
+                        contentScale = ContentScale.Fit,
+                        onState = { painterState ->
+                            if (painterState is AsyncImagePainter.State.Success) {
+                                imageSize = IntSize(
+                                    width = painterState.result.image.width,
+                                    height = painterState.result.image.height,
+                                )
+                            }
+                        }
+                    )
+                }
             }
         }
         val minHandleTouchRadiusPx = minHandleTouchRadius.toPx()
