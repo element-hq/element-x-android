@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
@@ -98,6 +99,53 @@ class WaveformPlaybackViewTest : RobolectricTest() {
         )
         mainClock.advanceTimeBy(1_000L)
         // 1 second at 2x speed of a 10 second media is 0.2 of progress. Allow a few frames of error.
+        assertThat(smoothProgress.progress).isWithin(0.01f).of(0.4f)
+    }
+
+    @Test
+    fun `smooth progress waits for the player to advance when playback starts`() = runAndroidComposeUiTest {
+        val playbackProgress = mutableFloatStateOf(0f)
+        val smoothProgress = setSmoothPlaybackProgress(
+            playbackProgress = { playbackProgress.floatValue },
+            isPlaying = true,
+            isAudioStarted = false,
+            durationMs = 10_000L,
+        )
+        // The player is playing, but there is no audio output yet.
+        mainClock.advanceTimeBy(500L)
+        assertThat(smoothProgress.progress).isEqualTo(0f)
+        playbackProgress.floatValue = 0.001f
+        Snapshot.sendApplyNotifications()
+        mainClock.advanceTimeBy(1_000L)
+        assertThat(smoothProgress.progress).isWithin(0.01f).of(0.1f)
+    }
+
+    @Test
+    fun `smooth progress waits for the player to advance when playback resumes`() = runAndroidComposeUiTest {
+        mainClock.autoAdvance = false
+        val playbackProgress = mutableFloatStateOf(0.2f)
+        val isPlaying = mutableStateOf(true)
+        lateinit var smoothProgress: SmoothPlaybackProgressState
+        setSafeContent {
+            smoothProgress = rememberSmoothPlaybackProgressState(
+                playbackProgress = playbackProgress.floatValue,
+                isPlaying = isPlaying.value,
+                durationMs = 10_000L,
+                playbackSpeed = 1f,
+            )
+        }
+        mainClock.advanceTimeByFrame()
+        playbackProgress.floatValue = 0.3f
+        isPlaying.value = false
+        Snapshot.sendApplyNotifications()
+        mainClock.advanceTimeBy(100L)
+        isPlaying.value = true
+        Snapshot.sendApplyNotifications()
+        mainClock.advanceTimeBy(500L)
+        assertThat(smoothProgress.progress).isEqualTo(0.3f)
+        playbackProgress.floatValue = 0.301f
+        Snapshot.sendApplyNotifications()
+        mainClock.advanceTimeBy(1_000L)
         assertThat(smoothProgress.progress).isWithin(0.01f).of(0.4f)
     }
 
@@ -240,24 +288,32 @@ private class TestMotionDurationScale(scaleFactor: Float) : MotionDurationScale 
 /**
  * Sets [rememberSmoothPlaybackProgressState] as content and returns the state.
  * The main clock is not advanced automatically.
+ * If `isAudioStarted` is true, the player has already reported that its position advances, reaching `playbackProgress`.
  */
 private fun AndroidComposeUiTest<ComponentActivity>.setSmoothPlaybackProgress(
     playbackProgress: () -> Float,
     isPlaying: Boolean = false,
+    isAudioStarted: Boolean = isPlaying,
     durationMs: Long = 0L,
     playbackSpeed: Float = 1f,
 ): SmoothPlaybackProgressState {
     mainClock.autoAdvance = false
+    val isBeforeFirstAdvance = mutableStateOf(isAudioStarted)
     var state: SmoothPlaybackProgressState? = null
     setSafeContent {
         state = rememberSmoothPlaybackProgressState(
-            playbackProgress = playbackProgress(),
+            playbackProgress = if (isBeforeFirstAdvance.value) playbackProgress() - 0.001f else playbackProgress(),
             isPlaying = isPlaying,
             durationMs = durationMs,
             playbackSpeed = playbackSpeed,
         )
     }
     mainClock.advanceTimeByFrame()
+    if (isAudioStarted) {
+        isBeforeFirstAdvance.value = false
+        Snapshot.sendApplyNotifications()
+        mainClock.advanceTimeByFrame()
+    }
     return requireNotNull(state)
 }
 
