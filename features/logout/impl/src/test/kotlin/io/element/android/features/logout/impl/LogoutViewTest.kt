@@ -12,9 +12,11 @@ package io.element.android.features.logout.impl
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.AndroidComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import io.element.android.libraries.architecture.AsyncAction
+import io.element.android.libraries.matrix.ui.components.aMatrixUser
 import io.element.android.libraries.ui.strings.CommonStrings
 import io.element.android.tests.testutils.EnsureNeverCalled
 import io.element.android.tests.testutils.EnsureNeverCalledWithParam
@@ -28,21 +30,37 @@ import org.robolectric.annotation.Config
 
 class LogoutViewTest : RobolectricTest() {
     @Test
+    @Config(qualifiers = "h1024dp")
+    fun `another verified device - the account is displayed`() = runAndroidComposeUiTest {
+        setLogoutView(
+            aLogoutState(
+                currentUser = aMatrixUser(id = "@alice:server.org", displayName = "Alice"),
+                confirmation = LogoutConfirmation.OtherVerifiedDevice,
+                eventSink = EventsRecorder(expectEvents = false),
+            )
+        )
+        onNodeWithText("Alice").assertIsDisplayed()
+        onNodeWithText("@alice:server.org").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "h1024dp")
     fun `another verified device - removing sends a LogoutEvent`() = runAndroidComposeUiTest {
         val eventsRecorder = EventsRecorder<LogoutEvent>()
         setLogoutView(aLogoutState(confirmation = LogoutConfirmation.OtherVerifiedDevice, eventSink = eventsRecorder))
-        clickOn(CommonStrings.action_remove, inDialog = true)
+        clickOn(CommonStrings.action_remove)
         eventsRecorder.assertSingle(LogoutEvent.Logout(ignoreSdkError = false))
     }
 
     @Test
+    @Config(qualifiers = "h1024dp")
     fun `another verified device - cancelling dismisses`() = runAndroidComposeUiTest {
         ensureCalledOnce { callback ->
             setLogoutView(
                 aLogoutState(confirmation = LogoutConfirmation.OtherVerifiedDevice, eventSink = EventsRecorder(expectEvents = false)),
                 onDismiss = callback,
             )
-            clickOn(CommonStrings.action_cancel, inDialog = true)
+            clickOn(CommonStrings.action_cancel)
         }
     }
 
@@ -67,6 +85,7 @@ class LogoutViewTest : RobolectricTest() {
     }
 
     @Test
+    @Config(qualifiers = "h1024dp")
     fun `recovery key only - the key can be checked`() = runAndroidComposeUiTest {
         ensureCalledOnce { callback ->
             setLogoutView(

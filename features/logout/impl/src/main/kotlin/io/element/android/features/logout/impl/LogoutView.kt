@@ -7,7 +7,6 @@
 
 package io.element.android.features.logout.impl
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,11 +57,13 @@ fun LogoutView(
     val eventSink = state.eventSink
     val onLogoutClick = { eventSink(LogoutEvent.Logout(ignoreSdkError = false)) }
 
-    Box(modifier = modifier)
-
     when {
-        state.logoutAction.isLoading() -> ProgressDialog(text = stringResource(id = R.string.screen_signout_in_progress_dialog_content))
+        state.logoutAction.isLoading() -> ProgressDialog(
+            modifier = modifier,
+            text = stringResource(id = R.string.screen_signout_in_progress_dialog_content),
+        )
         state.logoutAction.isFailure() -> RetryDialog(
+            modifier = modifier,
             title = stringResource(id = CommonStrings.dialog_title_error),
             content = stringResource(id = CommonStrings.error_unknown),
             retryText = stringResource(id = CommonStrings.action_signout_anyway),
@@ -71,23 +72,24 @@ fun LogoutView(
         )
         else -> when (state.confirmation) {
             LogoutConfirmation.Loading -> ProgressDialog(
+                modifier = modifier,
                 showCancelButton = true,
                 onDismissRequest = onDismiss,
             )
             LogoutConfirmation.WaitingForBackup -> ProgressDialog(
+                modifier = modifier,
                 text = stringResource(id = R.string.screen_signout_in_progress_dialog_content),
                 showCancelButton = true,
                 onDismissRequest = onDismiss,
             )
-            LogoutConfirmation.OtherVerifiedDevice -> ConfirmationDialog(
-                title = stringResource(id = R.string.screen_signout_other_verified_device_dialog_title),
-                content = stringResource(id = R.string.screen_signout_other_verified_device_dialog_content),
-                submitText = stringResource(id = CommonStrings.action_remove),
-                destructiveSubmit = true,
-                onSubmitClick = onLogoutClick,
+            LogoutConfirmation.OtherVerifiedDevice -> OtherVerifiedDeviceSheet(
+                modifier = modifier,
+                currentUser = state.currentUser,
                 onDismiss = onDismiss,
+                onLogoutClick = onLogoutClick,
             )
             LogoutConfirmation.KeyBackupDisabled -> ConfirmationDialog(
+                modifier = modifier,
                 title = stringResource(id = R.string.screen_signout_key_backup_disabled_title),
                 content = stringResource(id = R.string.screen_signout_key_backup_disabled_subtitle),
                 submitText = stringResource(id = CommonStrings.action_remove),
@@ -98,16 +100,19 @@ fun LogoutView(
                 onDismiss = onDismiss,
             )
             LogoutConfirmation.BackupOngoing -> ErrorDialog(
+                modifier = modifier,
                 title = stringResource(id = R.string.screen_signout_key_backup_ongoing_title),
                 content = stringResource(id = R.string.screen_signout_key_backup_ongoing_subtitle),
                 onSubmit = onDismiss,
             )
             LogoutConfirmation.BackupOffline -> ErrorDialog(
+                modifier = modifier,
                 title = stringResource(id = R.string.screen_signout_key_backup_offline_title),
                 content = stringResource(id = R.string.screen_signout_key_backup_offline_subtitle),
                 onSubmit = onDismiss,
             )
             LogoutConfirmation.RecoveryKeyOnly -> RecoveryKeyOnlySheet(
+                modifier = modifier,
                 currentUser = state.currentUser,
                 onDismiss = onDismiss,
                 onLogoutClick = onLogoutClick,
@@ -115,11 +120,60 @@ fun LogoutView(
                 onGenerateRecoveryKeyClick = { onGenerateRecoveryKeyClick(true) },
             )
             LogoutConfirmation.NoRecovery -> NoRecoverySheet(
+                modifier = modifier,
                 currentUser = state.currentUser,
                 onDismiss = onDismiss,
                 onLogoutClick = onLogoutClick,
                 onGenerateRecoveryKeyClick = { onGenerateRecoveryKeyClick(false) },
                 onLearnMoreClick = onLearnMoreClick,
+            )
+        }
+    }
+}
+
+/**
+ * Ref: https://www.figma.com/design/hDUT4q0pynhkbmB5s56GN8/ER-162--Recovery-Key-Usability---Management?node-id=2024-8528
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OtherVerifiedDeviceSheet(
+    currentUser: MatrixUser,
+    onDismiss: () -> Unit,
+    onLogoutClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ModalBottomSheet(
+        modifier = modifier,
+        onDismissRequest = onDismiss,
+        scrollable = true,
+        // Skip the partially expanded state, which would hide the buttons below the fold.
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+    ) {
+        IconTitleSubtitleMolecule(
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+            title = stringResource(id = R.string.screen_signout_other_verified_device_dialog_title),
+            subTitle = stringResource(id = R.string.screen_signout_other_verified_device_dialog_content),
+            iconStyle = BigIcon.Style.Default(CompoundIcons.InfoSolid()),
+        )
+        CurrentAccountInfo(currentUser)
+        ButtonColumnMolecule(
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp),
+        ) {
+            Button(
+                text = stringResource(id = CommonStrings.action_remove),
+                destructive = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(TestTags.signOut),
+                onClick = onLogoutClick,
+            )
+            TextButton(
+                text = stringResource(id = CommonStrings.action_cancel),
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onDismiss,
             )
         }
     }
@@ -136,8 +190,10 @@ private fun RecoveryKeyOnlySheet(
     onLogoutClick: () -> Unit,
     onCheckRecoveryKeyClick: () -> Unit,
     onGenerateRecoveryKeyClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     ModalBottomSheet(
+        modifier = modifier,
         onDismissRequest = onDismiss,
         scrollable = true,
         // Skip the partially expanded state, which would hide the buttons below the fold.
@@ -154,7 +210,7 @@ private fun RecoveryKeyOnlySheet(
         )
         CurrentAccountInfo(currentUser)
         ButtonColumnMolecule(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp),
         ) {
             Button(
                 text = stringResource(id = R.string.screen_signout_save_recovery_key_action_continue),
@@ -189,8 +245,10 @@ private fun NoRecoverySheet(
     onLogoutClick: () -> Unit,
     onGenerateRecoveryKeyClick: () -> Unit,
     onLearnMoreClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     ModalBottomSheet(
+        modifier = modifier,
         onDismissRequest = onDismiss,
         scrollable = true,
         // Skip the partially expanded state, which would hide the buttons below the fold.
@@ -212,7 +270,7 @@ private fun NoRecoverySheet(
         )
         CurrentAccountInfo(currentUser)
         ButtonColumnMolecule(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp),
         ) {
             Button(
                 text = stringResource(id = R.string.screen_chat_backup_recovery_action_setup),
