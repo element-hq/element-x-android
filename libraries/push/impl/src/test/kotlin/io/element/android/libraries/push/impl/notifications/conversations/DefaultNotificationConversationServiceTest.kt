@@ -45,7 +45,6 @@ class DefaultNotificationConversationServiceTest : RobolectricTest() {
             sessionId = A_SESSION_ID,
             roomId = A_ROOM_ID,
             roomName = "Room title",
-            roomIsDirect = false,
             roomAvatarUrl = null,
         )
 
@@ -62,7 +61,6 @@ class DefaultNotificationConversationServiceTest : RobolectricTest() {
             sessionId = A_SESSION_ID,
             roomId = A_ROOM_ID,
             roomName = "Room title",
-            roomIsDirect = false,
             roomAvatarUrl = null,
         )
 

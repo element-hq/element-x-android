@@ -17,7 +17,6 @@ class FakeNotificationConversationService : NotificationConversationService {
         sessionId: SessionId,
         roomId: RoomId,
         roomName: String?,
-        roomIsDirect: Boolean,
         roomAvatarUrl: String?,
     ) = Unit
 
