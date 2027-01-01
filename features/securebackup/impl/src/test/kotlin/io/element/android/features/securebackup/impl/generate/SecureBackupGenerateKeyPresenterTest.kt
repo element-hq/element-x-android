@@ -11,6 +11,9 @@ import app.cash.molecule.RecompositionMode
 import app.cash.molecule.moleculeFlow
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import io.element.android.features.securebackup.impl.passwordmanager.FakeRecoveryKeyPasswordManager
+import io.element.android.features.securebackup.impl.passwordmanager.RecoveryKeyPasswordManager
+import io.element.android.features.securebackup.impl.passwordmanager.RecoveryKeyPasswordManagerException
 import io.element.android.libraries.androidutils.clipboard.FakeClipboardHelper
 import io.element.android.libraries.androidutils.toast.FakeToastHelper
 import io.element.android.libraries.architecture.AsyncAction
@@ -20,6 +23,7 @@ import io.element.android.libraries.matrix.test.A_RECOVERY_KEY
 import io.element.android.libraries.matrix.test.encryption.FakeEncryptionService
 import io.element.android.tests.testutils.WarmUpRule
 import io.element.android.tests.testutils.lambda.lambdaRecorder
+import io.element.android.tests.testutils.lambda.value
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -144,14 +148,125 @@ class SecureBackupGenerateKeyPresenterTest {
         }
     }
 
+    @Test
+    fun `present - password manager disabled`() = runTest {
+        val presenter = createPresenter(passwordManager = FakeRecoveryKeyPasswordManager(isEnabled = false))
+        moleculeFlow(RecompositionMode.Immediate) {
+            presenter.present()
+        }.test {
+            assertThat(awaitItem().canSaveToPasswordManager).isFalse()
+        }
+    }
+
+    @Test
+    fun `present - a key saved on this screen isn't saved again once active`() = runTest {
+        val saveRecoveryKeyResult = lambdaRecorder<String, Result<Unit>> { Result.success(Unit) }
+        val presenter = createPresenter(
+            encryptionService = FakeEncryptionService(generateRecoveryKeyLambda = { A_RECOVERY_KEY }, activateRecoveryKeyLambda = { Result.success(Unit) }),
+            passwordManager = FakeRecoveryKeyPasswordManager(hasSavedRecoveryKeyResult = { true }, saveRecoveryKeyResult = saveRecoveryKeyResult),
+        )
+        moleculeFlow(RecompositionMode.Immediate) {
+            presenter.present()
+        }.test {
+            val initialState = awaitItem()
+            assertThat(initialState.canSaveToPasswordManager).isTrue()
+            initialState.eventSink(SecureBackupGenerateKeyEvent.SaveToPasswordManager)
+            initialState.eventSink(SecureBackupGenerateKeyEvent.ConfirmSaved)
+            assertThat(awaitItem().activateAction).isEqualTo(AsyncAction.Loading)
+            assertThat(awaitItem().isCompleted).isTrue()
+            saveRecoveryKeyResult.assertions().isCalledOnce().with(value(A_RECOVERY_KEY))
+        }
+    }
+
+    @Test
+    fun `present - activating replaces a key saved before`() = runTest {
+        // Failures are ignored, the new key is already active.
+        val saveRecoveryKeyResult = lambdaRecorder<String, Result<Unit>> { Result.failure(RecoveryKeyPasswordManagerException.Failed()) }
+        val presenter = createPresenter(
+            encryptionService = FakeEncryptionService(generateRecoveryKeyLambda = { A_RECOVERY_KEY }, activateRecoveryKeyLambda = { Result.success(Unit) }),
+            passwordManager = FakeRecoveryKeyPasswordManager(hasSavedRecoveryKeyResult = { true }, saveRecoveryKeyResult = saveRecoveryKeyResult),
+        )
+        moleculeFlow(RecompositionMode.Immediate) {
+            presenter.present()
+        }.test {
+            awaitItem().eventSink(SecureBackupGenerateKeyEvent.ConfirmSaved)
+            assertThat(awaitItem().activateAction).isEqualTo(AsyncAction.Loading)
+            val completedState = awaitItem()
+            assertThat(completedState.isCompleted).isTrue()
+            assertThat(completedState.showPasswordManagerError).isFalse()
+            saveRecoveryKeyResult.assertions().isCalledOnce().with(value(A_RECOVERY_KEY))
+        }
+    }
+
+    @Test
+    fun `present - activating without a key saved before doesn't save`() = runTest {
+        val presenter = createPresenter(
+            encryptionService = FakeEncryptionService(activateRecoveryKeyLambda = { Result.success(Unit) }),
+            passwordManager = FakeRecoveryKeyPasswordManager(hasSavedRecoveryKeyResult = { false }),
+        )
+        moleculeFlow(RecompositionMode.Immediate) {
+            presenter.present()
+        }.test {
+            awaitItem().eventSink(SecureBackupGenerateKeyEvent.ConfirmSaved)
+            assertThat(awaitItem().activateAction).isEqualTo(AsyncAction.Loading)
+            assertThat(awaitItem().isCompleted).isTrue()
+        }
+    }
+
+    @Test
+    fun `present - failing to activate doesn't update the password manager`() = runTest {
+        val presenter = createPresenter(
+            encryptionService = FakeEncryptionService(activateRecoveryKeyLambda = { Result.failure(AN_EXCEPTION) }),
+            passwordManager = FakeRecoveryKeyPasswordManager(),
+        )
+        moleculeFlow(RecompositionMode.Immediate) {
+            presenter.present()
+        }.test {
+            awaitItem().eventSink(SecureBackupGenerateKeyEvent.ConfirmSaved)
+            assertThat(awaitItem().activateAction).isEqualTo(AsyncAction.Loading)
+            assertThat(awaitItem().activateAction).isEqualTo(AsyncAction.Failure(AN_EXCEPTION))
+        }
+    }
+
+    @Test
+    fun `present - saving to password manager failure shows an error`() = runTest {
+        val presenter = createPresenter(
+            passwordManager = FakeRecoveryKeyPasswordManager(saveRecoveryKeyResult = { Result.failure(RecoveryKeyPasswordManagerException.Failed()) }),
+        )
+        moleculeFlow(RecompositionMode.Immediate) {
+            presenter.present()
+        }.test {
+            awaitItem().eventSink(SecureBackupGenerateKeyEvent.SaveToPasswordManager)
+            val errorState = awaitItem()
+            assertThat(errorState.showPasswordManagerError).isTrue()
+            errorState.eventSink(SecureBackupGenerateKeyEvent.DismissPasswordManagerError)
+            assertThat(awaitItem().showPasswordManagerError).isFalse()
+        }
+    }
+
+    @Test
+    fun `present - cancelling the save changes nothing`() = runTest {
+        val presenter = createPresenter(
+            passwordManager = FakeRecoveryKeyPasswordManager(saveRecoveryKeyResult = { Result.failure(RecoveryKeyPasswordManagerException.Cancelled()) }),
+        )
+        moleculeFlow(RecompositionMode.Immediate) {
+            presenter.present()
+        }.test {
+            awaitItem().eventSink(SecureBackupGenerateKeyEvent.SaveToPasswordManager)
+            expectNoEvents()
+        }
+    }
+
     private fun createPresenter(
         isReplacingExistingKey: Boolean = true,
         encryptionService: EncryptionService = FakeEncryptionService(),
         clipboardHelper: FakeClipboardHelper = FakeClipboardHelper(),
+        passwordManager: RecoveryKeyPasswordManager = FakeRecoveryKeyPasswordManager(hasSavedRecoveryKeyResult = { false }),
     ) = SecureBackupGenerateKeyPresenter(
         isReplacingExistingKey = isReplacingExistingKey,
         encryptionService = encryptionService,
         clipboardHelper = clipboardHelper,
         toastHelper = FakeToastHelper(),
+        passwordManager = passwordManager,
     )
 }

@@ -14,6 +14,8 @@ data class SecureBackupGenerateKeyState(
     val recoveryKey: String,
     val showSaveConfirmationDialog: Boolean,
     val activateAction: AsyncAction<Unit>,
+    val canSaveToPasswordManager: Boolean,
+    val showPasswordManagerError: Boolean,
     val eventSink: (SecureBackupGenerateKeyEvent) -> Unit,
 ) {
     /** Whether the new key is saved and active, so the screen is only showing that. */

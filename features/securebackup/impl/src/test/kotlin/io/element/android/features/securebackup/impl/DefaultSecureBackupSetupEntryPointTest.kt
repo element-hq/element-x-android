@@ -14,6 +14,7 @@ import com.google.common.truth.Truth.assertThat
 import io.element.android.features.securebackup.api.SecureBackupSetupEntryPoint
 import io.element.android.features.securebackup.impl.generate.SecureBackupGenerateKeyNode
 import io.element.android.features.securebackup.impl.generate.SecureBackupGenerateKeyPresenter
+import io.element.android.features.securebackup.impl.passwordmanager.FakeRecoveryKeyPasswordManager
 import io.element.android.libraries.androidutils.clipboard.FakeClipboardHelper
 import io.element.android.libraries.androidutils.toast.FakeToastHelper
 import io.element.android.libraries.matrix.test.encryption.FakeEncryptionService
@@ -42,6 +43,7 @@ class DefaultSecureBackupSetupEntryPointTest {
                         encryptionService = FakeEncryptionService(),
                         clipboardHelper = FakeClipboardHelper(),
                         toastHelper = FakeToastHelper(),
+                        passwordManager = FakeRecoveryKeyPasswordManager(),
                     )
                 },
             )

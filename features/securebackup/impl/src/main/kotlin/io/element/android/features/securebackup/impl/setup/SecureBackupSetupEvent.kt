@@ -12,6 +12,8 @@ sealed interface SecureBackupSetupEvent {
     data object CreateRecoveryKey : SecureBackupSetupEvent
     data object RecoveryKeyHasBeenSaved : SecureBackupSetupEvent
     data object CopyRecoveryKey : SecureBackupSetupEvent
+    data object SaveToPasswordManager : SecureBackupSetupEvent
     data object Done : SecureBackupSetupEvent
+    data object Finish : SecureBackupSetupEvent
     data object DismissDialog : SecureBackupSetupEvent
 }

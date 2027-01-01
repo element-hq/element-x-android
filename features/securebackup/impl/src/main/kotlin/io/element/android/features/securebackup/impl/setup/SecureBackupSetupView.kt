@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -46,9 +49,14 @@ fun SecureBackupSetupView(
         title = title(state),
         subTitle = subtitle(state),
         iconStyle = BigIcon.Style.Default(CompoundIcons.KeySolid()),
-        buttons = { Buttons(state, onFinish = onSuccess) },
+        buttons = { Buttons(state) },
     ) {
         Content(state = state)
+    }
+
+    val latestOnSuccess by rememberUpdatedState(onSuccess)
+    LaunchedEffect(state.isFinished) {
+        if (state.isFinished) latestOnSuccess()
     }
 
     if (state.setupState is SetupState.Error) {
@@ -69,10 +77,22 @@ fun SecureBackupSetupView(
             title = stringResource(id = R.string.screen_recovery_key_setup_confirmation_title),
             content = stringResource(id = R.string.screen_recovery_key_setup_confirmation_description),
             submitText = stringResource(id = CommonStrings.action_continue),
-            onSubmitClick = onSuccess,
+            onSubmitClick = {
+                state.eventSink.invoke(SecureBackupSetupEvent.Finish)
+            },
             onDismiss = {
                 state.eventSink.invoke(SecureBackupSetupEvent.DismissDialog)
             }
+        )
+    }
+
+    if (state.showPasswordManagerError) {
+        ErrorDialog(
+            title = stringResource(id = CommonStrings.common_something_went_wrong),
+            content = stringResource(id = CommonStrings.common_something_went_wrong_message),
+            onSubmit = {
+                state.eventSink.invoke(SecureBackupSetupEvent.DismissDialog)
+            },
         )
     }
 }
@@ -146,7 +166,6 @@ private fun Content(
 @Composable
 private fun ColumnScope.Buttons(
     state: SecureBackupSetupState,
-    onFinish: () -> Unit,
 ) {
     val context = LocalContext.current
     val chooserTitle = stringResource(id = R.string.screen_recovery_key_save_action)
@@ -158,7 +177,7 @@ private fun ColumnScope.Buttons(
                 text = stringResource(id = CommonStrings.action_done),
                 enabled = false,
                 modifier = Modifier.fillMaxWidth(),
-                onClick = onFinish
+                onClick = {}
             )
         }
         is SetupState.Created,
@@ -176,12 +195,22 @@ private fun ColumnScope.Buttons(
                     state.eventSink.invoke(SecureBackupSetupEvent.RecoveryKeyHasBeenSaved)
                 },
             )
+            if (state.canSaveToPasswordManager) {
+                OutlinedButton(
+                    text = stringResource(id = R.string.screen_recovery_key_save_to_password_manager_action),
+                    leadingIcon = IconSource.Vector(CompoundIcons.Key()),
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = {
+                        state.eventSink.invoke(SecureBackupSetupEvent.SaveToPasswordManager)
+                    },
+                )
+            }
             Button(
                 text = stringResource(id = CommonStrings.action_done),
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     if (state.setupState is SetupState.CreatedAndSaved) {
-                        onFinish()
+                        state.eventSink.invoke(SecureBackupSetupEvent.Finish)
                     } else {
                         state.eventSink.invoke(SecureBackupSetupEvent.Done)
                     }
