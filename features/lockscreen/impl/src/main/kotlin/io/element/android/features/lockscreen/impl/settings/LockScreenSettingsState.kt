@@ -8,10 +8,21 @@
 
 package io.element.android.features.lockscreen.impl.settings
 
+import kotlin.time.Duration
+
+enum class LockScreenSettingsDialog {
+    RemovePin,
+    SelectTimeout,
+    TimeoutError,
+}
+
 data class LockScreenSettingsState(
+    val timeout: Duration?,
+    val defaultTimeout: Duration,
+    val dialog: LockScreenSettingsDialog?,
+    val isSavingTimeout: Boolean,
     val showRemovePinOption: Boolean,
     val isBiometricEnabled: Boolean,
-    val showRemovePinConfirmation: Boolean,
     val showToggleBiometric: Boolean,
     val eventSink: (LockScreenSettingsEvent) -> Unit
 )
