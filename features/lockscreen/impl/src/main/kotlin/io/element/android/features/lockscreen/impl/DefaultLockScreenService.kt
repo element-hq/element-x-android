@@ -15,7 +15,6 @@ import io.element.android.features.lockscreen.api.LockScreenLockState
 import io.element.android.features.lockscreen.api.LockScreenService
 import io.element.android.features.lockscreen.impl.biometric.BiometricAuthenticatorManager
 import io.element.android.features.lockscreen.impl.biometric.DefaultBiometricUnlockCallback
-import io.element.android.features.lockscreen.impl.pin.DefaultPinCodeManagerCallback
 import io.element.android.features.lockscreen.impl.pin.PinCodeManager
 import io.element.android.features.lockscreen.impl.storage.LockScreenStore
 import io.element.android.libraries.di.annotations.AppCoroutineScope
@@ -52,7 +51,7 @@ class DefaultLockScreenService(
     private val pinSetup = pinCodeManager.hasPinCode()
         .onEach { hasPin ->
             if (hasPin) {
-                _lockState.compareAndSet(LockScreenLockState.Checking, LockScreenLockState.Locked)
+                _lockState.compareAndSet(LockScreenLockState.Checking, LockScreenLockState.Locked())
             } else {
                 hiddenAtMillis = null
                 _lockState.value = LockScreenLockState.Unlocked
@@ -61,14 +60,8 @@ class DefaultLockScreenService(
         .stateIn(coroutineScope, SharingStarted.Eagerly, null)
 
     init {
-        pinCodeManager.addCallback(object : DefaultPinCodeManagerCallback() {
-            override fun onPinCodeVerified() {
-                _lockState.value = LockScreenLockState.Unlocked
-            }
-        })
         biometricAuthenticatorManager.addCallback(object : DefaultBiometricUnlockCallback() {
             override fun onBiometricAuthenticationSuccess() {
-                _lockState.value = LockScreenLockState.Unlocked
                 coroutineScope.launch {
                     lockScreenStore.resetCounter()
                 }
@@ -91,13 +84,19 @@ class DefaultLockScreenService(
         })
     }
 
+    internal fun unlock(request: LockScreenLockState.Locked) {
+        _lockState.compareAndSet(request, LockScreenLockState.Unlocked)
+    }
+
     override fun onAppHidden(elapsedRealtime: Long) {
-        if (pinSetup.value != true || lockState.value == LockScreenLockState.Locked) return
-        if (lockTimeout() == Duration.ZERO) {
-            _lockState.value = LockScreenLockState.Locked
+        if (pinSetup.value != true) return
+        val locked = lockState.value is LockScreenLockState.Locked
+        if (!locked && lockTimeout() == Duration.ZERO) {
+            hiddenAtMillis = null
+            _lockState.value = LockScreenLockState.Locked()
         } else {
-            hiddenAtMillis = elapsedRealtime
-            _lockState.value = LockScreenLockState.Hidden
+            if (hiddenAtMillis == null) hiddenAtMillis = elapsedRealtime
+            if (!locked) _lockState.value = LockScreenLockState.Hidden
         }
     }
 
@@ -105,8 +104,8 @@ class DefaultLockScreenService(
         val hiddenAt = hiddenAtMillis ?: return
         hiddenAtMillis = null
         if ((elapsedRealtime - hiddenAt).milliseconds >= lockTimeout()) {
-            _lockState.value = LockScreenLockState.Locked
-        } else {
+            _lockState.value = LockScreenLockState.Locked()
+        } else if (lockState.value !is LockScreenLockState.Locked) {
             _lockState.value = LockScreenLockState.Unlocked
         }
     }

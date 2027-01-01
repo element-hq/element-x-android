@@ -37,6 +37,23 @@ import kotlin.time.Duration.Companion.seconds
 
 class DefaultLockScreenServiceTest {
     @Test
+    fun `when the app locks again, only the latest request can unlock it`() = runTest {
+        val sut = createUnlockedService(Duration.ZERO)
+        sut.onAppHidden(0)
+        val previous = sut.lockState.value as LockScreenLockState.Locked
+        sut.onAppVisible(0)
+        assertThat(sut.lockState.value).isSameInstanceAs(previous)
+
+        sut.onAppHidden(1)
+        sut.onAppVisible(2)
+        val current = sut.lockState.value as LockScreenLockState.Locked
+        sut.unlock(previous)
+        assertThat(sut.lockState.value).isSameInstanceAs(current)
+        sut.unlock(current)
+        assertThat(sut.lockState.value).isEqualTo(LockScreenLockState.Unlocked)
+    }
+
+    @Test
     fun `when the grace period has elapsed, the app locks on return`() = runTest {
         val sut = createUnlockedService(30.seconds)
         for (start in listOf(0L, 30_000L)) {
@@ -138,8 +155,7 @@ private suspend fun TestScope.createUnlockedService(
     pinCodeManager.createPinCode("1235")
     store.setLockTimeout(timeout)
     val service = createDefaultLockScreenService(lockScreenStore = store, pinCodeManager = pinCodeManager)
-    service.lockState.filterIsInstance<LockScreenLockState.Locked>().first()
-    pinCodeManager.verifyPinCode("1235")
+    service.unlock(service.lockState.filterIsInstance<LockScreenLockState.Locked>().first())
     return service
 }
 

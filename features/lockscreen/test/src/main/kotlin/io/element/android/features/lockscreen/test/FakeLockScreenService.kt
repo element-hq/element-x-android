@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.map
 
 class FakeLockScreenService : LockScreenService {
     private val isPinSetup = MutableStateFlow(false)
-    override val lockState = MutableStateFlow<LockScreenLockState>(LockScreenLockState.Locked)
+    override val lockState = MutableStateFlow<LockScreenLockState>(LockScreenLockState.Locked())
 
     override fun onAppHidden(elapsedRealtime: Long) = Unit
 

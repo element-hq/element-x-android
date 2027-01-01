@@ -138,7 +138,7 @@ class MainActivity : NodeActivity() {
                 lockScreenService.onAppVisible()
                 lockScreenService.lockState.collectLatest { state ->
                     content.isInvisible = state != LockScreenLockState.Unlocked
-                    if (state == LockScreenLockState.Locked) {
+                    if (state is LockScreenLockState.Locked) {
                         lifecycle.withResumed {
                             startActivity(appBindings.lockScreenEntryPoint().pinUnlockIntent(this@MainActivity))
                         }
@@ -170,7 +170,7 @@ class MainActivity : NodeActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations && lockScreenService.lockState.value != LockScreenLockState.Locked) {
+        if (!isChangingConfigurations && lockScreenService.lockState.value !is LockScreenLockState.Locked) {
             lockScreenService.onAppHidden()
         }
     }
