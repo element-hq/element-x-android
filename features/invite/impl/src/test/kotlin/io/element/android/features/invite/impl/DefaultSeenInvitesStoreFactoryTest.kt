@@ -8,17 +8,15 @@
 package io.element.android.features.invite.impl
 
 import com.google.common.truth.Truth.assertThat
+import io.element.android.libraries.core.coroutine.childScope
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.SessionId
 import io.element.android.libraries.sessionstorage.test.observer.FakeSessionObserver
 import io.element.android.tests.testutils.robolectric.RobolectricTest
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Test
 import org.robolectric.RuntimeEnvironment
@@ -29,13 +27,9 @@ class DefaultSeenInvitesStoreFactoryTest : RobolectricTest() {
     fun `getOrCreate returns the cached store while the session is alive`() = runTest {
         val factory = createFactory()
         val sessionId = SessionId("@alice:example.com")
-        val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        try {
-            val store = factory.getOrCreate(sessionId, sessionScope)
-            assertThat(factory.getOrCreate(sessionId, sessionScope)).isSameInstanceAs(store)
-        } finally {
-            sessionScope.cancel()
-        }
+        val sessionScope = backgroundScope.childScope(StandardTestDispatcher(testScheduler), "session")
+        val store = factory.getOrCreate(sessionId, sessionScope)
+        assertThat(factory.getOrCreate(sessionId, sessionScope)).isSameInstanceAs(store)
     }
 
     @Test
@@ -45,7 +39,7 @@ class DefaultSeenInvitesStoreFactoryTest : RobolectricTest() {
         val sessionId = SessionId("@alice:example.com")
         val roomId = RoomId("!room:example.com")
 
-        val firstSessionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val firstSessionScope = backgroundScope.childScope(StandardTestDispatcher(testScheduler), "session")
         val firstStore = factory.getOrCreate(sessionId, firstSessionScope)
         firstStore.markAsSeen(roomId)
         assertThat(firstStore.seenRoomIds().first()).containsExactly(roomId)
@@ -55,22 +49,15 @@ class DefaultSeenInvitesStoreFactoryTest : RobolectricTest() {
         sessionObserver.onSessionDeleted(sessionId.value, wasLastSession = true)
 
         // Signing back in as the same user in the same process must produce a fresh, usable store.
-        val secondSessionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        try {
-            val secondStore = factory.getOrCreate(sessionId, secondSessionScope)
-            assertThat(secondStore).isNotSameInstanceAs(firstStore)
-            assertThat(secondStore.seenRoomIds().first()).isEmpty()
-            // Regression check: with the stale cached store this edit would suspend forever.
-            // Run on a real dispatcher so the timeout uses real time, not runTest's virtual time.
-            withContext(Dispatchers.Default.limitedParallelism(1)) {
-                withTimeout(10.seconds) {
-                    secondStore.markAsSeen(roomId)
-                }
-            }
-            assertThat(secondStore.seenRoomIds().first()).containsExactly(roomId)
-        } finally {
-            secondSessionScope.cancel()
+        val secondSessionScope = backgroundScope.childScope(StandardTestDispatcher(testScheduler), "session")
+        val secondStore = factory.getOrCreate(sessionId, secondSessionScope)
+        assertThat(secondStore).isNotSameInstanceAs(firstStore)
+        assertThat(secondStore.seenRoomIds().first()).isEmpty()
+        // Regression check: with the stale cached store this edit would suspend forever.
+        withTimeout(10.seconds) {
+            secondStore.markAsSeen(roomId)
         }
+        assertThat(secondStore.seenRoomIds().first()).containsExactly(roomId)
     }
 
     @Test
@@ -79,19 +66,15 @@ class DefaultSeenInvitesStoreFactoryTest : RobolectricTest() {
         val factory = createFactory(sessionObserver)
         val sessionId = SessionId("@alice:example.com")
         val roomId = RoomId("!room:example.com")
-        val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        try {
-            val store = factory.getOrCreate(sessionId, sessionScope)
-            store.markAsSeen(roomId)
+        val sessionScope = backgroundScope.childScope(StandardTestDispatcher(testScheduler), "session")
+        val store = factory.getOrCreate(sessionId, sessionScope)
+        store.markAsSeen(roomId)
 
-            sessionObserver.onSessionDeleted("@bob:example.com", wasLastSession = false)
+        sessionObserver.onSessionDeleted("@bob:example.com", wasLastSession = false)
 
-            val cachedStore = factory.getOrCreate(sessionId, sessionScope)
-            assertThat(cachedStore).isSameInstanceAs(store)
-            assertThat(cachedStore.seenRoomIds().first()).containsExactly(roomId)
-        } finally {
-            sessionScope.cancel()
-        }
+        val cachedStore = factory.getOrCreate(sessionId, sessionScope)
+        assertThat(cachedStore).isSameInstanceAs(store)
+        assertThat(cachedStore.seenRoomIds().first()).containsExactly(roomId)
     }
 
     private fun createFactory(
