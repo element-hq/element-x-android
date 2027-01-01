@@ -12,13 +12,15 @@ import io.element.android.features.lockscreen.api.LockScreenLockState
 import io.element.android.features.lockscreen.api.LockScreenService
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 
 class FakeLockScreenService : LockScreenService {
     private val isPinSetup = MutableStateFlow(false)
-    private val _lockState: MutableStateFlow<LockScreenLockState> = MutableStateFlow(LockScreenLockState.Locked)
-    override val lockState: StateFlow<LockScreenLockState> = _lockState
+    override val lockState = MutableStateFlow<LockScreenLockState>(LockScreenLockState.Locked)
+
+    override fun onAppHidden(elapsedRealtime: Long) = Unit
+
+    override fun onAppVisible(elapsedRealtime: Long) = Unit
 
     override fun isSetupRequired(): Flow<Boolean> {
         return isPinSetup.map { !it }
@@ -30,9 +32,5 @@ class FakeLockScreenService : LockScreenService {
 
     override fun isPinSetup(): Flow<Boolean> {
         return isPinSetup
-    }
-
-    fun setLockState(lockState: LockScreenLockState) {
-        _lockState.value = lockState
     }
 }

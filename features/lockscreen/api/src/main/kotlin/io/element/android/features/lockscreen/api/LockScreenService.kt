@@ -9,6 +9,7 @@
 package io.element.android.features.lockscreen.api
 
 import android.os.Build
+import android.os.SystemClock
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
@@ -37,6 +38,10 @@ interface LockScreenService {
      * @return true if the pin is setup, false otherwise.
      */
     fun isPinSetup(): Flow<Boolean>
+
+    fun onAppHidden(elapsedRealtime: Long = SystemClock.elapsedRealtime())
+
+    fun onAppVisible(elapsedRealtime: Long = SystemClock.elapsedRealtime())
 }
 
 /**

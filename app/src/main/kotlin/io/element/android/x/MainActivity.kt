@@ -10,6 +10,7 @@ package io.element.android.x
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
@@ -23,16 +24,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.isInvisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.withResumed
 import com.bumble.appyx.core.integrationpoint.NodeActivity
 import com.bumble.appyx.core.plugin.NodeReadyObserver
 import io.element.android.compound.colors.SemanticColorsLightDark
 import io.element.android.compound.theme.ElementTheme
-import io.element.android.features.lockscreen.api.LockScreenEntryPoint
 import io.element.android.features.lockscreen.api.LockScreenLockState
-import io.element.android.features.lockscreen.api.LockScreenService
 import io.element.android.features.lockscreen.api.handleSecureFlag
 import io.element.android.libraries.architecture.appyx.DebugNavStateNodeHost
 import io.element.android.libraries.architecture.bindings
@@ -42,6 +43,7 @@ import io.element.android.libraries.designsystem.utils.snackbar.LocalSnackbarDis
 import io.element.android.services.analytics.compose.LocalAnalyticsService
 import io.element.android.x.di.AppBindings
 import io.element.android.x.intent.SafeUriHandler
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
@@ -50,13 +52,14 @@ private val loggerTag = LoggerTag("MainActivity")
 class MainActivity : NodeActivity() {
     private lateinit var mainNode: MainNode
     private lateinit var appBindings: AppBindings
+    private val lockScreenService by lazy { appBindings.lockScreenService() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         Timber.tag(loggerTag.value).d("onCreate, with savedInstanceState: ${savedInstanceState != null}")
         installSplashScreen()
         super.onCreate(savedInstanceState)
         appBindings = bindings()
-        setupLockManagement(appBindings.lockScreenService(), appBindings.lockScreenEntryPoint())
+        setupLockManagement()
         enableEdgeToEdge()
         setContent {
             MainContent(appBindings)
@@ -127,16 +130,18 @@ class MainActivity : NodeActivity() {
         }
     }
 
-    private fun setupLockManagement(
-        lockScreenService: LockScreenService,
-        lockScreenEntryPoint: LockScreenEntryPoint
-    ) {
+    private fun setupLockManagement() {
         lockScreenService.handleSecureFlag(this)
+        val content = findViewById<View>(android.R.id.content)
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                lockScreenService.lockState.collect { state ->
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                lockScreenService.onAppVisible()
+                lockScreenService.lockState.collectLatest { state ->
+                    content.isInvisible = state != LockScreenLockState.Unlocked
                     if (state == LockScreenLockState.Locked) {
-                        startActivity(lockScreenEntryPoint.pinUnlockIntent(this@MainActivity))
+                        lifecycle.withResumed {
+                            startActivity(appBindings.lockScreenEntryPoint().pinUnlockIntent(this@MainActivity))
+                        }
                     }
                 }
             }
@@ -160,6 +165,13 @@ class MainActivity : NodeActivity() {
             mainNode.handleIntent(intent)
         } else {
             setIntent(intent)
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations && lockScreenService.lockState.value != LockScreenLockState.Locked) {
+            lockScreenService.onAppHidden()
         }
     }
 

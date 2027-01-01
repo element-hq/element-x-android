@@ -41,7 +41,6 @@ dependencies {
     implementation(projects.libraries.uiCommon)
     implementation(projects.libraries.uiStrings)
     implementation(projects.libraries.sessionStorage.api)
-    implementation(projects.services.appnavstate.api)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.biometric)
 
@@ -52,6 +51,5 @@ dependencies {
     testImplementation(projects.libraries.cryptography.impl)
     testImplementation(projects.libraries.preferences.test)
     testImplementation(projects.libraries.sessionStorage.test)
-    testImplementation(projects.services.appnavstate.test)
     testImplementation(projects.features.logout.test)
 }

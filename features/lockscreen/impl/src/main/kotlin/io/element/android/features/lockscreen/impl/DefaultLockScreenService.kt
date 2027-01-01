@@ -21,20 +21,18 @@ import io.element.android.features.lockscreen.impl.storage.LockScreenStore
 import io.element.android.libraries.di.annotations.AppCoroutineScope
 import io.element.android.libraries.sessionstorage.api.observer.SessionListener
 import io.element.android.libraries.sessionstorage.api.observer.SessionObserver
-import io.element.android.services.appnavstate.api.AppForegroundStateService
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -45,24 +43,26 @@ class DefaultLockScreenService(
     @AppCoroutineScope
     private val coroutineScope: CoroutineScope,
     private val sessionObserver: SessionObserver,
-    private val appForegroundStateService: AppForegroundStateService,
     private val biometricAuthenticatorManager: BiometricAuthenticatorManager,
 ) : LockScreenService {
-    private val _lockState = MutableStateFlow<LockScreenLockState>(LockScreenLockState.Unlocked)
-    override val lockState: StateFlow<LockScreenLockState> = _lockState
+    private val _lockState = MutableStateFlow<LockScreenLockState>(LockScreenLockState.Checking)
+    override val lockState = _lockState.asStateFlow()
 
+    private var hiddenAtMillis: Long? = null
     private val pinSetup = pinCodeManager.hasPinCode()
+        .onEach { hasPin ->
+            if (hasPin) {
+                _lockState.compareAndSet(LockScreenLockState.Checking, LockScreenLockState.Locked)
+            } else {
+                hiddenAtMillis = null
+                _lockState.value = LockScreenLockState.Unlocked
+            }
+        }
         .stateIn(coroutineScope, SharingStarted.Eagerly, null)
-
-    private var lockJob: Job? = null
 
     init {
         pinCodeManager.addCallback(object : DefaultPinCodeManagerCallback() {
             override fun onPinCodeVerified() {
-                _lockState.value = LockScreenLockState.Unlocked
-            }
-
-            override fun onPinCodeRemoved() {
                 _lockState.value = LockScreenLockState.Unlocked
             }
         })
@@ -74,8 +74,6 @@ class DefaultLockScreenService(
                 }
             }
         })
-        coroutineScope.lockIfNeeded()
-        observeAppForegroundState()
         observeSessionsState()
     }
 
@@ -93,19 +91,23 @@ class DefaultLockScreenService(
         })
     }
 
-    /**
-     * Makes sure to lock the app if it goes in background for a certain amount of time.
-     */
-    private fun observeAppForegroundState() {
-        coroutineScope.launch {
-            appForegroundStateService.startObservingForeground()
-            appForegroundStateService.isInForeground.collect { isInForeground ->
-                if (isInForeground) {
-                    lockJob?.cancel()
-                } else {
-                    lockJob = lockIfNeeded(gracePeriod = lockTimeout())
-                }
-            }
+    override fun onAppHidden(elapsedRealtime: Long) {
+        if (pinSetup.value != true || lockState.value == LockScreenLockState.Locked) return
+        if (lockTimeout() == Duration.ZERO) {
+            _lockState.value = LockScreenLockState.Locked
+        } else {
+            hiddenAtMillis = elapsedRealtime
+            _lockState.value = LockScreenLockState.Hidden
+        }
+    }
+
+    override fun onAppVisible(elapsedRealtime: Long) {
+        val hiddenAt = hiddenAtMillis ?: return
+        hiddenAtMillis = null
+        if ((elapsedRealtime - hiddenAt).milliseconds >= lockTimeout()) {
+            _lockState.value = LockScreenLockState.Locked
+        } else {
+            _lockState.value = LockScreenLockState.Unlocked
         }
     }
 
@@ -122,13 +124,6 @@ class DefaultLockScreenService(
     override fun isSetupRequired(): Flow<Boolean> {
         return isPinSetup().map { isPinSetup ->
             !isPinSetup && lockScreenConfig.isPinMandatory
-        }
-    }
-
-    private fun CoroutineScope.lockIfNeeded(gracePeriod: Duration = Duration.ZERO) = launch {
-        if (isPinSetup().first()) {
-            delay(gracePeriod)
-            _lockState.value = LockScreenLockState.Locked
         }
     }
 }
