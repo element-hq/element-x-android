@@ -45,12 +45,26 @@ class DefaultLockScreenServiceTest {
         assertThat(sut.lockState.value).isSameInstanceAs(previous)
 
         sut.onAppHidden(1)
+        sut.cancelPendingLeave()
         sut.onAppVisible(2)
         val current = sut.lockState.value as LockScreenLockState.Locked
         sut.unlock(previous)
         assertThat(sut.lockState.value).isSameInstanceAs(current)
         sut.unlock(current)
         assertThat(sut.lockState.value).isEqualTo(LockScreenLockState.Unlocked)
+    }
+
+    @Test
+    fun `when the app is obscured, it only locks if the user leaves`() = runTest {
+        val sut = createUnlockedService(Duration.ZERO)
+        sut.onAppObscured(0)
+        assertThat(sut.lockState.value).isEqualTo(LockScreenLockState.Obscured)
+        sut.cancelPendingLeave()
+        assertThat(sut.lockState.value).isEqualTo(LockScreenLockState.Unlocked)
+
+        sut.onAppObscured(2)
+        sut.onAppVisible(2)
+        assertThat(sut.lockState.value).isInstanceOf(LockScreenLockState.Locked::class.java)
     }
 
     @Test
@@ -62,7 +76,9 @@ class DefaultLockScreenServiceTest {
             assertThat(sut.lockState.value).isEqualTo(LockScreenLockState.Unlocked)
         }
 
-        sut.onAppHidden(60_000)
+        sut.onAppObscured(60_000)
+        sut.onAppHidden(61_000)
+        sut.cancelPendingLeave()
         sut.onAppVisible(90_000)
         assertThat(sut.lockState.value).isInstanceOf(LockScreenLockState.Locked::class.java)
     }
@@ -87,6 +103,7 @@ class DefaultLockScreenServiceTest {
     fun `when the pin is not mandatory and no pin is configured, the app stays unlocked`() = runTest {
         val sut = createDefaultLockScreenService()
         assertThat(sut.isSetupRequired().first()).isFalse()
+        sut.onAppObscured(0)
         assertThat(sut.lockState.value).isEqualTo(LockScreenLockState.Unlocked)
         sut.onAppHidden(0)
         sut.onAppVisible(300_000)

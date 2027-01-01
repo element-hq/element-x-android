@@ -10,21 +10,26 @@ package io.element.android.features.lockscreen.impl.unlock.activity
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.withResumed
 import dev.zacsweers.metro.Inject
 import io.element.android.compound.colors.SemanticColorsLightDark
 import io.element.android.features.enterprise.api.EnterpriseService
 import io.element.android.features.lockscreen.api.LockScreenLockState
+import io.element.android.features.lockscreen.api.handleSecureFlag
 import io.element.android.features.lockscreen.impl.DefaultLockScreenService
 import io.element.android.features.lockscreen.impl.unlock.PinUnlockPresenter
 import io.element.android.features.lockscreen.impl.unlock.PinUnlockView
@@ -49,15 +54,19 @@ class PinUnlockActivity : AppCompatActivity() {
     @Inject lateinit var enterpriseService: EnterpriseService
     @Inject lateinit var buildMeta: BuildMeta
 
+    private var isObscured by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         bindings<PinUnlockBindings>().inject(this)
+        lockScreenService.handleSecureFlag(this)
         addOnUserLeaveHintListener {
             if (!isFinishing && !isInMultiWindowMode) lockScreenService.onAppHidden()
         }
         val presenter = presenterFactory.create(forDeviceUnlock = false)
         setContent {
+            if (isObscured) return@setContent
             val colors by remember {
                 enterpriseService.semanticColorsFlow(sessionId = null)
             }.collectAsState(SemanticColorsLightDark.default)
@@ -70,7 +79,8 @@ class PinUnlockActivity : AppCompatActivity() {
             ) {
                 when (val request = lockScreenService.lockState.collectAsState().value) {
                     LockScreenLockState.Checking,
-                    LockScreenLockState.Hidden -> Unit
+                    LockScreenLockState.Hidden,
+                    LockScreenLockState.Obscured -> Unit
                     LockScreenLockState.Unlocked -> LaunchedEffect(Unit) { finish() }
                     is LockScreenLockState.Locked -> key(request) {
                         val state = presenter.present()
@@ -85,6 +95,12 @@ class PinUnlockActivity : AppCompatActivity() {
             }
         }
         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        isObscured = !isTopResumedActivity && !isInMultiWindowMode
     }
 
     override fun onResume() {

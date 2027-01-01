@@ -9,10 +9,12 @@
 package io.element.android.x
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +55,7 @@ class MainActivity : NodeActivity() {
     private lateinit var mainNode: MainNode
     private lateinit var appBindings: AppBindings
     private val lockScreenService by lazy { appBindings.lockScreenService() }
+    private var userLeaving = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         Timber.tag(loggerTag.value).d("onCreate, with savedInstanceState: ${savedInstanceState != null}")
@@ -132,6 +135,12 @@ class MainActivity : NodeActivity() {
 
     private fun setupLockManagement() {
         lockScreenService.handleSecureFlag(this)
+        addOnUserLeaveHintListener {
+            if (!isInMultiWindowMode) {
+                userLeaving = true
+                lockScreenService.onAppObscured()
+            }
+        }
         val content = findViewById<View>(android.R.id.content)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -168,11 +177,31 @@ class MainActivity : NodeActivity() {
         }
     }
 
+    // The activity can remain resumed in Recents
+    @RequiresApi(Build.VERSION_CODES.Q)
+    override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
+        super.onTopResumedActivityChanged(isTopResumedActivity)
+        if (isTopResumedActivity) {
+            lockScreenService.onAppVisible()
+        } else if (!isInMultiWindowMode) {
+            lockScreenService.onAppObscured()
+        }
+    }
+
     override fun onStop() {
         super.onStop()
-        if (!isChangingConfigurations && lockScreenService.lockState.value !is LockScreenLockState.Locked) {
+        if (isChangingConfigurations) {
+            lockScreenService.cancelPendingLeave()
+        } else if (lockScreenService.lockState.value !is LockScreenLockState.Locked) {
             lockScreenService.onAppHidden()
         }
+    }
+
+    // Permission dialogs can also trigger onUserLeaveHint()
+    @Deprecated("Forwarded to the AndroidX Activity Result API")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        userLeaving = false
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     override fun onPause() {
@@ -181,6 +210,8 @@ class MainActivity : NodeActivity() {
     }
 
     override fun onResume() {
+        if (userLeaving) lockScreenService.onAppVisible() else lockScreenService.cancelPendingLeave()
+        userLeaving = false
         super.onResume()
         Timber.tag(loggerTag.value).d("onResume")
     }

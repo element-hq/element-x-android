@@ -39,9 +39,13 @@ interface LockScreenService {
      */
     fun isPinSetup(): Flow<Boolean>
 
+    fun onAppObscured(elapsedRealtime: Long = SystemClock.elapsedRealtime())
+
     fun onAppHidden(elapsedRealtime: Long = SystemClock.elapsedRealtime())
 
     fun onAppVisible(elapsedRealtime: Long = SystemClock.elapsedRealtime())
+
+    fun cancelPendingLeave()
 }
 
 /**

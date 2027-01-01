@@ -18,9 +18,13 @@ class FakeLockScreenService : LockScreenService {
     private val isPinSetup = MutableStateFlow(false)
     override val lockState = MutableStateFlow<LockScreenLockState>(LockScreenLockState.Locked())
 
+    override fun onAppObscured(elapsedRealtime: Long) = Unit
+
     override fun onAppHidden(elapsedRealtime: Long) = Unit
 
     override fun onAppVisible(elapsedRealtime: Long) = Unit
+
+    override fun cancelPendingLeave() = Unit
 
     override fun isSetupRequired(): Flow<Boolean> {
         return isPinSetup.map { !it }

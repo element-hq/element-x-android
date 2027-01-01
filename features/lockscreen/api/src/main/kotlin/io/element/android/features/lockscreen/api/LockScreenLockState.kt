@@ -11,6 +11,7 @@ package io.element.android.features.lockscreen.api
 sealed interface LockScreenLockState {
     data object Checking : LockScreenLockState
     data object Unlocked : LockScreenLockState
+    data object Obscured : LockScreenLockState
     data object Hidden : LockScreenLockState
     class Locked : LockScreenLockState
 }

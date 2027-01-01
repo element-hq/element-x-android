@@ -88,6 +88,13 @@ class DefaultLockScreenService(
         _lockState.compareAndSet(request, LockScreenLockState.Unlocked)
     }
 
+    override fun onAppObscured(elapsedRealtime: Long) {
+        if (pinSetup.value == true && lockState.value == LockScreenLockState.Unlocked) {
+            hiddenAtMillis = elapsedRealtime
+            _lockState.value = LockScreenLockState.Obscured
+        }
+    }
+
     override fun onAppHidden(elapsedRealtime: Long) {
         if (pinSetup.value != true) return
         val locked = lockState.value is LockScreenLockState.Locked
@@ -97,6 +104,13 @@ class DefaultLockScreenService(
         } else {
             if (hiddenAtMillis == null) hiddenAtMillis = elapsedRealtime
             if (!locked) _lockState.value = LockScreenLockState.Hidden
+        }
+    }
+
+    override fun cancelPendingLeave() {
+        if (lockState.value == LockScreenLockState.Obscured) {
+            hiddenAtMillis = null
+            _lockState.value = LockScreenLockState.Unlocked
         }
     }
 
