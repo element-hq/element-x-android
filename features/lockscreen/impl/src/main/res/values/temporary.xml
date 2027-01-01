@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="screen_app_lock_settings_timeout_title">Lock automatically after</string>
+    <string name="screen_app_lock_settings_timeout_summary">%1$s after leaving the app</string>
+    <string name="screen_app_lock_settings_timeout_immediate">Immediately</string>
+    <string name="screen_app_lock_settings_timeout_default">Default</string>
+    <string name="screen_app_lock_settings_timeout_custom">Custom…</string>
+    <string name="screen_app_lock_settings_minutes">Minutes</string>
+    <string name="screen_app_lock_settings_seconds">Seconds</string>
+    <string name="error_lock_timeout_save">Couldn’t save the lock delay</string>
+</resources>

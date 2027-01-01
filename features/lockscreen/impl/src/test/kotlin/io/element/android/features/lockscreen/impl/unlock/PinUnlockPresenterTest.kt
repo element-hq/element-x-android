@@ -206,7 +206,6 @@ class PinUnlockPresenterTest {
             biometricAuthenticatorManager = biometricAuthenticatorManager,
             logoutUseCase = logoutUseCase,
             coroutineScope = this,
-            pinUnlockHelper = PinUnlockHelper(biometricAuthenticatorManager, pinCodeManager),
         )
     }
 }

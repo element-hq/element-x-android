@@ -8,16 +8,26 @@
 
 package io.element.android.features.lockscreen.impl.pin.storage
 
+import io.element.android.features.lockscreen.impl.fixtures.aLockScreenConfig
 import io.element.android.features.lockscreen.impl.storage.LockScreenStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlin.time.Duration
 
 private const val DEFAULT_REMAINING_ATTEMPTS = 3
 
 class InMemoryLockScreenStore : LockScreenStore {
+    private val defaultTimeout = aLockScreenConfig().gracePeriod
     private var pinCode: String? = null
     private var remainingAttempts: Int = DEFAULT_REMAINING_ATTEMPTS
     private val isBiometricUnlockAllowed = MutableStateFlow(false)
+
+    override val lockTimeout = MutableStateFlow<Duration?>(defaultTimeout)
+    override val pendingLockTimeout = MutableStateFlow<Duration?>(null)
+
+    override suspend fun setLockTimeout(timeout: Duration) {
+        if (pinCode != null) lockTimeout.value = timeout
+    }
 
     override suspend fun getRemainingPinCodeAttemptsNumber(): Int {
         return remainingAttempts
@@ -41,6 +51,7 @@ class InMemoryLockScreenStore : LockScreenStore {
 
     override suspend fun deleteEncryptedPinCode() {
         pinCode = null
+        lockTimeout.value = defaultTimeout
     }
 
     override fun isBiometricUnlockAllowed(): Flow<Boolean> {

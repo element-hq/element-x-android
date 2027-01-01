@@ -142,10 +142,10 @@ private fun PinUnlockPage(
             )
         }
         val content = @Composable { constraints: BoxWithConstraintsScope ->
+            val focusRequester = remember { FocusRequester() }
             if (isInAppUnlock) {
                 val pinEntry = state.pinEntry.dataOrNull()
                 if (pinEntry != null) {
-                    val focusRequester = remember { FocusRequester() }
                     LaunchedEffect(Unit) {
                         focusRequester.requestFocus()
                     }
@@ -159,7 +159,11 @@ private fun PinUnlockPage(
                     )
                 }
             } else {
+                LaunchedEffect(Unit) {
+                    focusRequester.requestFocus()
+                }
                 PinKeypad(
+                    modifier = Modifier.focusRequester(focusRequester),
                     onClick = {
                         state.eventSink(PinUnlockEvent.OnPinKeypadPressed(it))
                     },

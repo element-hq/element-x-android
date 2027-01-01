@@ -46,21 +46,21 @@ class LockScreenSettingsPresenterTest {
                 state.eventSink(LockScreenSettingsEvent.OnRemovePin)
             }
             awaitLastSequentialItem().also { state ->
-                assertThat(state.showRemovePinConfirmation).isTrue()
-                state.eventSink(LockScreenSettingsEvent.CancelRemovePin)
+                assertThat(state.dialog).isEqualTo(LockScreenSettingsDialog.RemovePin)
+                state.eventSink(LockScreenSettingsEvent.DismissDialog)
             }
             awaitLastSequentialItem().also { state ->
-                assertThat(state.showRemovePinConfirmation).isFalse()
+                assertThat(state.dialog).isNull()
                 state.eventSink(LockScreenSettingsEvent.OnRemovePin)
             }
             awaitLastSequentialItem().also { state ->
-                assertThat(state.showRemovePinConfirmation).isTrue()
+                assertThat(state.dialog).isEqualTo(LockScreenSettingsDialog.RemovePin)
                 state.eventSink(LockScreenSettingsEvent.ConfirmRemovePin)
             }
             consumeItemsUntilPredicate {
                 it.showRemovePinOption.not()
             }.last().also { state ->
-                assertThat(state.showRemovePinConfirmation).isFalse()
+                assertThat(state.dialog).isNull()
                 assertThat(state.showRemovePinOption).isFalse()
             }
         }

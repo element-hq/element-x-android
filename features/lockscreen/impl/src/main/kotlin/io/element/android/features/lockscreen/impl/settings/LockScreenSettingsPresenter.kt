@@ -12,8 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import dev.zacsweers.metro.Inject
 import io.element.android.features.lockscreen.impl.LockScreenConfig
@@ -22,8 +22,10 @@ import io.element.android.features.lockscreen.impl.biometric.BiometricAuthentica
 import io.element.android.features.lockscreen.impl.pin.PinCodeManager
 import io.element.android.features.lockscreen.impl.storage.LockScreenStore
 import io.element.android.libraries.architecture.Presenter
+import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.di.annotations.AppCoroutineScope
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 @Inject
@@ -37,33 +39,37 @@ class LockScreenSettingsPresenter(
 ) : Presenter<LockScreenSettingsState> {
     @Composable
     override fun present(): LockScreenSettingsState {
-        val showRemovePinOption by produceState(initialValue = false) {
-            pinCodeManager.hasPinCode().collect { hasPinCode ->
-                value = !lockScreenConfig.isPinMandatory && hasPinCode
-            }
-        }
-        val isBiometricEnabled by remember {
-            lockScreenStore.isBiometricUnlockAllowed()
-        }.collectAsState(initial = false)
-        var showRemovePinConfirmation by remember {
-            mutableStateOf(false)
-        }
-
+        val hasPinCode by remember { pinCodeManager.hasPinCode() }.collectAsState(initial = false)
+        val isBiometricEnabled by remember { lockScreenStore.isBiometricUnlockAllowed() }.collectAsState(initial = false)
+        var dialog by rememberSaveable { mutableStateOf<LockScreenSettingsDialog?>(null) }
+        val timeout by lockScreenStore.lockTimeout.collectAsState()
+        val pendingTimeout by lockScreenStore.pendingLockTimeout.collectAsState()
         val biometricUnlock = biometricAuthenticatorManager.rememberConfirmBiometricAuthenticator()
 
         fun handleEvent(event: LockScreenSettingsEvent) {
             when (event) {
-                LockScreenSettingsEvent.CancelRemovePin -> showRemovePinConfirmation = false
-                LockScreenSettingsEvent.ConfirmRemovePin -> {
-                    coroutineScope.launch {
-                        if (showRemovePinConfirmation) {
-                            showRemovePinConfirmation = false
-                            pinCodeManager.deletePinCode()
-                            biometricAuthenticatorManager.disable()
-                        }
+                LockScreenSettingsEvent.OnLockTimeout -> dialog = LockScreenSettingsDialog.SelectTimeout
+                LockScreenSettingsEvent.OnCustomTimeout -> dialog = LockScreenSettingsDialog.CustomTimeout
+                LockScreenSettingsEvent.DismissDialog -> {
+                    dialog = if (dialog == LockScreenSettingsDialog.CustomTimeout) LockScreenSettingsDialog.SelectTimeout else null
+                }
+                is LockScreenSettingsEvent.SetTimeout -> {
+                    dialog = null
+                    if (event.timeout == timeout || pendingTimeout != null) return
+                    coroutineScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                        runCatchingExceptions { lockScreenStore.setLockTimeout(event.timeout) }
+                            .onFailure { dialog = LockScreenSettingsDialog.TimeoutError }
                     }
                 }
-                LockScreenSettingsEvent.OnRemovePin -> showRemovePinConfirmation = true
+                LockScreenSettingsEvent.OnRemovePin -> dialog = LockScreenSettingsDialog.RemovePin
+                LockScreenSettingsEvent.ConfirmRemovePin -> {
+                    if (dialog != LockScreenSettingsDialog.RemovePin) return
+                    dialog = null
+                    coroutineScope.launch {
+                        pinCodeManager.deletePinCode()
+                        biometricAuthenticatorManager.disable()
+                    }
+                }
                 LockScreenSettingsEvent.ToggleBiometricAllowed -> {
                     coroutineScope.launch {
                         if (!isBiometricEnabled) {
@@ -80,9 +86,12 @@ class LockScreenSettingsPresenter(
         }
 
         return LockScreenSettingsState(
-            showRemovePinOption = showRemovePinOption,
+            timeout = timeout,
+            defaultTimeout = lockScreenConfig.gracePeriod,
+            dialog = dialog,
+            isSavingTimeout = pendingTimeout != null,
+            showRemovePinOption = !lockScreenConfig.isPinMandatory && hasPinCode,
             isBiometricEnabled = isBiometricEnabled,
-            showRemovePinConfirmation = showRemovePinConfirmation,
             showToggleBiometric = biometricAuthenticatorManager.isDeviceSecured,
             eventSink = ::handleEvent,
         )

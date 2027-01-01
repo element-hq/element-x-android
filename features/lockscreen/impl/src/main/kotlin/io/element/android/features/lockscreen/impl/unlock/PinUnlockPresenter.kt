@@ -46,7 +46,6 @@ class PinUnlockPresenter(
     private val logoutUseCase: LogoutUseCase,
     @AppCoroutineScope
     private val coroutineScope: CoroutineScope,
-    private val pinUnlockHelper: PinUnlockHelper,
 ) : Presenter<PinUnlockState> {
     @AssistedFactory
     interface Factory {
@@ -78,10 +77,16 @@ class PinUnlockPresenter(
         var biometricUnlockResult by remember {
             mutableStateOf<BiometricAuthenticator.AuthenticationResult?>(null)
         }
-        val isUnlocked = remember {
-            mutableStateOf(false)
-        }
+        var pinVerified by remember { mutableStateOf(false) }
+        var biometricRequested by remember { mutableStateOf(false) }
         val biometricUnlock = biometricAuthenticatorManager.rememberUnlockBiometricAuthenticator()
+        if (biometricRequested && biometricUnlock.isActive) {
+            LaunchedEffect(biometricUnlock) {
+                biometricUnlock.setup()
+                biometricUnlockResult = biometricUnlock.authenticate()
+                biometricRequested = false
+            }
+        }
         LaunchedEffect(Unit) {
             suspend {
                 val pinCodeSize = pinCodeManager.getPinCodeSize()
@@ -94,15 +99,11 @@ class PinUnlockPresenter(
                 }
             }.runCatchingUpdatingState(emptyPinEntryState)
         }
-        LaunchedEffect(biometricUnlock) {
-            biometricUnlock.setup()
-            biometricUnlock.authenticate()
-        }
 
         LaunchedEffect(pinEntry) {
             if (pinEntry.isComplete()) {
-                val isVerified = pinCodeManager.verifyPinCode(pinEntry.toText())
-                if (!isVerified) {
+                pinVerified = pinCodeManager.verifyPinCode(pinEntry.toText())
+                if (!pinVerified) {
                     pinTextFieldState.clearText()
                     showWrongPinTitle = true
                 }
@@ -112,9 +113,6 @@ class PinUnlockPresenter(
             if (remainingAttemptsNumber == 0) {
                 showSignOutPrompt = true
             }
-        }
-        pinUnlockHelper.OnUnlockEffect {
-            isUnlocked.value = it
         }
 
         fun handleEvent(event: PinUnlockEvent) {
@@ -133,11 +131,7 @@ class PinUnlockPresenter(
                         coroutineScope.signOut(signOutAction)
                     }
                 }
-                PinUnlockEvent.OnUseBiometric -> {
-                    coroutineScope.launch {
-                        biometricUnlockResult = biometricUnlock.authenticate()
-                    }
-                }
+                PinUnlockEvent.OnUseBiometric -> biometricRequested = true
                 PinUnlockEvent.ClearBiometricError -> {
                     biometricUnlockResult = null
                 }
@@ -153,7 +147,7 @@ class PinUnlockPresenter(
             signOutAction = signOutAction.value,
             showBiometricUnlock = biometricUnlock.isActive,
             biometricUnlockResult = biometricUnlockResult,
-            isUnlocked = isUnlocked.value,
+            isUnlocked = pinVerified || biometricUnlockResult is BiometricAuthenticator.AuthenticationResult.Success,
             eventSink = ::handleEvent,
         )
     }

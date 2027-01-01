@@ -9,25 +9,40 @@
 package io.element.android.features.lockscreen.impl.settings
 
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import io.element.android.appconfig.LockScreenConfig.GRACE_PERIOD
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 open class LockScreenSettingsStatePreviewParam : PreviewParameterProvider<LockScreenSettingsState> {
     override val values: Sequence<LockScreenSettingsState>
         get() = sequenceOf(
             aLockScreenSettingsState(),
             aLockScreenSettingsState(isLockMandatory = true),
-            aLockScreenSettingsState(showRemovePinConfirmation = true),
+            aLockScreenSettingsState(dialog = LockScreenSettingsDialog.RemovePin),
+            aLockScreenSettingsState(timeout = Duration.ZERO, showToggleBiometric = false),
+            aLockScreenSettingsState(timeout = 90.seconds, dialog = LockScreenSettingsDialog.SelectTimeout),
+            aLockScreenSettingsState(dialog = LockScreenSettingsDialog.CustomTimeout),
+            aLockScreenSettingsState(timeout = 90.seconds, dialog = LockScreenSettingsDialog.CustomTimeout),
+            aLockScreenSettingsState(dialog = LockScreenSettingsDialog.TimeoutError),
+            aLockScreenSettingsState(timeout = null),
+            aLockScreenSettingsState(isSavingTimeout = true),
         )
 }
 
 fun aLockScreenSettingsState(
     isLockMandatory: Boolean = false,
     isBiometricEnabled: Boolean = false,
-    showRemovePinConfirmation: Boolean = false,
     showToggleBiometric: Boolean = true,
+    timeout: Duration? = GRACE_PERIOD,
+    dialog: LockScreenSettingsDialog? = null,
+    isSavingTimeout: Boolean = false,
 ) = LockScreenSettingsState(
-    showRemovePinOption = isLockMandatory,
+    timeout = timeout,
+    defaultTimeout = GRACE_PERIOD,
+    dialog = dialog,
+    isSavingTimeout = isSavingTimeout,
+    showRemovePinOption = !isLockMandatory,
     isBiometricEnabled = isBiometricEnabled,
-    showRemovePinConfirmation = showRemovePinConfirmation,
     showToggleBiometric = showToggleBiometric,
     eventSink = {}
 )
