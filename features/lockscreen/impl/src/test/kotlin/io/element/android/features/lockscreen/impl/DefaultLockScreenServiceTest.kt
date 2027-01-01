@@ -10,23 +10,25 @@ package io.element.android.features.lockscreen.impl
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
-import io.element.android.features.lockscreen.impl.biometric.BiometricAuthenticatorManager
 import io.element.android.features.lockscreen.impl.biometric.FakeBiometricAuthenticatorManager
 import io.element.android.features.lockscreen.impl.fixtures.aLockScreenConfig
 import io.element.android.features.lockscreen.impl.pin.PinCodeManager
-import io.element.android.features.lockscreen.impl.pin.SECRET_KEY_ALIAS
 import io.element.android.features.lockscreen.impl.pin.createDefaultPinCodeManager
 import io.element.android.features.lockscreen.impl.pin.storage.InMemoryLockScreenStore
 import io.element.android.features.lockscreen.impl.storage.LockScreenStore
-import io.element.android.libraries.cryptography.api.SecretKeyRepository
-import io.element.android.libraries.cryptography.test.SimpleSecretKeyRepository
+import io.element.android.features.lockscreen.impl.storage.PreferencesLockScreenStore
+import io.element.android.libraries.preferences.api.store.PreferenceDataStoreFactory
+import io.element.android.libraries.preferences.test.FakePreferenceDataStoreFactory
 import io.element.android.libraries.sessionstorage.api.observer.SessionObserver
 import io.element.android.libraries.sessionstorage.test.observer.FakeSessionObserver
 import io.element.android.services.appnavstate.api.AppForegroundStateService
 import io.element.android.services.appnavstate.test.FakeAppForegroundStateService
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 class DefaultLockScreenServiceTest {
     @Test
@@ -41,40 +43,54 @@ class DefaultLockScreenServiceTest {
 
     @Test
     fun `when the pin is mandatory, isSetupRequired emits true`() = runTest {
-        val secretKeyRepository = SimpleSecretKeyRepository()
+        val store = InMemoryLockScreenStore()
+        val pinCodeManager = createDefaultPinCodeManager(store)
         val sut = createDefaultLockScreenService(
             lockScreenConfig = aLockScreenConfig(isPinMandatory = true),
-            secretKeyRepository = secretKeyRepository,
+            lockScreenStore = store,
+            pinCodeManager = pinCodeManager,
         )
         sut.isSetupRequired().test {
             assertThat(awaitItem()).isTrue()
-            // When the user configures the pin code, the setup is not required anymore
-            secretKeyRepository.getOrCreateKey(SECRET_KEY_ALIAS, true)
+            pinCodeManager.createPinCode("1234")
             assertThat(awaitItem()).isFalse()
-            // Users deletes the pin code
-            secretKeyRepository.deleteKey("elementx.SECRET_KEY_ALIAS_PIN_CODE")
+            pinCodeManager.deletePinCode()
             assertThat(awaitItem()).isTrue()
         }
     }
 
     @Test
-    fun `when the last session is deleted, the pin code is removed`() = runTest {
+    fun `when the last session is deleted, the pin code is removed and the timeout is reset`() = runTest {
         val sessionObserver = FakeSessionObserver()
-        val secretKeyRepository = SimpleSecretKeyRepository()
+        val config = aLockScreenConfig(isPinMandatory = true)
+        val dataStore = FakePreferenceDataStoreFactory().create("test")
+        val factory = object : PreferenceDataStoreFactory {
+            override fun create(name: String) = dataStore
+        }
+        fun createStore() = PreferencesLockScreenStore(factory, config, backgroundScope)
+
+        val store = createStore()
+        val pinCodeManager = createDefaultPinCodeManager(store)
         val sut = createDefaultLockScreenService(
-            lockScreenConfig = aLockScreenConfig(isPinMandatory = true),
-            secretKeyRepository = secretKeyRepository,
+            lockScreenConfig = config,
+            lockScreenStore = store,
+            pinCodeManager = pinCodeManager,
             sessionObserver = sessionObserver,
         )
         sut.isPinSetup().test {
             assertThat(awaitItem()).isFalse()
-            // When the user configure the pin code, the setup is not required anymore
-            secretKeyRepository.getOrCreateKey(SECRET_KEY_ALIAS, true)
+            pinCodeManager.createPinCode("1234")
             assertThat(awaitItem()).isTrue()
+            assertThat(store.lockTimeout.filterNotNull().first()).isEqualTo(config.gracePeriod)
+            store.setLockTimeout(90.seconds)
+
             sessionObserver.onSessionDeleted("userId", wasLastSession = false)
             expectNoEvents()
+            assertThat(createStore().lockTimeout.filterNotNull().first()).isEqualTo(90.seconds)
+
             sessionObserver.onSessionDeleted("userId", wasLastSession = true)
             assertThat(awaitItem()).isFalse()
+            assertThat(createStore().lockTimeout.filterNotNull().first()).isEqualTo(config.gracePeriod)
         }
     }
 }
@@ -82,14 +98,9 @@ class DefaultLockScreenServiceTest {
 private fun TestScope.createDefaultLockScreenService(
     lockScreenConfig: LockScreenConfig = aLockScreenConfig(),
     lockScreenStore: LockScreenStore = InMemoryLockScreenStore(),
-    secretKeyRepository: SecretKeyRepository = SimpleSecretKeyRepository(),
-    pinCodeManager: PinCodeManager = createDefaultPinCodeManager(
-        lockScreenStore = lockScreenStore,
-        secretKeyRepository = secretKeyRepository,
-    ),
+    pinCodeManager: PinCodeManager = createDefaultPinCodeManager(lockScreenStore),
     sessionObserver: SessionObserver = FakeSessionObserver(),
     appForegroundStateService: AppForegroundStateService = FakeAppForegroundStateService(),
-    biometricAuthenticatorManager: BiometricAuthenticatorManager = FakeBiometricAuthenticatorManager(),
 ) = DefaultLockScreenService(
     lockScreenConfig = lockScreenConfig,
     lockScreenStore = lockScreenStore,
@@ -97,5 +108,5 @@ private fun TestScope.createDefaultLockScreenService(
     coroutineScope = backgroundScope,
     sessionObserver = sessionObserver,
     appForegroundStateService = appForegroundStateService,
-    biometricAuthenticatorManager = biometricAuthenticatorManager,
+    biometricAuthenticatorManager = FakeBiometricAuthenticatorManager(),
 )

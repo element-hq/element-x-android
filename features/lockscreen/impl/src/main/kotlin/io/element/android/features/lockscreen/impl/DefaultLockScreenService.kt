@@ -27,9 +27,12 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
@@ -47,6 +50,9 @@ class DefaultLockScreenService(
 ) : LockScreenService {
     private val _lockState = MutableStateFlow<LockScreenLockState>(LockScreenLockState.Unlocked)
     override val lockState: StateFlow<LockScreenLockState> = _lockState
+
+    private val pinSetup = pinCodeManager.hasPinCode()
+        .stateIn(coroutineScope, SharingStarted.Eagerly, null)
 
     private var lockJob: Job? = null
 
@@ -97,14 +103,20 @@ class DefaultLockScreenService(
                 if (isInForeground) {
                     lockJob?.cancel()
                 } else {
-                    lockJob = lockIfNeeded(gracePeriod = lockScreenConfig.gracePeriod)
+                    lockJob = lockIfNeeded(gracePeriod = lockTimeout())
                 }
             }
         }
     }
 
+    private fun lockTimeout(): Duration {
+        val saved = lockScreenStore.lockTimeout.value ?: return Duration.ZERO
+        val pending = lockScreenStore.pendingLockTimeout.value ?: return saved
+        return minOf(saved, pending)
+    }
+
     override fun isPinSetup(): Flow<Boolean> {
-        return pinCodeManager.hasPinCode()
+        return pinSetup.filterNotNull()
     }
 
     override fun isSetupRequired(): Flow<Boolean> {

@@ -9,8 +9,15 @@
 package io.element.android.features.lockscreen.impl.storage
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlin.time.Duration
 
 interface LockScreenStore : EncryptedPinCodeStorage {
+    val lockTimeout: StateFlow<Duration?>
+    val pendingLockTimeout: StateFlow<Duration?>
+
+    suspend fun setLockTimeout(timeout: Duration)
+
     /**
      * Returns the remaining PIN code attempts. When this reaches 0 the PIN code access won't be available for some time.
      */
