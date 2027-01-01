@@ -13,6 +13,7 @@ import kotlin.time.Duration
 enum class LockScreenSettingsDialog {
     RemovePin,
     SelectTimeout,
+    CustomTimeout,
     TimeoutError,
 }
 

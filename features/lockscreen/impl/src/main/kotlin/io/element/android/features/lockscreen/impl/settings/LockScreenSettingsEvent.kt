@@ -12,6 +12,7 @@ import kotlin.time.Duration
 
 sealed interface LockScreenSettingsEvent {
     data object OnLockTimeout : LockScreenSettingsEvent
+    data object OnCustomTimeout : LockScreenSettingsEvent
     data class SetTimeout(val timeout: Duration) : LockScreenSettingsEvent
     data object OnRemovePin : LockScreenSettingsEvent
     data object ConfirmRemovePin : LockScreenSettingsEvent

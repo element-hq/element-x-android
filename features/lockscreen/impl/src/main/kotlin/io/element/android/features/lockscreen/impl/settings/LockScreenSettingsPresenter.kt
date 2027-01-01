@@ -49,7 +49,10 @@ class LockScreenSettingsPresenter(
         fun handleEvent(event: LockScreenSettingsEvent) {
             when (event) {
                 LockScreenSettingsEvent.OnLockTimeout -> dialog = LockScreenSettingsDialog.SelectTimeout
-                LockScreenSettingsEvent.DismissDialog -> dialog = null
+                LockScreenSettingsEvent.OnCustomTimeout -> dialog = LockScreenSettingsDialog.CustomTimeout
+                LockScreenSettingsEvent.DismissDialog -> {
+                    dialog = if (dialog == LockScreenSettingsDialog.CustomTimeout) LockScreenSettingsDialog.SelectTimeout else null
+                }
                 is LockScreenSettingsEvent.SetTimeout -> {
                     dialog = null
                     if (event.timeout == timeout || pendingTimeout != null) return
