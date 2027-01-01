@@ -25,7 +25,7 @@ fun PasswordManagerErrorDialog(
             PasswordManagerError.Unknown -> stringResource(id = CommonStrings.common_something_went_wrong)
         },
         content = when (error) {
-            PasswordManagerError.NotFound -> stringResource(id = R.string.screen_recovery_key_password_manager_error_not_found)
+            PasswordManagerError.NotFound -> stringResource(id = R.string.screen_recovery_key_password_manager_error_not_found_android)
             PasswordManagerError.CredentialForAnotherAccount -> stringResource(id = R.string.screen_recovery_key_password_manager_error_wrong_account)
             PasswordManagerError.Unknown -> stringResource(id = CommonStrings.common_something_went_wrong_message)
         },
