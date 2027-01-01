@@ -18,8 +18,6 @@ import io.element.android.libraries.androidutils.file.safeDelete
 import io.element.android.libraries.androidutils.hash.hash
 import io.element.android.libraries.matrix.api.core.RoomId
 import io.element.android.libraries.matrix.api.core.SessionId
-import io.element.android.libraries.sessionstorage.api.observer.SessionListener
-import io.element.android.libraries.sessionstorage.api.observer.SessionObserver
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -30,18 +28,7 @@ class DefaultSeenInvitesStore(
     context: Context,
     sessionId: SessionId,
     sessionCoroutineScope: CoroutineScope,
-    sessionObserver: SessionObserver,
 ) : SeenInvitesStore {
-    init {
-        sessionObserver.addListener(object : SessionListener {
-            override suspend fun onSessionDeleted(userId: String, wasLastSession: Boolean) {
-                if (sessionId.value == userId) {
-                    clear()
-                }
-            }
-        })
-    }
-
     private val dataStoreFile = sessionId.value.hash().take(16).let { hashedUserId ->
         context.preferencesDataStoreFile("session_${hashedUserId}_seen-invites")
     }
