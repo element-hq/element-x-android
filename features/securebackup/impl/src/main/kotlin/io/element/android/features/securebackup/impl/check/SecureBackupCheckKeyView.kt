@@ -18,6 +18,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import io.element.android.compound.tokens.generated.CompoundIcons
 import io.element.android.features.securebackup.impl.R
+import io.element.android.features.securebackup.impl.passwordmanager.PasswordManagerErrorDialog
 import io.element.android.features.securebackup.impl.setup.views.RecoveryKeyView
 import io.element.android.libraries.designsystem.atomic.pages.FlowStepPage
 import io.element.android.libraries.designsystem.components.BigIcon
@@ -25,6 +26,8 @@ import io.element.android.libraries.designsystem.modifiers.bringIntoViewOnImeVis
 import io.element.android.libraries.designsystem.preview.ElementPreview
 import io.element.android.libraries.designsystem.preview.PreviewsDayNight
 import io.element.android.libraries.designsystem.theme.components.Button
+import io.element.android.libraries.designsystem.theme.components.IconSource
+import io.element.android.libraries.designsystem.theme.components.OutlinedButton
 import io.element.android.libraries.ui.strings.CommonStrings
 
 /**
@@ -64,6 +67,10 @@ fun SecureBackupCheckKeyView(
             Content(state)
         }
     }
+
+    state.passwordManagerError?.let { error ->
+        PasswordManagerErrorDialog(error = error, onDismiss = { state.eventSink(SecureBackupCheckKeyEvent.DismissPasswordManagerError) })
+    }
 }
 
 @Composable
@@ -97,6 +104,15 @@ private fun ColumnScope.Buttons(
             onClick = onDone,
         )
     } else {
+        if (state.canFillFromPasswordManager) {
+            OutlinedButton(
+                text = stringResource(id = R.string.screen_recovery_key_fill_from_password_manager_action),
+                leadingIcon = IconSource.Vector(CompoundIcons.Key()),
+                enabled = !state.recoveryKeyViewState.inProgress,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { state.eventSink(SecureBackupCheckKeyEvent.FillFromPasswordManager) },
+            )
+        }
         Button(
             text = stringResource(id = CommonStrings.action_continue),
             enabled = state.isSubmitEnabled,

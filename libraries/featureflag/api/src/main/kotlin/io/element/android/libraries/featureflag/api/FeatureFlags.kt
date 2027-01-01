@@ -55,6 +55,13 @@ enum class FeatureFlags(
         // False so it's displayed in the developer options screen
         isFinished = false,
     ),
+    RecoveryKeyPasswordManager(
+        key = "feature.recovery_key_password_manager",
+        title = "Recovery key in the password manager",
+        description = "Save your recovery key to your password manager, and fill it from there.",
+        defaultValue = { buildMeta -> buildMeta.buildType != BuildType.RELEASE },
+        isFinished = false,
+    ),
     SelectableMediaQuality(
         key = "feature.selectable_media_quality",
         title = "Select media quality per upload",

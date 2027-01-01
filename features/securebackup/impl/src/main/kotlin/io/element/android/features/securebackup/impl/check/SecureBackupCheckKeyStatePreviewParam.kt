@@ -9,6 +9,7 @@ package io.element.android.features.securebackup.impl.check
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import io.element.android.features.securebackup.impl.passwordmanager.PasswordManagerError
 import io.element.android.features.securebackup.impl.setup.views.RecoveryKeyUserStory
 import io.element.android.features.securebackup.impl.setup.views.RecoveryKeyViewState
 import io.element.android.features.securebackup.impl.tools.RecoveryKeyInputTransformation
@@ -22,6 +23,8 @@ open class SecureBackupCheckKeyStatePreviewParam : PreviewParameterProvider<Secu
             aSecureBackupCheckKeyState(recoveryKey = "aRecoveryKey", inProgress = true),
             aSecureBackupCheckKeyState(recoveryKey = "aWrongRecoveryKey", isKeyIncorrect = true),
             aSecureBackupCheckKeyState(recoveryKey = "aRecoveryKey", isCompleted = true),
+            aSecureBackupCheckKeyState(canFillFromPasswordManager = true),
+            aSecureBackupCheckKeyState(canFillFromPasswordManager = true, passwordManagerError = PasswordManagerError.NotFound),
         )
 }
 
@@ -32,6 +35,8 @@ fun aSecureBackupCheckKeyState(
     isSubmitEnabled: Boolean = false,
     isKeyIncorrect: Boolean = false,
     isCompleted: Boolean = false,
+    canFillFromPasswordManager: Boolean = false,
+    passwordManagerError: PasswordManagerError? = null,
     eventSink: (SecureBackupCheckKeyEvent) -> Unit = {},
 ) = SecureBackupCheckKeyState(
     recoveryKey = TextFieldState(recoveryKey),
@@ -45,5 +50,7 @@ fun aSecureBackupCheckKeyState(
     isSubmitEnabled = isSubmitEnabled,
     isKeyIncorrect = isKeyIncorrect,
     isCompleted = isCompleted,
+    canFillFromPasswordManager = canFillFromPasswordManager,
+    passwordManagerError = passwordManagerError,
     eventSink = eventSink,
 )

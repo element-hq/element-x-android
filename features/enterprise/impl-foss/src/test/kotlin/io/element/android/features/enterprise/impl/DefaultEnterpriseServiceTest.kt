@@ -102,6 +102,12 @@ class DefaultEnterpriseServiceTest {
     }
 
     @Test
+    fun `isRecoveryKeyPasswordManagerAllowed returns true`() = runTest {
+        val defaultEnterpriseService = createDefaultEnterpriseService()
+        assertThat(defaultEnterpriseService.isRecoveryKeyPasswordManagerAllowed()).isTrue()
+    }
+
+    @Test
     fun `bugReportUrlFlow only emits UseDefault`() = runTest {
         val defaultEnterpriseService = createDefaultEnterpriseService()
         defaultEnterpriseService.bugReportUrlFlow(A_SESSION_ID).test {

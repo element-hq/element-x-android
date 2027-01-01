@@ -302,6 +302,9 @@ dependencies {
     // location feature.
     "gplayImplementation"(libs.maplibre.compose.location.runtime.gms)
 
+    // Lets Credential Manager reach Google Password Manager before Android 14, where the system has no provider of its own.
+    "gplayImplementation"(libs.androidx.credentials.play.services)
+
     implementation(libs.appyx.core)
     implementation(libs.androidx.splash)
     implementation(libs.androidx.core)

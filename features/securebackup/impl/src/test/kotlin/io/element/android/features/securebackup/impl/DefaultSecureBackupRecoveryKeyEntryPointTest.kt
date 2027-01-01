@@ -15,6 +15,7 @@ import io.element.android.features.securebackup.impl.check.SecureBackupCheckKeyN
 import io.element.android.features.securebackup.impl.check.SecureBackupCheckKeyPresenter
 import io.element.android.features.securebackup.impl.generate.SecureBackupGenerateKeyNode
 import io.element.android.features.securebackup.impl.generate.SecureBackupGenerateKeyPresenter
+import io.element.android.features.securebackup.impl.passwordmanager.FakeRecoveryKeyPasswordManager
 import io.element.android.features.securebackup.impl.tools.RecoveryKeyTools
 import io.element.android.libraries.androidutils.clipboard.FakeClipboardHelper
 import io.element.android.libraries.androidutils.toast.FakeToastHelper
@@ -73,6 +74,7 @@ class DefaultSecureBackupRecoveryKeyEntryPointTest {
                 presenter = SecureBackupCheckKeyPresenter(
                     encryptionService = FakeEncryptionService(),
                     recoveryKeyTools = RecoveryKeyTools(),
+                    passwordManager = FakeRecoveryKeyPasswordManager(),
                 ),
             )
         }

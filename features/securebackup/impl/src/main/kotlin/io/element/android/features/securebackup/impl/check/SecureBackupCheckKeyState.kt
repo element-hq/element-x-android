@@ -9,6 +9,7 @@ package io.element.android.features.securebackup.impl.check
 
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
+import io.element.android.features.securebackup.impl.passwordmanager.PasswordManagerError
 import io.element.android.features.securebackup.impl.setup.views.RecoveryKeyViewState
 
 data class SecureBackupCheckKeyState(
@@ -21,5 +22,7 @@ data class SecureBackupCheckKeyState(
     val isKeyIncorrect: Boolean,
     /** Whether the key that was entered is right, so the screen is only showing that. */
     val isCompleted: Boolean,
+    val canFillFromPasswordManager: Boolean,
+    val passwordManagerError: PasswordManagerError?,
     val eventSink: (SecureBackupCheckKeyEvent) -> Unit,
 )
